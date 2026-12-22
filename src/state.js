@@ -95,7 +95,7 @@ export function createInitialState() {
 
     banners: {
       red: { x: WORLD_W / 2, y: 66, hp: BANNER_MAX_HP, maxHp: BANNER_MAX_HP, hitFlash: 0 },
-      blue: { x: WORLD_W / 2, y: WORLD_H - 52, hp: BANNER_MAX_HP, maxHp: BANNER_MAX_HP, hitFlash: 0 }
+      blue: { x: WORLD_W / 2, y: WORLD_H - 66, hp: BANNER_MAX_HP, maxHp: BANNER_MAX_HP, hitFlash: 0 }
     },
 
     units: [],
@@ -138,5 +138,6 @@ export function resetMatchState(state) {
   state.effects = [];
   state.particles = [];
   state.floatingTexts = [];
+  state.activeSynergies = { blue: {}, red: {} };
   state.screenShake = 0;
 }

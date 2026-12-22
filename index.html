@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="robots" content="noindex, nofollow">
-  <title>Stickman Brawl — Monigotes Cápsula</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='11' y='10' width='26' height='32' rx='13' fill='%232563eb' stroke='%231e1b18' stroke-width='3'/%3E%3Cellipse cx='24' cy='21' rx='8' ry='5' fill='%23fde6c4' stroke='%231e1b18' stroke-width='1.5'/%3E%3Ccircle cx='21.5' cy='21' r='1.6' fill='%231e1b18'/%3E%3Ccircle cx='26.5' cy='21' r='1.6' fill='%231e1b18'/%3E%3Crect x='12' y='13' width='24' height='4.5' fill='%2360a5fa' stroke='%231e1b18' stroke-width='1.5'/%3E%3C/svg%3E">
+  <title>Stickman Brawl — Tiny Swords</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='4' y='4' width='40' height='40' rx='10' fill='%2347aba9' stroke='%23261409' stroke-width='3'/%3E%3Cpath d='M24 9 L36 14 V25 C36 33 24 39 24 39 C24 39 12 33 12 25 V14 Z' fill='%232563eb' stroke='%23fde68a' stroke-width='2.5'/%3E%3Cpath d='M24 14 V33 M17 22 H31' stroke='%23fde68a' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -25,60 +25,77 @@
       <!-- =============================================================== -->
       <!-- HUD SUPERIOR DE MADERA TALLADA (ESTILO TINY SWORDS)             -->
       <!-- =============================================================== -->
-      <header class="wood-bar w-full text-amber-50 px-2.5 py-2 flex items-center justify-between gap-2 shadow-md z-20 border-b-[3px] border-[#261409]">
+      <header class="wood-bar w-full text-amber-50 px-1.5 sm:px-2.5 py-2 flex items-center justify-between gap-1 sm:gap-2 shadow-md z-20 border-b-[3px] border-[#261409]">
         <!-- Izquierda: Oro y Límite de unidades -->
         <div class="flex items-center gap-1.5 shrink-0">
           <div class="flex items-center gap-1 bg-[#3a200f]/85 border-2 border-[#c88d3a] rounded-xl px-2 py-1 shadow-inner">
-            <span class="text-sm leading-none">🪙</span>
+            <img src="./assets/ui/icon_coin.png" alt="Oro" class="ui-icon w-4 h-4">
             <span id="myGoldDisplay" class="font-game text-base text-amber-300 leading-none min-w-[18px] text-center">14</span>
           </div>
           <div id="myCapBadge" class="flex items-center gap-1 bg-[#3a200f]/75 border-2 border-[#8c5a32] rounded-xl px-1.5 py-1" title="Tus unidades vivas">
-            <span id="myTeamDot" class="text-[11px] leading-none">🔵</span>
+            <span id="myTeamDot" class="team-pip-blue"></span>
             <span id="myCapDisplay" class="font-game text-xs text-sky-200 leading-none">0/25</span>
           </div>
         </div>
 
         <!-- Centro: Barras animadas de vida de ambos Estandartes (Skirmish / 1v1) -->
-        <div id="skirmishHudCenter" class="flex-1 max-w-[165px] flex flex-col gap-1 min-w-0">
+        <div id="skirmishHudCenter" class="flex-1 max-w-[168px] flex flex-col gap-0.5 min-w-0">
           <div class="flex items-center justify-between gap-1 text-[10px] font-game leading-none px-0.5 whitespace-nowrap">
-            <span class="text-sky-200 whitespace-nowrap">🏰<span id="blueBannerHp">420</span></span>
+            <span class="text-sky-200 whitespace-nowrap inline-flex items-center gap-0.5">
+              <img src="./assets/buildings/blue_castle.png" alt="Azul" class="ui-icon w-3.5 h-3.5">
+              <span id="blueBannerHp">420</span>
+            </span>
             <span id="mpHeaderPill" class="hidden text-[9px] px-1.5 py-0.5 rounded-full bg-emerald-600 text-white border border-emerald-300">1v1</span>
-            <span class="text-rose-200 whitespace-nowrap"><span id="redBannerHp">420</span>🚩</span>
+            <span class="text-rose-200 whitespace-nowrap inline-flex items-center gap-0.5">
+              <span id="redBannerHp">420</span>
+              <img src="./assets/buildings/red_castle.png" alt="Rojo" class="ui-icon w-3.5 h-3.5">
+            </span>
           </div>
-          <div class="w-full h-2.5 bg-[#261409] rounded-full overflow-hidden flex border border-[#8c5a32]">
-            <div class="w-1/2 h-full bg-[#3a200f] flex justify-end border-r border-[#261409]">
-              <div id="blueBannerBar" class="hp-bar-fill h-full bg-gradient-to-r from-blue-600 to-sky-400" style="width: 100%"></div>
-            </div>
-            <div class="w-1/2 h-full bg-[#3a200f] flex justify-start">
-              <div id="redBannerBar" class="hp-bar-fill h-full bg-gradient-to-r from-rose-400 to-red-600" style="width: 100%"></div>
+          <div class="ts-bar w-full h-4">
+            <div class="ts-bar-inner flex">
+              <div class="w-1/2 h-full flex justify-end border-r border-[#1e1b18]">
+                <div id="blueBannerBar" class="hp-bar-fill ts-bar-fill-blue h-full" style="width: 100%"></div>
+              </div>
+              <div class="w-1/2 h-full flex justify-start">
+                <div id="redBannerBar" class="hp-bar-fill ts-bar-fill-red h-full" style="width: 100%"></div>
+              </div>
             </div>
           </div>
         </div>
 
         <!-- Centro alternativo: Modo Defiende la Torre -->
-        <div id="defenseHudCenter" class="hidden flex-1 max-w-[165px] flex flex-col gap-1 min-w-0">
+        <div id="defenseHudCenter" class="hidden flex-1 max-w-[168px] flex flex-col gap-0.5 min-w-0">
           <div class="flex items-center justify-between gap-1 text-[10px] font-game leading-none px-0.5 whitespace-nowrap">
-            <span class="text-amber-200 whitespace-nowrap">🏰<span id="defenseWaveNum">1/10</span></span>
-            <span class="text-sky-200 whitespace-nowrap">❤️<span id="towerHpText">350</span></span>
+            <span class="text-amber-200 whitespace-nowrap inline-flex items-center gap-0.5">
+              <img src="./assets/buildings/blue_tower.png" alt="Oleada" class="ui-icon w-3 h-3.5">
+              <span id="defenseWaveNum">1/10</span>
+            </span>
+            <span class="text-sky-200 whitespace-nowrap inline-flex items-center gap-0.5">
+              <img src="./assets/ui/icon_shield.png" alt="HP" class="ui-icon w-3.5 h-3.5">
+              <span id="towerHpText">300</span>
+            </span>
           </div>
-          <div class="w-full h-2.5 bg-[#261409] rounded-full overflow-hidden border border-[#8c5a32]">
-            <div id="towerHpBar" class="hp-bar-fill h-full bg-gradient-to-r from-blue-600 to-cyan-400" style="width: 100%"></div>
+          <div class="ts-bar w-full h-4">
+            <div class="ts-bar-inner">
+              <div id="towerHpBar" class="hp-bar-fill ts-bar-fill-blue h-full" style="width: 100%"></div>
+            </div>
           </div>
         </div>
 
         <!-- Derecha: Botón principal + Menú compacto -->
         <div class="flex items-center gap-1.5 shrink-0">
-          <button id="fightBtn" class="btn-game font-game text-xs sm:text-sm px-3 py-1.5 rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-600 text-white border-2 border-emerald-800 leading-none">
-            ⚔️ ¡PELEAR!
+          <button id="fightBtn" class="btn-game font-game text-xs sm:text-sm px-2.5 sm:px-3 py-1.5 rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-600 text-white border-2 border-emerald-800 leading-none flex items-center gap-1">
+            <img src="./assets/ui/icon_sword.png" alt="" class="ui-icon w-4 h-4">
+            <span>¡PELEAR!</span>
           </button>
           <div id="phaseBadge" class="hidden font-game text-[11px] px-2.5 py-1.5 rounded-xl bg-rose-600 text-white border border-rose-300 uppercase tracking-wide animate-pulse leading-none">
             Combate
           </div>
-          <button id="mobileInfoBtn" class="lg:hidden btn-game text-sm px-2 py-1.5 rounded-xl bg-[#8c5a32] hover:bg-[#a16a3d] text-amber-100 border-2 border-[#3a200f] leading-none" title="Ficha de la unidad seleccionada">
-            ⓘ
+          <button id="mobileInfoBtn" class="lg:hidden btn-game p-1.5 rounded-xl bg-[#8c5a32] hover:bg-[#a16a3d] text-amber-100 border-2 border-[#3a200f] leading-none flex items-center justify-center" title="Ficha de la unidad seleccionada">
+            <img src="./assets/ui/icon_info.png" alt="Ficha" class="ui-icon w-4 h-4">
           </button>
-          <button id="menuBtn" class="btn-game text-sm px-2 py-1.5 rounded-xl bg-[#8c5a32] hover:bg-[#a16a3d] text-amber-50 border-2 border-[#3a200f] leading-none" title="Menú y ajustes">
-            ⚙️
+          <button id="menuBtn" class="btn-game p-1.5 rounded-xl bg-[#8c5a32] hover:bg-[#a16a3d] text-amber-50 border-2 border-[#3a200f] leading-none flex items-center justify-center" title="Menú y ajustes">
+            <img src="./assets/ui/icon_gear.png" alt="Ajustes" class="ui-icon w-4 h-4">
           </button>
         </div>
       </header>
@@ -89,12 +106,18 @@
       <main class="flex-1 relative w-full overflow-hidden flex items-center justify-center" id="arenaContainer">
         <canvas id="gameCanvas"></canvas>
 
+        <!-- Botón flotante de Volver (esquina superior izquierda de la arena, sin ocupar barra superior) -->
+        <button id="arenaBackBtn" class="btn-game absolute top-2 left-2 z-20 p-1.5 rounded-xl bg-[#6f4423]/90 hover:bg-[#8c5a32] text-amber-50 border-2 border-[#261409] shadow-md flex items-center justify-center" title="Volver">
+          <img src="./assets/ui/icon_back.png" alt="Volver" class="ui-icon w-4 h-4">
+        </button>
+
         <!-- Insignias flotantes de sinergias activas (solo aparecen si hay alguna activa) -->
-        <div id="synergyBar" class="hidden pointer-events-none absolute top-2 left-2 right-2 flex flex-wrap items-center justify-center gap-1 z-20"></div>
+        <div id="synergyBar" class="hidden pointer-events-none absolute top-2 left-11 right-11 flex flex-wrap items-center justify-center gap-1 z-20"></div>
 
         <!-- Leyenda táctica del mapa activo durante la preparación -->
-        <div id="mapLegend" class="pointer-events-none absolute top-[48%] left-1/2 -translate-x-1/2 -translate-y-1/2 bg-[#3d2312]/90 backdrop-blur-sm text-amber-100 text-[10px] sm:text-[11px] font-medium px-3.5 py-1 rounded-full shadow-lg border-2 border-[#c88d3a]/70 z-20 max-w-[92%] truncate">
-          🌿 Pradera: Campo abierto sin obstáculos.
+        <div id="mapLegend" class="pointer-events-none absolute top-[48%] left-1/2 -translate-x-1/2 -translate-y-1/2 bg-[#3d2312]/90 backdrop-blur-sm text-amber-100 text-[10px] sm:text-[11px] font-medium px-3.5 py-1 rounded-full shadow-lg border-2 border-[#c88d3a]/70 z-20 max-w-[92%] inline-flex items-center gap-1.5 truncate">
+          <img src="./assets/ui/map_pradera.png" alt="" class="ui-icon w-4 h-4 shrink-0">
+          <span class="truncate">Pradera: Campo abierto sin obstáculos.</span>
         </div>
 
         <!-- Aviso de estado 1v1 -->
@@ -125,103 +148,10 @@
           </div>
         </div>
 
-        <!-- Mensaje flotante temporal -->
-        <div id="toastMsg" class="hidden pointer-events-none absolute top-11 left-1/2 -translate-x-1/2 bg-slate-900/92 text-amber-300 font-game text-xs px-3.5 py-1.5 rounded-full shadow-lg border border-amber-400/30 z-30 whitespace-nowrap">
-        </div>
-
         <!-- Overlay de Pausa -->
         <div id="pauseOverlay" class="hidden pointer-events-none absolute inset-0 bg-slate-900/40 backdrop-blur-[1px] flex items-center justify-center z-20">
           <div class="bg-[#262423]/95 text-white font-game text-2xl px-6 py-3 rounded-2xl border-2 border-slate-500 shadow-xl">
             ⏸️ PAUSA
-          </div>
-        </div>
-
-        <!-- Overlay de Victoria / Derrota -->
-        <div id="victoryOverlay" class="hidden absolute inset-0 bg-[#0e2e33]/75 backdrop-blur-[2px] flex items-center justify-center p-4 z-30">
-          <div class="parchment-card animate-pop rounded-3xl p-6 max-w-xs w-full text-center">
-            <div id="victoryIcon" class="text-5xl mb-1">🏆</div>
-            <div id="victoryStars" class="hidden text-2xl tracking-widest mb-1">⭐⭐⭐</div>
-            <h2 id="victoryTitle" class="font-game text-2xl text-blue-700 mb-1">¡Victoria!</h2>
-            <p id="victorySubtitle" class="text-sm text-[#5c3d24] mb-4">Has derribado el estandarte rival.</p>
-            <div class="flex flex-col gap-2">
-              <button id="nextStageBtn" class="hidden btn-game font-game text-base px-5 py-2.5 rounded-2xl bg-gradient-to-b from-amber-400 to-amber-600 text-white border-2 border-amber-900 w-full">
-                ➡️ Siguiente Nivel
-              </button>
-              <button id="newBattleBtn" class="btn-game font-game text-base px-5 py-2.5 rounded-2xl bg-gradient-to-b from-blue-500 to-blue-700 text-white border-2 border-blue-900 w-full">
-                🔄 Nueva Batalla
-              </button>
-              <button id="victoryCampaignBtn" class="hidden btn-game font-game text-xs px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white border-2 border-emerald-900 w-full">
-                🗺️ Mapa de Campaña
-              </button>
-              <button id="victoryHomeBtn" class="btn-game font-game text-xs px-4 py-2 rounded-xl bg-[#e3cba0] hover:bg-[#d7bb89] text-[#3d210e] border-2 border-[#7a4b2a] w-full">
-                🏠 Volver al Menú
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- ============================================================= -->
-        <!-- MENÚ COMPACTO DE AJUSTES / PARTIDA (MADERA TALLADA)           -->
-        <!-- ============================================================= -->
-        <div id="menuDrawer" class="hidden absolute inset-0 bg-[#0e2e33]/65 backdrop-blur-[2px] flex items-start justify-end p-3 z-40">
-          <div class="wood-panel animate-pop text-amber-50 rounded-2xl p-4 w-64 flex flex-col gap-3">
-            <div class="flex items-center justify-between border-b border-[#8c5a32]/60 pb-2">
-              <span class="font-game text-base text-amber-200">⚙️ Ajustes de partida</span>
-              <button id="closeMenuBtn" class="text-amber-200/70 hover:text-white font-bold px-1.5">✕</button>
-            </div>
-
-            <div id="mapSelectGroup" class="flex flex-col gap-1">
-              <label for="mapSelect" class="text-[10px] font-bold uppercase tracking-wider text-amber-200/80">Mapa (solo en preparación)</label>
-              <select id="mapSelect" class="text-xs font-bold px-2.5 py-2 rounded-xl bg-[#f4e6c4] text-[#3b200e] border-2 border-[#2b170b] outline-none">
-                <option value="pradera">🌿 Pradera</option>
-                <option value="puentes">🌉 Dos Puentes</option>
-                <option value="bosque">🌲 Bosque Emboscada</option>
-                <option value="colina">⛰️ Colina Central</option>
-                <option value="ruinas">🏛️ Ruinas Partidas</option>
-              </select>
-            </div>
-
-            <div class="grid grid-cols-2 gap-1.5">
-              <button id="speedBtn" class="btn-game text-xs font-bold py-2 rounded-xl bg-[#8c5a32] hover:bg-[#a16a3d] text-amber-50 border-2 border-[#2b170b]">
-                ⏩ 1x
-              </button>
-              <button id="pauseBtn" class="btn-game text-xs font-bold py-2 rounded-xl bg-[#8c5a32] hover:bg-[#a16a3d] text-amber-50 border-2 border-[#2b170b]">
-                ⏸️ Pausa
-              </button>
-              <button id="muteBtn" class="btn-game text-xs font-bold py-2 rounded-xl bg-[#8c5a32] hover:bg-[#a16a3d] text-amber-50 border-2 border-[#2b170b]">
-                🔊 FX
-              </button>
-              <button id="musicBtn" class="btn-game text-xs font-bold py-2 rounded-xl bg-[#8c5a32] hover:bg-[#a16a3d] text-amber-50 border-2 border-[#2b170b]">
-                🎵 Música
-              </button>
-            </div>
-
-            <div class="flex flex-col gap-2 pt-1 border-t border-[#8c5a32]/60">
-              <button id="drawerCampaignBtn" class="hidden btn-game font-game text-xs py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white border-2 border-emerald-950 w-full">
-                🗺️ Mapa de Campaña
-              </button>
-              <button id="mpBtn" class="btn-game font-game text-xs py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white border-2 border-blue-950 w-full">
-                🌐 Sala 1v1 con Amigos
-              </button>
-              <div class="grid grid-cols-2 gap-1.5">
-                <button id="resetBtn" class="btn-game font-game text-xs py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white border-2 border-amber-950">
-                  🔄 Reiniciar
-                </button>
-                <button id="homeMenuBtn" class="btn-game font-game text-xs py-2 rounded-xl bg-[#e3cba0] hover:bg-[#d7bb89] text-[#3b200e] border-2 border-[#2b170b]">
-                  🏠 Inicio
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Modal de Mejora entre Oleadas (Defiende la Torre) -->
-        <div id="perkModal" class="hidden absolute inset-0 bg-[#0e2e33]/75 backdrop-blur-[2px] flex items-center justify-center p-4 z-50">
-          <div class="parchment-card animate-pop rounded-3xl p-5 max-w-xs w-full text-[#2c1a0e] text-center">
-            <div class="text-3xl mb-1">🎉</div>
-            <h2 id="perkModalTitle" class="font-game text-xl text-amber-800 leading-tight">¡Oleada superada!</h2>
-            <p id="perkModalSub" class="text-xs text-[#6e4526] mt-1 mb-3">Tus tropas recuperan +20% vida. Elige 1 mejora:</p>
-            <div id="perkChoicesList" class="flex flex-col gap-2 text-left"></div>
           </div>
         </div>
       </main>
@@ -235,10 +165,125 @@
         </div>
       </footer>
 
+      <!-- Mensaje flotante temporal (por encima de todos los modales) -->
+      <div id="toastMsg" class="hidden pointer-events-none absolute top-14 left-1/2 -translate-x-1/2 bg-slate-900/95 text-amber-300 font-game text-xs px-3.5 py-1.5 rounded-full shadow-lg border border-amber-400/40 z-[60] whitespace-nowrap">
+      </div>
+
+      <!-- Overlay de Victoria / Derrota (cubre toda la cabina) -->
+      <div id="victoryOverlay" class="hidden absolute inset-0 bg-[#0e2e33]/75 backdrop-blur-[2px] flex items-center justify-center p-4 z-40">
+        <div class="parchment-card animate-pop rounded-3xl p-6 max-w-xs w-full text-center">
+          <div id="victoryIcon" class="text-5xl mb-1">🏆</div>
+          <div id="victoryStars" class="hidden text-2xl tracking-widest mb-1">⭐⭐⭐</div>
+          <h2 id="victoryTitle" class="font-game text-2xl text-blue-700 mb-1">¡Victoria!</h2>
+          <p id="victorySubtitle" class="text-sm text-[#5c3d24] mb-4">Has derribado el estandarte rival.</p>
+          <div class="flex flex-col gap-2">
+            <button id="nextStageBtn" class="hidden btn-game font-game text-base px-5 py-2.5 rounded-2xl bg-gradient-to-b from-amber-400 to-amber-600 text-white border-2 border-amber-900 w-full">
+              ➡️ Siguiente Nivel
+            </button>
+            <button id="newBattleBtn" class="btn-game font-game text-base px-5 py-2.5 rounded-2xl bg-gradient-to-b from-blue-500 to-blue-700 text-white border-2 border-blue-900 w-full">
+              🔄 Nueva Batalla
+            </button>
+            <button id="victoryCampaignBtn" class="hidden btn-game font-game text-xs px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white border-2 border-emerald-900 w-full">
+              🗺️ Mapa de Campaña
+            </button>
+            <button id="victoryHomeBtn" class="btn-game font-game text-xs px-4 py-2 rounded-xl bg-[#e3cba0] hover:bg-[#d7bb89] text-[#3d210e] border-2 border-[#7a4b2a] w-full">
+              🏠 Volver al Menú
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Menú compacto de Ajustes / Partida (cubre toda la cabina) -->
+      <div id="menuDrawer" class="hidden absolute inset-0 bg-[#0e2e33]/65 backdrop-blur-[2px] flex items-start justify-end p-3 pt-14 z-[48]">
+        <div class="wood-panel animate-pop text-amber-50 rounded-2xl p-4 w-64 flex flex-col gap-3">
+          <div class="flex items-center justify-between border-b border-[#8c5a32]/60 pb-2">
+            <span class="font-game text-base text-amber-200 flex items-center gap-1.5">
+              <img src="./assets/ui/icon_gear.png" alt="" class="ui-icon w-4 h-4"> Ajustes de partida
+            </span>
+            <button id="closeMenuBtn" class="p-1 hover:scale-110 transition-transform" title="Cerrar">
+              <img src="./assets/ui/icon_close.png" alt="Cerrar" class="ui-icon w-4 h-4">
+            </button>
+          </div>
+
+          <div id="mapSelectGroup" class="flex flex-col gap-1.5">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-amber-200/80">Mapa (solo en preparación)</span>
+            <div id="drawerMapPills" class="grid grid-cols-5 gap-1">
+              <button data-map="pradera" class="drawer-map-pill map-pill-active flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 rounded-xl bg-[#e6d1a4] text-[#3d210e] border-2 border-[#2b170b]" title="Pradera">
+                <img src="./assets/ui/map_pradera.png" alt="Pradera" class="ui-icon w-5 h-5">
+                <span class="text-[8px] font-bold leading-none truncate w-full text-center">Pradera</span>
+              </button>
+              <button data-map="puentes" class="drawer-map-pill flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 rounded-xl bg-[#e6d1a4] text-[#3d210e] border-2 border-[#2b170b]" title="Dos Puentes">
+                <img src="./assets/ui/map_puentes.png" alt="Puentes" class="ui-icon w-5 h-5">
+                <span class="text-[8px] font-bold leading-none truncate w-full text-center">Puentes</span>
+              </button>
+              <button data-map="bosque" class="drawer-map-pill flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 rounded-xl bg-[#e6d1a4] text-[#3d210e] border-2 border-[#2b170b]" title="Bosque Emboscada">
+                <img src="./assets/ui/map_bosque.png" alt="Bosque" class="ui-icon w-5 h-5">
+                <span class="text-[8px] font-bold leading-none truncate w-full text-center">Bosque</span>
+              </button>
+              <button data-map="colina" class="drawer-map-pill flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 rounded-xl bg-[#e6d1a4] text-[#3d210e] border-2 border-[#2b170b]" title="Colina Central">
+                <img src="./assets/ui/map_colina.png" alt="Colina" class="ui-icon w-5 h-5">
+                <span class="text-[8px] font-bold leading-none truncate w-full text-center">Colina</span>
+              </button>
+              <button data-map="ruinas" class="drawer-map-pill flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 rounded-xl bg-[#e6d1a4] text-[#3d210e] border-2 border-[#2b170b]" title="Ruinas Partidas">
+                <img src="./assets/ui/map_ruinas.png" alt="Ruinas" class="ui-icon w-5 h-5">
+                <span class="text-[8px] font-bold leading-none truncate w-full text-center">Ruinas</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="speedBtn" class="btn-game text-xs font-bold py-2 rounded-xl bg-[#8c5a32] hover:bg-[#a16a3d] text-amber-50 border-2 border-[#2b170b]">
+              ⏩ 1x
+            </button>
+            <button id="pauseBtn" class="btn-game text-xs font-bold py-2 rounded-xl bg-[#8c5a32] hover:bg-[#a16a3d] text-amber-50 border-2 border-[#2b170b]">
+              ⏸️ Pausa
+            </button>
+            <button id="muteBtn" class="btn-game text-xs font-bold py-2 rounded-xl bg-[#8c5a32] hover:bg-[#a16a3d] text-amber-50 border-2 border-[#2b170b]">
+              🔊 FX
+            </button>
+            <button id="musicBtn" class="btn-game text-xs font-bold py-2 rounded-xl bg-[#8c5a32] hover:bg-[#a16a3d] text-amber-50 border-2 border-[#2b170b]">
+              🎵 Música
+            </button>
+          </div>
+
+          <div class="flex flex-col gap-2 pt-1 border-t border-[#8c5a32]/60">
+            <button id="drawerCampaignBtn" class="hidden btn-game font-game text-xs py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white border-2 border-emerald-950 w-full">
+              🗺️ Mapa de Campaña
+            </button>
+            <button id="mpBtn" class="btn-game font-game text-xs py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white border-2 border-blue-950 w-full">
+              🌐 Sala 1v1 con Amigos
+            </button>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button id="resetBtn" class="btn-game font-game text-xs py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white border-2 border-amber-950">
+                🔄 Reiniciar
+              </button>
+              <button id="homeMenuBtn" class="btn-game font-game text-xs py-2 rounded-xl bg-[#e3cba0] hover:bg-[#d7bb89] text-[#3b200e] border-2 border-[#2b170b]">
+                🏠 Inicio
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal de Mejora entre Oleadas (Defiende la Torre — cubre toda la cabina) -->
+      <div id="perkModal" class="hidden absolute inset-0 bg-[#0e2e33]/75 backdrop-blur-[2px] flex items-center justify-center p-4 z-50">
+        <div class="parchment-card animate-pop rounded-3xl p-5 max-w-xs w-full text-[#2c1a0e] text-center">
+          <div class="text-3xl mb-1">🎉</div>
+          <h2 id="perkModalTitle" class="font-game text-xl text-amber-800 leading-tight">¡Oleada superada!</h2>
+          <p id="perkModalSub" class="text-xs text-[#6e4526] mt-1 mb-3">Tus tropas recuperan +20% vida. Elige 1 mejora:</p>
+          <div id="perkChoicesList" class="flex flex-col gap-2 text-left"></div>
+        </div>
+      </div>
+
       <!-- =============================================================== -->
       <!-- PANTALLA PRINCIPAL / MENÚ DE INICIO (FONDO VIVO ANIMADO)        -->
       <!-- =============================================================== -->
       <div id="homeOverlay" class="home-backdrop absolute inset-0 z-40 flex flex-col justify-between p-4 sm:p-5 overflow-y-auto no-scrollbar">
+        <!-- Botón flotante de Ajustes en la pantalla principal -->
+        <button id="homeSettingsBtn" class="btn-game absolute top-3 right-3 z-20 p-2 rounded-xl bg-[#8c5a32] hover:bg-[#a16a3d] text-amber-50 border-2 border-[#261409] shadow-lg flex items-center justify-center" title="Ajustes">
+          <img src="./assets/ui/icon_gear.png" alt="Ajustes" class="ui-icon w-5 h-5">
+        </button>
+
         <!-- Cabecera: Escena Tiny Swords + Cinta heráldica -->
         <div class="flex flex-col items-center pt-2 sm:pt-4">
           <div class="relative flex items-end justify-center gap-1 mb-2">
@@ -258,19 +303,31 @@
         <div class="parchment-card animate-pop rounded-3xl p-4 w-full max-w-[380px] mx-auto my-3 flex flex-col gap-3.5">
           <!-- Selector de isla -->
           <div>
-            <div class="flex items-center justify-between mb-1.5 px-0.5">
-              <span class="text-[10px] font-bold uppercase tracking-wider text-[#6e4526]">🗺️ Isla de combate</span>
-              <span class="text-[10px] font-semibold text-[#8c5a32]">Simetría táctica</span>
+            <div id="homeMapPills" class="grid grid-cols-5 gap-1.5">
+              <button data-map="pradera" class="home-map-pill map-pill-active flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl bg-[#e6d1a4] text-[#3d210e] border-2 border-[#8c5a32]" title="Pradera">
+                <img src="./assets/ui/map_pradera.png" alt="Pradera" class="ui-icon w-6 h-6">
+                <span class="text-[9px] font-bold leading-none truncate w-full text-center">Pradera</span>
+              </button>
+              <button data-map="puentes" class="home-map-pill flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl bg-[#e6d1a4] text-[#3d210e] border-2 border-[#8c5a32]" title="Dos Puentes">
+                <img src="./assets/ui/map_puentes.png" alt="Puentes" class="ui-icon w-6 h-6">
+                <span class="text-[9px] font-bold leading-none truncate w-full text-center">Puentes</span>
+              </button>
+              <button data-map="bosque" class="home-map-pill flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl bg-[#e6d1a4] text-[#3d210e] border-2 border-[#8c5a32]" title="Bosque Emboscada">
+                <img src="./assets/ui/map_bosque.png" alt="Bosque" class="ui-icon w-6 h-6">
+                <span class="text-[9px] font-bold leading-none truncate w-full text-center">Bosque</span>
+              </button>
+              <button data-map="colina" class="home-map-pill flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl bg-[#e6d1a4] text-[#3d210e] border-2 border-[#8c5a32]" title="Colina Central">
+                <img src="./assets/ui/map_colina.png" alt="Colina" class="ui-icon w-6 h-6">
+                <span class="text-[9px] font-bold leading-none truncate w-full text-center">Colina</span>
+              </button>
+              <button data-map="ruinas" class="home-map-pill flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl bg-[#e6d1a4] text-[#3d210e] border-2 border-[#8c5a32]" title="Ruinas Partidas">
+                <img src="./assets/ui/map_ruinas.png" alt="Ruinas" class="ui-icon w-6 h-6">
+                <span class="text-[9px] font-bold leading-none truncate w-full text-center">Ruinas</span>
+              </button>
             </div>
-            <div id="homeMapPills" class="grid grid-cols-5 gap-1">
-              <button data-map="pradera" class="home-map-pill map-pill-active text-[10px] font-bold py-1.5 px-1 rounded-xl bg-[#e6d1a4] text-[#3d210e] border-2 border-[#8c5a32] truncate">🌿 Pradera</button>
-              <button data-map="puentes" class="home-map-pill text-[10px] font-bold py-1.5 px-1 rounded-xl bg-[#e6d1a4] text-[#3d210e] border-2 border-[#8c5a32] truncate">🌉 Puentes</button>
-              <button data-map="bosque" class="home-map-pill text-[10px] font-bold py-1.5 px-1 rounded-xl bg-[#e6d1a4] text-[#3d210e] border-2 border-[#8c5a32] truncate">🌲 Bosque</button>
-              <button data-map="colina" class="home-map-pill text-[10px] font-bold py-1.5 px-1 rounded-xl bg-[#e6d1a4] text-[#3d210e] border-2 border-[#8c5a32] truncate">⛰️ Colina</button>
-              <button data-map="ruinas" class="home-map-pill text-[10px] font-bold py-1.5 px-1 rounded-xl bg-[#e6d1a4] text-[#3d210e] border-2 border-[#8c5a32] truncate">🏛️ Ruinas</button>
-            </div>
-            <p id="homeMapDesc" class="h-[42px] flex items-center justify-center text-[11px] text-[#5c391d] bg-[#e9d7b0] border border-[#c4a56e] rounded-xl px-2.5 mt-2 text-center leading-snug overflow-hidden">
-              🌿 Pradera: Campo abierto sin obstáculos.
+            <p id="homeMapDesc" class="h-[42px] flex items-center justify-center gap-1.5 text-[11px] text-[#5c391d] bg-[#e9d7b0] border border-[#c4a56e] rounded-xl px-2.5 mt-2 text-center leading-snug overflow-hidden">
+              <img src="./assets/ui/map_pradera.png" alt="" class="ui-icon w-4 h-4 shrink-0">
+              <span>Pradera: Campo abierto sin obstáculos.</span>
             </p>
           </div>
 
@@ -278,7 +335,7 @@
           <div class="flex flex-col gap-2">
             <button id="homePlayDefenseBtn" class="btn-game text-left px-3.5 py-2.5 rounded-2xl bg-gradient-to-b from-amber-400 to-amber-600 text-white border-2 border-amber-900 w-full flex items-center justify-between gap-2">
               <div class="flex items-center gap-2.5 min-w-0">
-                <span class="text-2xl leading-none">🏰</span>
+                <img src="./assets/ui/icon_shield.png" alt="" class="ui-icon w-7 h-7">
                 <div class="min-w-0">
                   <div class="font-game text-base leading-tight">Defiende la Torre</div>
                   <div class="text-[10px] text-amber-100 leading-tight">Campaña de 10 islas y jefes</div>
@@ -289,24 +346,24 @@
 
             <button id="homePlayAiBtn" class="btn-game text-left px-3.5 py-2.5 rounded-2xl bg-gradient-to-b from-emerald-500 to-emerald-700 text-white border-2 border-emerald-900 w-full flex items-center justify-between gap-2">
               <div class="flex items-center gap-2.5">
-                <span class="text-2xl leading-none">⚔️</span>
+                <img src="./assets/ui/icon_sword.png" alt="" class="ui-icon w-7 h-7">
                 <div>
                   <div class="font-game text-base leading-tight">Escaramuza vs IA</div>
                   <div class="text-[10px] text-emerald-100 leading-tight">Derriba el castillo enemigo</div>
                 </div>
               </div>
-              <span class="font-game text-xs opacity-90">▶</span>
+              <img src="./assets/ui/icon_play.png" alt="" class="ui-icon w-4 h-4">
             </button>
 
             <button id="homePlayMpBtn" class="btn-game text-left px-3.5 py-2.5 rounded-2xl bg-gradient-to-b from-blue-500 to-blue-700 text-white border-2 border-blue-900 w-full flex items-center justify-between gap-2">
               <div class="flex items-center gap-2.5">
-                <span class="text-2xl leading-none">🌐</span>
+                <img src="./assets/buildings/blue_castle.png" alt="" class="ui-icon w-7 h-7">
                 <div>
                   <div class="font-game text-base leading-tight">1v1 con Amigos</div>
                   <div class="text-[10px] text-blue-100 leading-tight">Sala privada por código o QR</div>
                 </div>
               </div>
-              <span class="font-game text-xs opacity-90">▶</span>
+              <img src="./assets/ui/icon_play.png" alt="" class="ui-icon w-4 h-4">
             </button>
           </div>
         </div>
@@ -317,19 +374,84 @@
         </div>
       </div>
 
+      <!-- Modal de Ajustes Generales (desde la pantalla principal) -->
+      <div id="homeSettingsModal" class="hidden absolute inset-0 bg-[#0e2e33]/75 backdrop-blur-[2px] flex items-center justify-center p-4 z-[55]">
+        <div class="parchment-card animate-pop rounded-3xl p-5 max-w-[310px] w-full text-[#2c1a0e]">
+          <div class="flex items-center justify-between border-b-2 border-[#d4b882] pb-2.5 mb-3">
+            <h2 class="font-game text-lg text-[#3b200e] flex items-center gap-2">
+              <img src="./assets/ui/icon_gear.png" alt="" class="ui-icon w-5 h-5">
+              <span>Ajustes</span>
+            </h2>
+            <button id="closeHomeSettingsBtn" class="p-1 hover:scale-110 transition-transform" title="Cerrar">
+              <img src="./assets/ui/icon_close.png" alt="Cerrar" class="ui-icon w-4 h-4">
+            </button>
+          </div>
+
+          <div class="flex flex-col gap-2.5">
+            <!-- Efectos de sonido -->
+            <div class="flex items-center justify-between bg-[#e9d7b0] border border-[#c4a56e] rounded-2xl px-3 py-2">
+              <div>
+                <div class="font-game text-xs text-[#2c1a0e]">Efectos de sonido</div>
+                <div class="text-[10px] text-[#6e4526]">Espadas, flechas y alertas</div>
+              </div>
+              <button id="homeMuteToggle" class="btn-game font-game text-xs px-3 py-1.5 rounded-xl bg-emerald-600 text-white border-2 border-emerald-900 min-w-[76px]">
+                Activado
+              </button>
+            </div>
+
+            <!-- Música medieval -->
+            <div class="flex items-center justify-between bg-[#e9d7b0] border border-[#c4a56e] rounded-2xl px-3 py-2">
+              <div class="flex items-center gap-2">
+                <img src="./assets/ui/icon_music.png" alt="" class="ui-icon w-4 h-4">
+                <div>
+                  <div class="font-game text-xs text-[#2c1a0e]">Música medieval</div>
+                  <div class="text-[10px] text-[#6e4526]">Melodía de fondo</div>
+                </div>
+              </div>
+              <button id="homeMusicToggle" class="btn-game font-game text-xs px-3 py-1.5 rounded-xl bg-emerald-600 text-white border-2 border-emerald-900 min-w-[76px]">
+                Activada
+              </button>
+            </div>
+
+            <!-- Velocidad de combate -->
+            <div class="flex items-center justify-between bg-[#e9d7b0] border border-[#c4a56e] rounded-2xl px-3 py-2">
+              <div>
+                <div class="font-game text-xs text-[#2c1a0e]">Velocidad</div>
+                <div class="text-[10px] text-[#6e4526]">Ritmo de las batallas</div>
+              </div>
+              <button id="homeSpeedToggle" class="btn-game font-game text-xs px-3 py-1.5 rounded-xl bg-[#8c5a32] text-amber-50 border-2 border-[#3a200f] min-w-[76px]">
+                1x Normal
+              </button>
+            </div>
+
+            <!-- Progreso de campaña -->
+            <div class="border-t-2 border-[#d4b882] pt-2.5 mt-0.5 flex flex-col gap-1.5">
+              <div class="flex items-center justify-between text-xs px-0.5">
+                <span class="font-semibold text-[#6e4526]">Progreso de Campaña</span>
+                <span id="homeSettingsStars" class="font-game text-amber-800">0/30 ⭐</span>
+              </div>
+              <button id="homeResetCampaignBtn" class="btn-game font-game text-xs px-3 py-2 rounded-xl bg-[#e3cba0] hover:bg-rose-100 text-rose-800 border-2 border-rose-800/50 w-full">
+                Reiniciar progreso de Campaña
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- =============================================================== -->
       <!-- MAPA DE CAMPAÑA (DEFIENDE LA TORRE — RUTA DE 10 NIVELES)        -->
       <!-- =============================================================== -->
       <div id="campaignOverlay" class="hidden absolute inset-0 z-[45] flex flex-col bg-[#47aba9]">
         <!-- Cabecera de madera -->
         <div class="wood-bar px-3 py-2.5 flex items-center justify-between gap-2 border-b-[3px] border-[#261409] shrink-0 z-10">
-          <button id="campaignBackBtn" class="btn-game font-game text-xs px-2.5 py-1.5 rounded-xl bg-[#8c5a32] hover:bg-[#a16a3d] text-amber-50 border-2 border-[#2b170b] shrink-0">
-            ← Inicio
+          <button id="campaignBackBtn" class="btn-game font-game text-xs px-2.5 py-1.5 rounded-xl bg-[#8c5a32] hover:bg-[#a16a3d] text-amber-50 border-2 border-[#2b170b] shrink-0 flex items-center gap-1">
+            <img src="./assets/ui/icon_back.png" alt="" class="ui-icon w-3.5 h-3.5">
+            <span>Inicio</span>
           </button>
-          <h2 class="font-game text-sm sm:text-base text-amber-200 drop-shadow-[0_2px_0_rgba(0,0,0,0.5)] truncate">🗺️ Campaña</h2>
+          <h2 class="font-game text-sm sm:text-base text-amber-200 drop-shadow-[0_2px_0_rgba(0,0,0,0.5)] truncate">Campaña</h2>
           <div class="flex items-center gap-1.5 shrink-0">
             <div class="flex items-center gap-1 bg-amber-600/35 border-2 border-amber-400 rounded-xl px-2 py-1" title="Estrellas disponibles para construir y mejorar edificios">
-              <span class="text-xs leading-none">🔨</span>
+              <img src="./assets/ui/icon_hammer.png" alt="Construir" class="ui-icon w-3.5 h-3.5">
               <span id="campaignAvailStars" class="font-game text-xs text-amber-200 leading-none">0⭐</span>
             </div>
             <div class="flex items-center gap-1 bg-[#3a200f]/90 border-2 border-[#c88d3a] rounded-xl px-2 py-1" title="Estrellas totales conseguidas">
@@ -358,8 +480,9 @@
               <h3 id="stageCardTitle" class="font-game text-sm sm:text-base text-[#2c1a0e] leading-tight truncate mt-0.5">Puesto de Vigía</h3>
               <div id="stageCardMeta" class="text-[10px] text-[#6e4526] font-medium mt-0.5">3 oleadas · 12🪙 inicial · ☆☆☆</div>
             </div>
-            <button id="playSelectedStageBtn" class="btn-game shrink-0 font-game text-sm px-4 py-2.5 rounded-xl bg-gradient-to-b from-emerald-500 to-emerald-700 text-white border-2 border-emerald-900">
-              ⚔️ ¡JUGAR!
+            <button id="playSelectedStageBtn" class="btn-game shrink-0 font-game text-sm px-4 py-2.5 rounded-xl bg-gradient-to-b from-emerald-500 to-emerald-700 text-white border-2 border-emerald-900 flex items-center gap-1.5">
+              <img src="./assets/ui/icon_sword.png" alt="" class="ui-icon w-4 h-4">
+              <span>¡JUGAR!</span>
             </button>
           </div>
         </div>
@@ -376,7 +499,9 @@
                   <h3 id="bldModalName" class="font-game text-base text-[#2c1a0e] leading-tight mt-0.5 truncate">Aldea</h3>
                 </div>
               </div>
-              <button id="closeBuildingModalBtn" class="text-[#6e4526] hover:text-[#2c1a0e] font-bold text-base px-1.5">✕</button>
+              <button id="closeBuildingModalBtn" class="p-1 hover:scale-110 transition-transform" title="Cerrar">
+                <img src="./assets/ui/icon_close.png" alt="Cerrar" class="ui-icon w-4 h-4">
+              </button>
             </div>
 
             <p id="bldModalDesc" class="text-xs text-[#5c391d] mt-2.5 leading-snug"></p>

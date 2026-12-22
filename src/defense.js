@@ -21,9 +21,9 @@ export const CAMPAIGN_STAGES = [
     isBossStage: false,
     x: 50, y: 92,
     waves: [
-      { title: 'Exploradores', preview: '5⚔️ Espadachines', reward: 5, spawns: [{ type: 'espadachin', count: 5, delay: 0.4 }] },
-      { title: 'Escolta', preview: '2🛡️ Escuderos · 3⚔️', reward: 5, spawns: [{ type: 'escudero', count: 2, delay: 0.3 }, { type: 'espadachin', count: 3, delay: 1.4 }] },
-      { title: 'Asalto Final', preview: '2🛡️ · 4⚔️ · 2🏹 Arqueros', reward: 6, spawns: [{ type: 'escudero', count: 2, delay: 0.2 }, { type: 'espadachin', count: 4, delay: 1.0 }, { type: 'arquero', count: 2, delay: 2.4 }] }
+      { title: 'Saqueadores', preview: '6👺 Goblins', reward: 5, spawns: [{ type: 'goblin', count: 6, delay: 0.4 }] },
+      { title: 'Escolta', preview: '2🛡️ Escuderos · 4👺 Goblins', reward: 5, spawns: [{ type: 'escudero', count: 2, delay: 0.3 }, { type: 'goblin', count: 4, delay: 1.4 }] },
+      { title: 'Asalto Final', preview: '2🛡️ · 4👺 · 2🏹 Arqueros', reward: 6, spawns: [{ type: 'escudero', count: 2, delay: 0.2 }, { type: 'goblin', count: 4, delay: 1.0 }, { type: 'arquero', count: 2, delay: 2.4 }] }
     ]
   },
   {
@@ -36,9 +36,9 @@ export const CAMPAIGN_STAGES = [
     isBossStage: false,
     x: 28, y: 83,
     waves: [
-      { title: 'Tiradores', preview: '2🛡️ · 4🏹 Arqueros', reward: 5, spawns: [{ type: 'escudero', count: 2, delay: 0.3 }, { type: 'arquero', count: 4, delay: 1.2 }] },
-      { title: 'Carga Veloz', preview: '5⚔️ · 2🗡️ Asesinos', reward: 6, spawns: [{ type: 'espadachin', count: 5, delay: 0.3 }, { type: 'asesino', count: 2, delay: 2.0 }] },
-      { title: 'Formación', preview: '3🛡️ · 4🏹 · 1✨ Curandero', reward: 6, spawns: [{ type: 'escudero', count: 3, delay: 0.2 }, { type: 'curandero', count: 1, delay: 1.5 }, { type: 'arquero', count: 4, delay: 2.2 }] }
+      { title: 'Tiradores', preview: '3💀 Esqueletos · 4🏹 Arqueros', reward: 5, spawns: [{ type: 'esqueleto', count: 3, delay: 0.3 }, { type: 'arquero', count: 4, delay: 1.2 }] },
+      { title: 'Horda Verde', preview: '6👺 Goblins · 2🗡️ Asesinos', reward: 6, spawns: [{ type: 'goblin', count: 6, delay: 0.3 }, { type: 'asesino', count: 2, delay: 2.0 }] },
+      { title: 'Formación', preview: '3💀 · 4🏹 · 1✨ Curandero', reward: 6, spawns: [{ type: 'esqueleto', count: 3, delay: 0.2 }, { type: 'curandero', count: 1, delay: 1.5 }, { type: 'arquero', count: 4, delay: 2.2 }] }
     ]
   },
   {
@@ -51,9 +51,9 @@ export const CAMPAIGN_STAGES = [
     isBossStage: false,
     x: 68, y: 74,
     waves: [
-      { title: 'Cruce Doble', preview: '6⚔️ · 2🔱 Lanceros', reward: 5, spawns: [{ type: 'espadachin', count: 6, delay: 0.3 }, { type: 'lancero', count: 2, delay: 1.8 }] },
-      { title: 'Salto sobre el Agua', preview: '2🛡️ · 3🗡️ Asesinos · 2🏹', reward: 6, spawns: [{ type: 'escudero', count: 2, delay: 0.3 }, { type: 'asesino', count: 3, delay: 1.5 }, { type: 'arquero', count: 2, delay: 2.8 }] },
-      { title: 'Puente Blindado', preview: '3🛡️ · 3🔱 · 3🏹 · 1✨', reward: 7, spawns: [{ type: 'escudero', count: 3, delay: 0.2 }, { type: 'lancero', count: 3, delay: 1.2 }, { type: 'curandero', count: 1, delay: 2.2 }, { type: 'arquero', count: 3, delay: 2.8 }] }
+      { title: 'Cruce Doble', preview: '6👺 Goblins · 3💀 Esqueletos', reward: 5, spawns: [{ type: 'esqueleto', count: 3, delay: 0.3 }, { type: 'goblin', count: 6, delay: 1.5 }] },
+      { title: 'Salto sobre el Agua', preview: '1👹 Ogro · 3🗡️ Asesinos · 2🏹', reward: 6, spawns: [{ type: 'ogro', count: 1, delay: 0.3 }, { type: 'asesino', count: 3, delay: 1.5 }, { type: 'arquero', count: 2, delay: 2.8 }] },
+      { title: 'Puente Blindado', preview: '1👹 Ogro · 3💀 · 3🏹 · 1✨', reward: 7, spawns: [{ type: 'ogro', count: 1, delay: 0.2 }, { type: 'esqueleto', count: 3, delay: 1.2 }, { type: 'curandero', count: 1, delay: 2.2 }, { type: 'arquero', count: 3, delay: 2.8 }] }
     ]
   },
   {
@@ -74,7 +74,7 @@ export const CAMPAIGN_STAGES = [
   },
   {
     id: 5,
-    name: 'JEFE: El Coloso del Bosque',
+    name: 'JEFE: El Ogro del Bosque',
     map: 'bosque',
     startGold: 14,
     hpScale: 1.22,
@@ -82,10 +82,10 @@ export const CAMPAIGN_STAGES = [
     isBossStage: true,
     x: 66, y: 56,
     waves: [
-      { title: 'Sombras', preview: '5⚔️ · 3🗡️ Asesinos', reward: 6, spawns: [{ type: 'espadachin', count: 5, delay: 0.3 }, { type: 'asesino', count: 3, delay: 1.6 }] },
-      { title: 'Cazadores', preview: '3🛡️ · 4🏹 · 2🔱', reward: 6, spawns: [{ type: 'escudero', count: 3, delay: 0.2 }, { type: 'lancero', count: 2, delay: 1.2 }, { type: 'arquero', count: 4, delay: 2.2 }] },
-      { title: 'Guardia Verde', preview: '3🛡️ · 2🔮 · 2✨ Curanderos', reward: 7, spawns: [{ type: 'escudero', count: 3, delay: 0.2 }, { type: 'curandero', count: 2, delay: 1.4 }, { type: 'mago', count: 2, delay: 2.5 }] },
-      { title: 'JEFE: El Coloso', preview: '👑 Jefe Escudero · 4⚔️ · 3🏹 · 2✨', reward: 9, spawns: [{ type: 'escudero', count: 1, delay: 0.3, isBoss: true }, { type: 'espadachin', count: 4, delay: 1.2 }, { type: 'curandero', count: 2, delay: 2.2 }, { type: 'arquero', count: 3, delay: 3.2 }] }
+      { title: 'Sombras', preview: '6👺 Goblins · 3🗡️ Asesinos', reward: 6, spawns: [{ type: 'goblin', count: 6, delay: 0.3 }, { type: 'asesino', count: 3, delay: 1.6 }] },
+      { title: 'Cazadores', preview: '4💀 Esqueletos · 4🏹 Arqueros', reward: 6, spawns: [{ type: 'esqueleto', count: 4, delay: 0.2 }, { type: 'arquero', count: 4, delay: 2.0 }] },
+      { title: 'Guardia Verde', preview: '2👹 Ogros · 2🔮 Magos · 2✨', reward: 7, spawns: [{ type: 'ogro', count: 2, delay: 0.2 }, { type: 'curandero', count: 2, delay: 1.4 }, { type: 'mago', count: 2, delay: 2.5 }] },
+      { title: 'JEFE: El Ogro', preview: '👑 Jefe Ogro · 5👺 Goblins · 3🏹 · 2✨', reward: 9, spawns: [{ type: 'ogro', count: 1, delay: 0.3, isBoss: true }, { type: 'goblin', count: 5, delay: 1.2 }, { type: 'curandero', count: 2, delay: 2.2 }, { type: 'arquero', count: 3, delay: 3.2 }] }
     ]
   },
   {
@@ -167,7 +167,7 @@ export const CAMPAIGN_STAGES = [
       { title: 'Sombras Reales', preview: '6🗡️ Asesinos · 3🔮 · 2✨', reward: 8, spawns: [{ type: 'asesino', count: 6, delay: 0.3 }, { type: 'curandero', count: 2, delay: 1.6 }, { type: 'mago', count: 3, delay: 2.6 }] },
       { title: 'Muralla de Lanzas', preview: '4🛡️ · 5🔱 · 4🏹 · 3✨', reward: 9, spawns: [{ type: 'escudero', count: 4, delay: 0.2 }, { type: 'lancero', count: 5, delay: 1.2 }, { type: 'curandero', count: 3, delay: 2.2 }, { type: 'arquero', count: 4, delay: 3.2 }] },
       { title: 'Tormenta Arcana', preview: '4🛡️ · 5🔮 Magos · 3🗡️', reward: 9, spawns: [{ type: 'escudero', count: 4, delay: 0.2 }, { type: 'mago', count: 5, delay: 1.4 }, { type: 'asesino', count: 3, delay: 3.0 }] },
-      { title: 'JEFE FINAL: Señor de la Guerra', preview: '👑 Jefe Espadachín · 👑 Jefe Mago · 4🛡️ · 3🗡️ · 3✨', reward: 12, spawns: [{ type: 'escudero', count: 4, delay: 0.2 }, { type: 'espadachin', count: 1, delay: 0.9, isBoss: true }, { type: 'curandero', count: 3, delay: 1.8 }, { type: 'mago', count: 1, delay: 2.8, isBoss: true }, { type: 'asesino', count: 3, delay: 4.0 }, { type: 'mago', count: 2, delay: 5.2 }] }
+      { title: 'JEFE FINAL: Señor de la Guerra', preview: '👑 Jefe Ogro · 👑 Jefe Mago · 4💀 · 4👺 · 3✨', reward: 12, spawns: [{ type: 'esqueleto', count: 4, delay: 0.2 }, { type: 'ogro', count: 1, delay: 0.9, isBoss: true }, { type: 'curandero', count: 3, delay: 1.8 }, { type: 'mago', count: 1, delay: 2.8, isBoss: true }, { type: 'goblin', count: 4, delay: 4.0 }, { type: 'mago', count: 2, delay: 5.2 }] }
     ]
   }
 ];
@@ -260,7 +260,12 @@ export function pickRandomPerks(state, count = 3) {
     }
     return true;
   });
-  const shuffled = [...pool].sort(() => Math.random() - 0.5);
+  // Fisher-Yates shuffle imparcial
+  const shuffled = [...pool];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
   return shuffled.slice(0, count);
 }
 
@@ -371,15 +376,21 @@ export const CAMPAIGN_BUILDINGS = [
   }
 ];
 
+function safeInt(val, min, max, fallback = min) {
+  const n = Math.floor(Number(val));
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, n));
+}
+
 export function loadCampaignProgress() {
   try {
     const raw = localStorage.getItem(CAMPAIGN_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
       return {
-        unlockedStage: Math.max(1, Number(parsed.unlockedStage || 1)),
-        stars: parsed.stars || {},
-        buildings: parsed.buildings || {}
+        unlockedStage: safeInt(parsed.unlockedStage, 1, CAMPAIGN_STAGES.length, 1),
+        stars: parsed.stars && typeof parsed.stars === 'object' ? parsed.stars : {},
+        buildings: parsed.buildings && typeof parsed.buildings === 'object' ? parsed.buildings : {}
       };
     }
   } catch (_) {}
@@ -389,8 +400,9 @@ export function loadCampaignProgress() {
 export function saveCampaignStageResult(stageId, earnedStars) {
   try {
     const prog = loadCampaignProgress();
-    const prevStars = Number(prog.stars[stageId] || 0);
-    if (earnedStars > prevStars) prog.stars[stageId] = earnedStars;
+    const prevStars = safeInt(prog.stars[stageId], 0, 3, 0);
+    const cleanStars = safeInt(earnedStars, 1, 3, 1);
+    if (cleanStars > prevStars) prog.stars[stageId] = cleanStars;
     if (stageId >= prog.unlockedStage && stageId < CAMPAIGN_STAGES.length) {
       prog.unlockedStage = stageId + 1;
     }
@@ -403,14 +415,14 @@ export function saveCampaignStageResult(stageId, earnedStars) {
 
 export function getTotalCampaignStars() {
   const prog = loadCampaignProgress();
-  return Object.values(prog.stars).reduce((acc, s) => acc + Number(s || 0), 0);
+  return Object.values(prog.stars).reduce((acc, s) => acc + safeInt(s, 0, 3, 0), 0);
 }
 
 export function getSpentStars() {
   const prog = loadCampaignProgress();
   let spent = 0;
   for (const b of CAMPAIGN_BUILDINGS) {
-    const lvl = Math.min(3, Math.max(0, Number(prog.buildings[b.id] || 0)));
+    const lvl = safeInt(prog.buildings[b.id], 0, 3, 0);
     for (let i = 0; i < lvl; i++) spent += b.costs[i];
   }
   return spent;
@@ -445,14 +457,20 @@ export function upgradeCampaignBuilding(buildingId) {
   return { ok: true, newLevel: curLvl + 1, def };
 }
 
+function clampBuildingLevel(val) {
+  const n = Math.floor(Number(val));
+  if (!Number.isFinite(n)) return 0;
+  return Math.max(0, Math.min(3, n));
+}
+
 export function getKingdomBonuses() {
   const prog = loadCampaignProgress();
   const b = prog.buildings || {};
-  const aldea = Math.min(3, Number(b.aldea || 0));
-  const cuartel = Math.min(3, Number(b.cuartel || 0));
-  const galeria = Math.min(3, Number(b.galeria || 0));
-  const monasterio = Math.min(3, Number(b.monasterio || 0));
-  const bastion = Math.min(3, Number(b.bastion || 0));
+  const aldea = clampBuildingLevel(b.aldea);
+  const cuartel = clampBuildingLevel(b.cuartel);
+  const galeria = clampBuildingLevel(b.galeria);
+  const monasterio = clampBuildingLevel(b.monasterio);
+  const bastion = clampBuildingLevel(b.bastion);
 
   return {
     startGoldBonus: [0, 2, 4, 6][aldea],
@@ -462,4 +480,10 @@ export function getKingdomBonuses() {
     magicHealMult: [1, 1.15, 1.30, 1.45][monasterio],
     towerHpBonus: [0, 60, 120, 200][bastion]
   };
+}
+
+export function resetCampaignProgress() {
+  try {
+    localStorage.removeItem(CAMPAIGN_STORAGE_KEY);
+  } catch (_) {}
 }

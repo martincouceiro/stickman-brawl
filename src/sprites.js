@@ -3,16 +3,24 @@
 // =========================================================================
 
 const IMAGE_CACHE = new Map();
+let spriteLoadVersion = 0;
 
 function loadImage(src) {
   if (IMAGE_CACHE.has(src)) return IMAGE_CACHE.get(src);
   const img = new Image();
   img.src = src;
   const entry = { img, loaded: false, failed: false };
-  img.onload = () => { entry.loaded = true; };
+  img.onload = () => {
+    entry.loaded = true;
+    spriteLoadVersion++;
+  };
   img.onerror = () => { entry.failed = true; };
   IMAGE_CACHE.set(src, entry);
   return entry;
+}
+
+export function getSpriteLoadVersion() {
+  return spriteLoadVersion;
 }
 
 export function getSprite(src) {
@@ -77,12 +85,13 @@ export const TERRAIN_SPRITES = {
   rubberDuck: './assets/terrain/rubber_duck.png', // 96x32 (3 frames de 32)
   goldStone: './assets/terrain/gold_stone.png',   // 128x128
   woodPile: './assets/terrain/wood_pile.png',     // 64x64
-  sheepIdle: './assets/terrain/sheep_idle.png'    // 768x128 (6 frames de 128)
+  sheepIdle: './assets/terrain/sheep_idle.png',   // 768x128 (6 frames de 128)
+  ruinWall: './assets/terrain/ruin_wall.png',     // 160x112
+  mudPuddle: './assets/terrain/mud_puddle.png'    // 192x128
 };
 
 export const FX_SPRITES = {
   arrow: './assets/fx/arrow.png',             // 64x64
-  dust: './assets/fx/dust.png',               // 512x64 (8 frames de 64)
   explosion: './assets/fx/explosion.png',     // 1536x192 (8 frames de 192)
   healEffect: './assets/fx/heal_effect.png'   // 2112x192 (11 frames de 192)
 };
@@ -126,10 +135,10 @@ export function getUnitSheetSpec(typeId, team) {
     case 'mago':
       return {
         frameSize: 192,
-        drawSize: 76,
-        idle: { src: './assets/units/purple/monk_idle.png', frames: 6 },
-        run: { src: './assets/units/purple/monk_run.png', frames: 4 },
-        attack: { src: './assets/units/purple/monk_heal.png', frames: 11 }
+        drawSize: 78,
+        idle: { src: `./assets/units/${t}/wizard.png`, frames: 1 },
+        run: { src: `./assets/units/${t}/wizard.png`, frames: 1 },
+        attack: { src: `./assets/units/${t}/wizard.png`, frames: 1 }
       };
     case 'asesino':
       return {
@@ -146,6 +155,30 @@ export function getUnitSheetSpec(typeId, team) {
         idle: { src: `./assets/units/${t}/monk_idle.png`, frames: 6 },
         run: { src: `./assets/units/${t}/monk_run.png`, frames: 4 },
         attack: { src: `./assets/units/${t}/monk_heal.png`, frames: 11 }
+      };
+    case 'goblin':
+      return {
+        frameSize: 192,
+        drawSize: 72,
+        idle: { src: './assets/units/enemies/goblin.png', frames: 1 },
+        run: { src: './assets/units/enemies/goblin_run.png', frames: 2 },
+        attack: { src: './assets/units/enemies/goblin_attack.png', frames: 2 }
+      };
+    case 'esqueleto':
+      return {
+        frameSize: 192,
+        drawSize: 76,
+        idle: { src: './assets/units/enemies/skeleton.png', frames: 1 },
+        run: { src: './assets/units/enemies/skeleton_run.png', frames: 2 },
+        attack: { src: './assets/units/enemies/skeleton_attack.png', frames: 2 }
+      };
+    case 'ogro':
+      return {
+        frameSize: 192,
+        drawSize: 94,
+        idle: { src: './assets/units/enemies/ogre.png', frames: 1 },
+        run: { src: './assets/units/enemies/ogre_run.png', frames: 2 },
+        attack: { src: './assets/units/enemies/ogre_attack.png', frames: 2 }
       };
     default:
       return null;
@@ -169,6 +202,8 @@ export function preloadAllSprites() {
   loadImage(TERRAIN_SPRITES.goldStone);
   loadImage(TERRAIN_SPRITES.woodPile);
   loadImage(TERRAIN_SPRITES.sheepIdle);
+  loadImage(TERRAIN_SPRITES.ruinWall);
+  loadImage(TERRAIN_SPRITES.mudPuddle);
   Object.values(FX_SPRITES).forEach(loadImage);
 
   const unitTypes = ['espadachin', 'escudero', 'lancero', 'arquero', 'mago', 'asesino', 'curandero'];
@@ -181,6 +216,14 @@ export function preloadAllSprites() {
         loadImage(spec.attack.src);
       }
     });
+  });
+  ['goblin', 'esqueleto', 'ogro'].forEach((enemyId) => {
+    const spec = getUnitSheetSpec(enemyId, 'red');
+    if (spec) {
+      loadImage(spec.idle.src);
+      loadImage(spec.run.src);
+      loadImage(spec.attack.src);
+    }
   });
 }
 

@@ -3,6 +3,7 @@
 // =========================================================================
 
 const MUSIC_STORAGE_KEY = 'stickman_brawl_music_enabled_v1';
+const MUTE_STORAGE_KEY = 'stickman_brawl_sfx_muted_v1';
 
 // Notas en Hz (escala D Dórico medieval: cálida y aventurera)
 const NOTE = {
@@ -42,14 +43,39 @@ function loadMusicPref() {
   }
 }
 
+function loadMutePref() {
+  try {
+    return localStorage.getItem(MUTE_STORAGE_KEY) === '1';
+  } catch (_) {
+    return false;
+  }
+}
+
 export const Sound = {
   ctx: null,
-  muted: false,
+  muted: loadMutePref(),
   musicEnabled: loadMusicPref(),
   musicMood: 'calm', // 'calm' | 'battle'
   musicGain: null,
+  sfxGain: null,
+  lastPlayTime: {},
   musicTimer: null,
   musicStep: 0,
+
+  setMuted(val) {
+    this.muted = Boolean(val);
+    try {
+      localStorage.setItem(MUTE_STORAGE_KEY, this.muted ? '1' : '0');
+    } catch (_) {}
+    this.syncMusicVolume();
+    if (this.muted) {
+      this.stopMusic();
+    } else if (this.musicEnabled) {
+      this.init();
+      this.startMusic();
+    }
+    return this.muted;
+  },
 
   init() {
     if (!this.ctx) {
@@ -58,6 +84,15 @@ export const Sound = {
     }
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
+    }
+    if (this.ctx && !this.sfxGain) {
+      const comp = this.ctx.createDynamicsCompressor();
+      comp.threshold.value = -14;
+      comp.ratio.value = 6;
+      this.sfxGain = this.ctx.createGain();
+      this.sfxGain.gain.value = 0.85;
+      this.sfxGain.connect(comp);
+      comp.connect(this.ctx.destination);
     }
     if (this.ctx && !this.musicGain) {
       this.musicGain = this.ctx.createGain();
@@ -195,89 +230,111 @@ export const Sound = {
     this.init();
     if (!this.ctx) return;
 
+    // Throttle por tipo de sonido (evita saturación y clipping en combates 25v25)
+    const nowMs = performance.now();
+    const minGap = (type === 'win' || type === 'lose' || type === 'spawn') ? 20 : 55;
+    if (this.lastPlayTime[type] && (nowMs - this.lastPlayTime[type]) < minGap) return;
+    this.lastPlayTime[type] = nowMs;
+
     const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-    osc.connect(gain);
-    gain.connect(this.ctx.destination);
+    const out = this.sfxGain || this.ctx.destination;
+
+    const singleVoice = (wave, setup) => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = wave;
+      osc.connect(gain);
+      gain.connect(out);
+      setup(osc, gain);
+    };
 
     if (type === 'spawn') {
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(320, now);
-      osc.frequency.exponentialRampToValueAtTime(620, now + 0.08);
-      gain.gain.setValueAtTime(0.13, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
-      osc.start(now); osc.stop(now + 0.09);
+      singleVoice('sine', (osc, gain) => {
+        osc.frequency.setValueAtTime(320, now);
+        osc.frequency.exponentialRampToValueAtTime(620, now + 0.08);
+        gain.gain.setValueAtTime(0.13, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.start(now); osc.stop(now + 0.09);
+      });
     } else if (type === 'invalid') {
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(150, now);
-      osc.frequency.exponentialRampToValueAtTime(95, now + 0.1);
-      gain.gain.setValueAtTime(0.10, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
-      osc.start(now); osc.stop(now + 0.11);
+      singleVoice('sawtooth', (osc, gain) => {
+        osc.frequency.setValueAtTime(150, now);
+        osc.frequency.exponentialRampToValueAtTime(95, now + 0.1);
+        gain.gain.setValueAtTime(0.10, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+        osc.start(now); osc.stop(now + 0.11);
+      });
     } else if (type === 'sword') {
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(220, now);
-      osc.frequency.exponentialRampToValueAtTime(85, now + 0.07);
-      gain.gain.setValueAtTime(0.10, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
-      osc.start(now); osc.stop(now + 0.08);
+      singleVoice('triangle', (osc, gain) => {
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.exponentialRampToValueAtTime(85, now + 0.07);
+        gain.gain.setValueAtTime(0.10, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        osc.start(now); osc.stop(now + 0.08);
+      });
     } else if (type === 'shield') {
-      osc.type = 'square';
-      osc.frequency.setValueAtTime(780, now);
-      osc.frequency.exponentialRampToValueAtTime(420, now + 0.08);
-      gain.gain.setValueAtTime(0.08, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
-      osc.start(now); osc.stop(now + 0.09);
+      singleVoice('square', (osc, gain) => {
+        osc.frequency.setValueAtTime(780, now);
+        osc.frequency.exponentialRampToValueAtTime(420, now + 0.08);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.start(now); osc.stop(now + 0.09);
+      });
     } else if (type === 'clink') {
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(1250, now);
-      osc.frequency.exponentialRampToValueAtTime(680, now + 0.06);
-      gain.gain.setValueAtTime(0.10, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
-      osc.start(now); osc.stop(now + 0.07);
+      singleVoice('triangle', (osc, gain) => {
+        osc.frequency.setValueAtTime(1250, now);
+        osc.frequency.exponentialRampToValueAtTime(680, now + 0.06);
+        gain.gain.setValueAtTime(0.10, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+        osc.start(now); osc.stop(now + 0.07);
+      });
     } else if (type === 'whoosh') {
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(240, now);
-      osc.frequency.exponentialRampToValueAtTime(680, now + 0.12);
-      osc.frequency.exponentialRampToValueAtTime(180, now + 0.24);
-      gain.gain.setValueAtTime(0.10, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-      osc.start(now); osc.stop(now + 0.25);
+      singleVoice('sine', (osc, gain) => {
+        osc.frequency.setValueAtTime(240, now);
+        osc.frequency.exponentialRampToValueAtTime(680, now + 0.12);
+        osc.frequency.exponentialRampToValueAtTime(180, now + 0.24);
+        gain.gain.setValueAtTime(0.10, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+        osc.start(now); osc.stop(now + 0.25);
+      });
     } else if (type === 'arrow') {
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(920, now);
-      osc.frequency.exponentialRampToValueAtTime(310, now + 0.07);
-      gain.gain.setValueAtTime(0.07, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
-      osc.start(now); osc.stop(now + 0.08);
+      singleVoice('sine', (osc, gain) => {
+        osc.frequency.setValueAtTime(920, now);
+        osc.frequency.exponentialRampToValueAtTime(310, now + 0.07);
+        gain.gain.setValueAtTime(0.07, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        osc.start(now); osc.stop(now + 0.08);
+      });
     } else if (type === 'mage') {
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(165, now);
-      osc.frequency.exponentialRampToValueAtTime(40, now + 0.24);
-      gain.gain.setValueAtTime(0.16, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-      osc.start(now); osc.stop(now + 0.25);
+      singleVoice('sawtooth', (osc, gain) => {
+        osc.frequency.setValueAtTime(165, now);
+        osc.frequency.exponentialRampToValueAtTime(40, now + 0.24);
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+        osc.start(now); osc.stop(now + 0.25);
+      });
     } else if (type === 'heal') {
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(523, now);
-      osc.frequency.setValueAtTime(659, now + 0.06);
-      gain.gain.setValueAtTime(0.08, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-      osc.start(now); osc.stop(now + 0.16);
+      singleVoice('sine', (osc, gain) => {
+        osc.frequency.setValueAtTime(523, now);
+        osc.frequency.setValueAtTime(659, now + 0.06);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.start(now); osc.stop(now + 0.16);
+      });
     } else if (type === 'banner') {
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(120, now);
-      osc.frequency.exponentialRampToValueAtTime(55, now + 0.14);
-      gain.gain.setValueAtTime(0.15, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-      osc.start(now); osc.stop(now + 0.15);
+      singleVoice('sawtooth', (osc, gain) => {
+        osc.frequency.setValueAtTime(120, now);
+        osc.frequency.exponentialRampToValueAtTime(55, now + 0.14);
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.start(now); osc.stop(now + 0.15);
+      });
     } else if (type === 'win') {
       [523, 659, 784, 1046].forEach((freq, idx) => {
         const o = this.ctx.createOscillator();
         const g = this.ctx.createGain();
         o.type = 'triangle';
-        o.connect(g); g.connect(this.ctx.destination);
+        o.connect(g); g.connect(out);
         const t = now + idx * 0.1;
         o.frequency.setValueAtTime(freq, t);
         g.gain.setValueAtTime(0.14, t);
@@ -289,7 +346,7 @@ export const Sound = {
         const o = this.ctx.createOscillator();
         const g = this.ctx.createGain();
         o.type = 'sawtooth';
-        o.connect(g); g.connect(this.ctx.destination);
+        o.connect(g); g.connect(out);
         const t = now + idx * 0.12;
         o.frequency.setValueAtTime(freq, t);
         g.gain.setValueAtTime(0.10, t);

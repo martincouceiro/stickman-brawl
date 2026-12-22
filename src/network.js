@@ -20,7 +20,13 @@ export function buildInviteUrl(roomCode) {
 }
 
 export function serializeSnapshot(state) {
+  // En preparación a ciegas 1v1, ocultar tropas azules al invitado por red
+  const unitsToSend = state.phase === 'prep'
+    ? state.units.filter((u) => u.team !== 'blue')
+    : state.units;
+
   return {
+    gameMode: state.gameMode,
     phase: state.phase,
     currentMap: state.currentMap,
     isPaused: state.isPaused,
@@ -28,12 +34,14 @@ export function serializeSnapshot(state) {
     blueGold: Number(state.blueGold.toFixed(2)),
     redGold: Number(state.redGold.toFixed(2)),
     ready: { ...state.ready },
-    activeSynergies: state.activeSynergies,
+    activeSynergies: state.phase === 'prep'
+      ? { blue: {}, red: state.activeSynergies.red || {} }
+      : state.activeSynergies,
     banners: {
-      blue: { hp: state.banners.blue.hp, hitFlash: state.banners.blue.hitFlash },
-      red: { hp: state.banners.red.hp, hitFlash: state.banners.red.hitFlash }
+      blue: { hp: state.banners.blue.hp, maxHp: state.banners.blue.maxHp, hitFlash: state.banners.blue.hitFlash },
+      red: { hp: state.banners.red.hp, maxHp: state.banners.red.maxHp, hitFlash: state.banners.red.hitFlash }
     },
-    units: state.units.map((u) => ({
+    units: unitsToSend.map((u) => ({
       id: u.id,
       type: u.type,
       team: u.team,
@@ -84,6 +92,7 @@ export function serializeSnapshot(state) {
 }
 
 export function applySnapshot(state, snap) {
+  if (snap.gameMode) state.gameMode = snap.gameMode;
   state.phase = snap.phase;
   state.currentMap = snap.currentMap;
   state.isPaused = snap.isPaused;
@@ -93,12 +102,16 @@ export function applySnapshot(state, snap) {
   state.ready = snap.ready || { blue: false, red: false };
   state.activeSynergies = snap.activeSynergies || { blue: {}, red: {} };
   state.banners.blue.hp = snap.banners.blue.hp;
+  if (snap.banners.blue.maxHp) state.banners.blue.maxHp = snap.banners.blue.maxHp;
   state.banners.blue.hitFlash = snap.banners.blue.hitFlash;
   state.banners.red.hp = snap.banners.red.hp;
+  if (snap.banners.red.maxHp) state.banners.red.maxHp = snap.banners.red.maxHp;
   state.banners.red.hitFlash = snap.banners.red.hitFlash;
   state.units = snap.units || [];
   state.projectiles = snap.projectiles || [];
-  state.effects = snap.effects || [];
+  // Preservar feedback local invalidX del invitado entre snapshots
+  const localInvalid = (state.effects || []).filter((e) => e.type === 'invalidX' && e.life > 0);
+  state.effects = [...(snap.effects || []), ...localInvalid];
   state.floatingTexts = snap.floatingTexts || [];
   state.screenShake = snap.screenShake || 0;
 }
@@ -122,24 +135,26 @@ export class NetworkManager {
   }
 
   disconnect(silent = false) {
-    if (this.conn) {
-      try { this.conn.close(); } catch (_) {}
-      this.conn = null;
-    }
-    if (this.peer) {
-      try { this.peer.destroy(); } catch (_) {}
-      this.peer = null;
-    }
+    const oldConn = this.conn;
+    const oldPeer = this.peer;
+    this.conn = null;
+    this.peer = null;
     const wasMulti = this.isMultiplayer;
     this.role = 'local';
     this.roomCode = null;
     this.connected = false;
+    if (oldConn) {
+      try { oldConn.close(); } catch (_) {}
+    }
+    if (oldPeer) {
+      try { oldPeer.destroy(); } catch (_) {}
+    }
     if (!silent && wasMulti && this.handlers.onDisconnected) {
       this.handlers.onDisconnected('Desconectado de la sala');
     }
   }
 
-  createRoom() {
+  createRoom(attempt = 0) {
     if (typeof window.Peer === 'undefined') {
       if (this.handlers.onError) {
         this.handlers.onError('PeerJS no cargó. Comprueba tu conexión a internet.');
@@ -174,6 +189,15 @@ export class NetworkManager {
       }
 
       this.conn = conn;
+      let closed = false;
+      const handleLeave = (reason) => {
+        if (closed || this.conn !== conn) return;
+        closed = true;
+        this.connected = false;
+        this.conn = null;
+        if (this.handlers.onPeerLeft) this.handlers.onPeerLeft(reason);
+      };
+
       conn.on('open', () => {
         this.connected = true;
         if (this.handlers.onPeerConnected) {
@@ -185,28 +209,17 @@ export class NetworkManager {
         if (this.handlers.onMessage) this.handlers.onMessage(msg);
       });
 
-      conn.on('close', () => {
-        this.connected = false;
-        this.conn = null;
-        if (this.handlers.onPeerLeft) {
-          this.handlers.onPeerLeft('El rival se ha desconectado');
-        }
-      });
-
-      conn.on('error', () => {
-        this.connected = false;
-        if (this.handlers.onPeerLeft) {
-          this.handlers.onPeerLeft('Error de conexión con el rival');
-        }
-      });
+      conn.on('close', () => handleLeave('El rival se ha desconectado'));
+      conn.on('error', () => handleLeave('Error de conexión con el rival'));
     });
 
     peer.on('error', (err) => {
-      if (err.type === 'unavailable-id') {
-        // Colisión rara de código: reintentar con otro
-        this.createRoom();
+      if (err.type === 'unavailable-id' && attempt < 5) {
+        // Colisión rara de código: reintentar hasta 5 veces
+        this.createRoom(attempt + 1);
         return;
       }
+      this.disconnect(true);
       if (this.handlers.onError) {
         this.handlers.onError(`Error de red: ${err.type || err.message}`);
       }
@@ -255,7 +268,10 @@ export class NetworkManager {
         if (this.handlers.onMessage) this.handlers.onMessage(msg);
       });
 
+      let guestClosed = false;
       conn.on('close', () => {
+        if (guestClosed || this.conn !== conn) return;
+        guestClosed = true;
         this.connected = false;
         this.conn = null;
         if (this.handlers.onPeerLeft) {
@@ -264,7 +280,10 @@ export class NetworkManager {
       });
 
       conn.on('error', () => {
+        if (guestClosed || this.conn !== conn) return;
+        guestClosed = true;
         this.connected = false;
+        this.conn = null;
         if (this.handlers.onError) {
           this.handlers.onError('No se pudo conectar con la sala.');
         }

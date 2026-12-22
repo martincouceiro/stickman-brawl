@@ -8,29 +8,20 @@ export function getUnitSvg(typeId, team = 'blue') {
   const spec = getUnitSheetSpec(typeId, team);
   if (!spec) return '';
 
+  if (typeId === 'mago') {
+    return `<div class="w-9 h-9 overflow-hidden relative flex items-center justify-center shrink-0">
+      <img src="${spec.idle.src}" alt="Mago" class="w-[62px] h-[62px] max-w-none object-contain" style="image-rendering: pixelated;">
+    </div>`;
+  }
+
   const isLancer = typeId === 'lancero';
   const zoom = isLancer ? 2.55 : 2.15;
   const bgW = `${spec.idle.frames * 100 * zoom}%`;
   const bgH = `${100 * zoom}%`;
-  const offsetX = isLancer ? -34 : -26;
-  const offsetY = isLancer ? -33 : -24;
+  const offsetX = isLancer ? -31 : -24;
+  const offsetY = isLancer ? -30 : -22;
 
-  const teamBand = team === 'red' ? '#fb7185' : '#38bdf8';
-  const mageOverlay =
-    typeId === 'mago'
-      ? `<svg viewBox="0 0 40 40" class="absolute inset-0 w-full h-full pointer-events-none">
-          <ellipse cx="19" cy="11.5" rx="10" ry="3.2" fill="#5b21b6" stroke="#1e1b18" stroke-width="1.8"/>
-          <polygon points="12.5,11 16,1.5 25.5,11" fill="#7c3aed" stroke="#1e1b18" stroke-width="1.8"/>
-          <rect x="14" y="8.5" width="10" height="2.6" fill="${teamBand}"/>
-          <rect x="17.5" y="8" width="3" height="3.4" fill="#fbbf24"/>
-          <line x1="32" y1="35" x2="34" y2="14" stroke="#451a03" stroke-width="2.6" stroke-linecap="round"/>
-          <circle cx="34.2" cy="11.5" r="5" fill="rgba(192,132,252,0.38)"/>
-          <circle cx="34.2" cy="11.5" r="3.2" fill="#e879f9" stroke="#1e1b18" stroke-width="1.4"/>
-          <circle cx="33.2" cy="10.5" r="1" fill="#ffffff"/>
-        </svg>`
-      : '';
-
-  return `<div class="w-9 h-9 sm:w-10 sm:h-10 overflow-hidden relative flex items-center justify-center">
+  return `<div class="w-9 h-9 overflow-hidden relative flex items-center justify-center shrink-0">
     <div style="
       width: 100%;
       height: 100%;
@@ -40,7 +31,6 @@ export function getUnitSvg(typeId, team = 'blue') {
       background-position: ${offsetX}px ${offsetY}px;
       image-rendering: pixelated;
     "></div>
-    ${mageOverlay}
   </div>`;
 }
 

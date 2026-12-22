@@ -8,6 +8,7 @@ import {
   RIVER_TOP,
   RIVER_BOTTOM,
   RIVER_CENTER,
+  HILL,
   MAPS,
   UNIT_TYPES,
   UNIT_ORDER
@@ -31,8 +32,14 @@ import {
   saveCampaignStageResult
 } from './defense.js';
 
+const MAX_PARTICLES = 110;
+const MAX_FLOATING_TEXTS = 28;
+
 export function spawnParticles(state, x, y, color, count) {
-  for (let i = 0; i < count; i++) {
+  const room = MAX_PARTICLES - state.particles.length;
+  if (room <= 0) return;
+  const n = Math.min(count, room);
+  for (let i = 0; i < n; i++) {
     const ang = Math.random() * Math.PI * 2;
     const spd = 30 + Math.random() * 85;
     state.particles.push({
@@ -49,6 +56,9 @@ export function spawnParticles(state, x, y, color, count) {
 }
 
 export function spawnFloatingText(state, x, y, text, color) {
+  if (state.floatingTexts.length >= MAX_FLOATING_TEXTS) {
+    state.floatingTexts.shift();
+  }
   state.floatingTexts.push({
     x: x + (Math.random() - 0.5) * 14,
     y,
@@ -71,7 +81,8 @@ export function spawnUnit(state, typeId, team, x, y, options = {}) {
     }
     if (team === 'red') {
       const stage = getStageDef(state.defense.stageId);
-      hp = Math.round(hp * stage.hpScale * (isBoss ? 4.2 : 1));
+      const bossHpMult = (typeId === 'escudero' || typeId === 'ogro') ? 3.0 : 4.0;
+      hp = Math.round(hp * stage.hpScale * (isBoss ? bossHpMult : 1));
     }
   }
   const unit = {
@@ -235,10 +246,11 @@ function moveUnitWithTerrain(state, u, tx, ty, baseSpeed, dt) {
     }
   }
 
-  // 2. Pathfinding de "Dos Puentes"
+  // 2. Pathfinding de "Dos Puentes" (mantiene alineación al centro durante todo el cruce)
   if (mapKey === 'puentes') {
     const unitAbove = u.y < RIVER_TOP;
     const unitBelow = u.y > RIVER_BOTTOM;
+    const onRiverSpan = !unitAbove && !unitBelow;
     const targetAbove = ty < RIVER_TOP;
     const targetBelow = ty > RIVER_BOTTOM;
 
@@ -249,12 +261,16 @@ function moveUnitWithTerrain(state, u, tx, ty, baseSpeed, dt) {
         destY = unitAbove ? RIVER_TOP - 10 : RIVER_BOTTOM + 10;
       } else {
         destX = bridge.xCenter;
-        destY = unitAbove ? RIVER_BOTTOM + 14 : RIVER_TOP - 14;
+        destY = unitAbove ? RIVER_BOTTOM + 16 : RIVER_TOP - 16;
       }
+    } else if (onRiverSpan) {
+      const bridge = getNearestBridge(u.x);
+      destX = bridge.xCenter;
+      destY = targetBelow ? RIVER_BOTTOM + 16 : targetAbove ? RIVER_TOP - 16 : ty;
     }
   }
 
-  // 3. Pathfinding de "Colina Central" (rampas laterales, -30% vel. subiendo)
+  // 3. Pathfinding de "Colina Central" (rampas laterales + rodeo de acantilados planos)
   if (mapKey === 'colina') {
     const targetOnHill = isInsideHill(mapKey, tx, ty);
     const onRamp = isInsideRamp(mapKey, u.x, u.y);
@@ -272,6 +288,45 @@ function moveUnitWithTerrain(state, u, tx, ty, baseSpeed, dt) {
       } else {
         destX = ramp.inX;
         destY = ramp.yCenter;
+      }
+    } else if (!u.onHill && !targetOnHill && !onRamp) {
+      // Rodeo limpio y sin oscilaciones alrededor de la Colina Central
+      const pad = 10;
+      const hxMin = HILL.xMin - pad;
+      const hxMax = HILL.xMax + pad;
+      const hyMin = HILL.yMin - pad;
+      const hyMax = HILL.yMax + pad;
+
+      // Comprobar si el segmento recto (u -> target) cruza la caja de la colina
+      const minX = Math.min(u.x, tx), maxX = Math.max(u.x, tx);
+      const minY = Math.min(u.y, ty), maxY = Math.max(u.y, ty);
+      const boxesOverlap = maxX >= hxMin && minX <= hxMax && maxY >= hyMin && minY <= hyMax;
+
+      if (boxesOverlap) {
+        const goLeft = u.x < HILL.xMin ? true : u.x > HILL.xMax ? false : (u.x <= WORLD_W / 2);
+        // Pasillo exterior limpio (fuera de las rampas laterales 84..132 y 318..366)
+        const flankX = goLeft ? 68 : WORLD_W - 68;
+
+        if (u.y < hyMin && ty > hyMax) {
+          if (u.x > 76 && u.x < WORLD_W - 76) {
+            destX = flankX;
+            destY = hyMin - 6;
+          } else {
+            destX = flankX;
+            destY = hyMax + 18;
+          }
+        } else if (u.y > hyMax && ty < hyMin) {
+          if (u.x > 76 && u.x < WORLD_W - 76) {
+            destX = flankX;
+            destY = hyMax + 6;
+          } else {
+            destX = flankX;
+            destY = hyMin - 18;
+          }
+        } else if (u.y >= hyMin && u.y <= hyMax) {
+          destX = flankX;
+          destY = ty < u.y ? hyMin - 18 : hyMax + 18;
+        }
       }
     }
   }
@@ -375,7 +430,8 @@ function performAttack(state, u, target, def, syn, isBanner, callbacks) {
       if (u.type === 'mago') dmgMult *= (state.defense.magicHealMult || 1);
     } else {
       const stage = getStageDef(state.defense.stageId);
-      dmgMult = stage.dmgScale * (u.isBoss ? 1.8 : 1);
+      const bossDmgMult = u.type === 'mago' ? 1.35 : 1.7;
+      dmgMult = stage.dmgScale * (u.isBoss ? bossDmgMult : 1);
     }
   }
   const scaledDmg = Math.round(def.dmg * dmgMult);
@@ -799,7 +855,7 @@ export function updateSimulation(state, dt, callbacks = {}) {
       updateUnit(state, state.units[i], stepDt, callbacks);
     }
 
-    // Separación suave entre cápsulas
+    // Separación suave entre cápsulas (con empuje para solapamiento exacto y respeto de acantilados)
     for (let i = 0; i < state.units.length; i++) {
       for (let j = i + 1; j < state.units.length; j++) {
         const a = state.units[i];
@@ -809,14 +865,23 @@ export function updateSimulation(state, dt, callbacks = {}) {
         const dy = b.y - a.y;
         const dist = Math.hypot(dx, dy);
         const minDist = 19;
-        if (dist > 0 && dist < minDist) {
+        if (dist < minDist) {
           const push = (minDist - dist) * 0.45 * stepDt * 10;
-          const nx = dx / dist;
-          const ny = dy / dist;
+          const nx = dist > 0.001 ? dx / dist : (i % 2 === 0 ? 1 : -1);
+          const ny = dist > 0.001 ? dy / dist : 0;
+          const prevAx = a.x, prevAy = a.y, prevBx = b.x, prevBy = b.y;
           a.x -= nx * push;
           a.y -= ny * push;
           b.x += nx * push;
           b.y += ny * push;
+          if (state.currentMap === 'colina') {
+            if (isInsideHill('colina', a.x, a.y) !== a.onHill && !isInsideRamp('colina', a.x, a.y)) {
+              a.x = prevAx; a.y = prevAy;
+            }
+            if (isInsideHill('colina', b.x, b.y) !== b.onHill && !isInsideRamp('colina', b.x, b.y)) {
+              b.x = prevBx; b.y = prevBy;
+            }
+          }
         }
       }
     }
@@ -839,7 +904,12 @@ export function updateSimulation(state, dt, callbacks = {}) {
         }
         if (state.currentMap === 'puentes' && u.y > RIVER_TOP - 6 && u.y < RIVER_BOTTOM + 6) {
           if (!isOnBridgeX(u.x)) {
-            u.y = u.y < RIVER_CENTER ? RIVER_TOP - 7 : RIVER_BOTTOM + 7;
+            const bridge = getNearestBridge(u.x);
+            if (Math.abs(u.x - bridge.xCenter) < 42) {
+              u.x = Math.max(bridge.xMin + 8, Math.min(bridge.xMax - 8, u.x));
+            } else {
+              u.y = u.y < RIVER_CENTER ? RIVER_TOP - 7 : RIVER_BOTTOM + 7;
+            }
           }
         }
       }
@@ -849,14 +919,19 @@ export function updateSimulation(state, dt, callbacks = {}) {
       u.onHill = isInsideHill(state.currentMap, u.x, u.y);
     });
 
-    // Procesar bajas y recompensa de +0.5 oro
+    // Proyectiles corren ANTES del filtrado de bajas para que las bajas por flecha/orbe den oro y desaparezcan
+    updateProjectiles(state, stepDt, callbacks);
+
+    // Procesar bajas y recompensa de oro (respeta tope 35 en Defiende la Torre y bonus de Jefes)
+    const maxGold = state.gameMode === 'defense' ? 35 : 25;
     const beforeCount = state.units.length;
     state.units = state.units.filter((u) => {
       if (u.hp <= 0) {
         spawnParticles(state, u.x, u.y - 12, u.team === 'blue' ? '#2563eb' : '#dc2626', 14);
         if (u.team === 'red') {
-          state.blueGold = Math.min(25, state.blueGold + 0.5);
-          spawnFloatingText(state, u.x, u.y - 24, '+0.5🪙', '#d97706');
+          const reward = u.isBoss ? 3 : 0.5;
+          state.blueGold = Math.min(maxGold, state.blueGold + reward);
+          spawnFloatingText(state, u.x, u.y - 24, `+${reward}🪙`, u.isBoss ? '#f59e0b' : '#d97706');
         } else {
           state.redGold = Math.min(25, state.redGold + 0.5);
         }
@@ -873,6 +948,7 @@ export function updateSimulation(state, dt, callbacks = {}) {
     if (state.gameMode === 'defense') {
       if (state.banners.blue.hp <= 0) {
         state.phase = 'ended';
+        state.projectiles = [];
         state.defense.earnedStars = 0;
         Sound.play('lose');
         if (callbacks.onHudChange) callbacks.onHudChange();
@@ -882,6 +958,7 @@ export function updateSimulation(state, dt, callbacks = {}) {
         if (state.defense.spawnQueue.length === 0 && !redAlive) {
           const stage = getStageDef(state.defense.stageId);
           const clearedWave = state.defense.wave;
+          state.projectiles = [];
           if (clearedWave >= state.defense.maxWaves) {
             state.phase = 'ended';
             const stars = calculateStageStars(state.banners.blue.hp, state.banners.blue.maxHp);
@@ -913,6 +990,7 @@ export function updateSimulation(state, dt, callbacks = {}) {
       }
     } else if (state.banners.red.hp <= 0 || state.banners.blue.hp <= 0) {
       state.phase = 'ended';
+      state.projectiles = [];
       const winner = state.banners.red.hp <= 0 ? 'blue' : 'red';
       Sound.play(winner === 'blue' ? 'win' : 'lose');
       if (callbacks.onHudChange) callbacks.onHudChange();
@@ -920,6 +998,5 @@ export function updateSimulation(state, dt, callbacks = {}) {
     }
   }
 
-  updateProjectiles(state, stepDt, callbacks);
   updateEffectsAndParticles(state, stepDt);
 }

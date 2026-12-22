@@ -1,5 +1,20 @@
 import { CAMPAIGN_STAGES } from './defense.js';
-import { TERRAIN_SPRITES, PAWN_WORK_SPRITES, FX_SPRITES, getSprite, getUnitSheetSpec } from './sprites.js';
+import {
+  TERRAIN_SPRITES,
+  PAWN_WORK_SPRITES,
+  FX_SPRITES,
+  getSprite,
+  getSpriteLoadVersion,
+  getUnitSheetSpec
+} from './sprites.js';
+
+// Caché offscreen de las islas, puentes, ruta y carteles estáticos del mapa de campaña
+const campaignStaticCache = {
+  canvas: null,
+  key: ''
+};
+let campWaterPattern = null;
+let campWaterPatternCtx = null;
 
 // Animaciones activas de subida de nivel en el mapa de campaña
 const activeLevelUpFx = [];
@@ -52,12 +67,12 @@ const ARCHIPELAGO_ISLANDS = [
       { c: 2, r: 20, w: 3, h: 1, onWater: false }
     ],
     islets: [{ c: 9, r: 23 }],
-    trees: [{ c: 1.5, r: 20.1, idx: 0 }, { c: 7.4, r: 22.8, idx: 1 }],
-    bushes: [{ c: 4.7, r: 21.6, type: 'bush1' }, { c: 2.2, r: 23.2, type: 'bush3' }],
+    trees: [{ c: 1.5, r: 20.6, idx: 0 }, { c: 7.3, r: 22.7, idx: 1 }],
+    bushes: [{ c: 5.5, r: 21.7, type: 'bush1' }, { c: 2.3, r: 23.2, type: 'bush3' }],
     rocks: [{ c: 7.3, r: 21.6, idx: 0 }],
     resources: [
-      { kind: 'sheep', c: 3.6, r: 22.2, flip: false },
-      { kind: 'sheep', c: 4.3, r: 22.5, flip: true },
+      { kind: 'sheep', c: 3.6, r: 22.5, flip: false },
+      { kind: 'sheep', c: 4.3, r: 22.8, flip: true },
       { kind: 'wood', c: 6.7, r: 23.2 }
     ],
     workers: [{ action: 'axe', c: 6.9, r: 22.9, flip: false }],
@@ -78,12 +93,12 @@ const ARCHIPELAGO_ISLANDS = [
     ],
     bridge: { c1: 6.4, r1: 18.0, c2: 5.2, r2: 16.8 },
     islets: [{ c: 10, r: 16 }],
-    trees: [{ c: 9.5, r: 18.2, idx: 1 }, { c: 2.3, r: 16.4, idx: 0 }],
-    bushes: [{ c: 6.8, r: 19.2, type: 'bush2' }, { c: 4.8, r: 15.8, type: 'bush3' }],
-    rocks: [{ c: 8.8, r: 19.3, idx: 2 }],
-    resources: [{ kind: 'wood', c: 4.8, r: 17.3 }],
-    workers: [{ action: 'hammer', c: 5.2, r: 17.2, flip: true }],
-    guards: [{ type: 'lancero', team: 'red', c: 9.2, r: 18.9, flip: true }]
+    trees: [{ c: 9.2, r: 17.5, idx: 1 }, { c: 2.5, r: 15.5, idx: 0 }],
+    bushes: [{ c: 6.5, r: 19.3, type: 'bush2' }, { c: 5.4, r: 15.6, type: 'bush3' }],
+    rocks: [{ c: 8.6, r: 19.4, idx: 2 }],
+    resources: [{ kind: 'wood', c: 4.8, r: 17.4 }],
+    workers: [{ action: 'hammer', c: 5.2, r: 17.3, flip: true }],
+    guards: [{ type: 'lancero', team: 'red', c: 9.2, r: 19.3, flip: true }]
   },
   // 3. BOSQUE EMBOSCADA (Niveles 5 [66%,56%] y 6 [30%,47%])
   {
@@ -100,20 +115,20 @@ const ARCHIPELAGO_ISLANDS = [
     ],
     islets: [{ c: 1, r: 14 }],
     trees: [
-      { c: 9.6, r: 13.0, idx: 0 },
-      { c: 5.5, r: 13.2, idx: 1 },
-      { c: 1.7, r: 11.1, idx: 0 },
-      { c: 4.8, r: 11.4, idx: 1 }
+      { c: 9.3, r: 13.5, idx: 0 },
+      { c: 5.5, r: 13.3, idx: 1 },
+      { c: 1.5, r: 11.2, idx: 0 },
+      { c: 4.3, r: 10.5, idx: 1 }
     ],
     bushes: [
-      { c: 7.4, r: 14.3, type: 'bush3' },
-      { c: 2.8, r: 12.2, type: 'bush1' },
-      { c: 5.3, r: 11.2, type: 'bush2' }
+      { c: 9.4, r: 14.3, type: 'bush3' },
+      { c: 2.8, r: 12.4, type: 'bush1' },
+      { c: 5.4, r: 11.1, type: 'bush2' }
     ],
-    rocks: [{ c: 8.8, r: 14.2, idx: 1 }],
-    resources: [{ kind: 'gold', c: 4.5, r: 12.2 }],
-    workers: [{ action: 'pickaxe', c: 4.0, r: 12.2, flip: false }],
-    guards: [{ type: 'arquero', team: 'red', c: 5.8, r: 14.1, flip: true }]
+    rocks: [{ c: 9.2, r: 12.6, idx: 1 }],
+    resources: [{ kind: 'gold', c: 4.5, r: 12.4 }],
+    workers: [{ action: 'pickaxe', c: 4.0, r: 12.4, flip: false }],
+    guards: [{ type: 'arquero', team: 'red', c: 5.5, r: 14.3, flip: true }]
   },
   // 4. COLINA CENTRAL (Niveles 7 [68%,38%] y 8 [34%,29%])
   {
@@ -130,15 +145,15 @@ const ARCHIPELAGO_ISLANDS = [
     ],
     ramps: [{ c: 5, r: 8, side: 'left' }],
     islets: [{ c: 10, r: 7 }],
-    trees: [{ c: 9.5, r: 8.8, idx: 1 }, { c: 2.3, r: 6.9, idx: 0 }],
-    bushes: [{ c: 6.3, r: 9.8, type: 'bush3' }, { c: 5.6, r: 7.2, type: 'bush2' }],
-    rocks: [{ c: 7.1, r: 10.1, idx: 3 }, { c: 2.6, r: 8.2, idx: 2 }],
+    trees: [{ c: 9.3, r: 8.7, idx: 1 }, { c: 2.5, r: 6.7, idx: 0 }],
+    bushes: [{ c: 6.4, r: 9.3, type: 'bush3' }, { c: 6.3, r: 6.8, type: 'bush2' }],
+    rocks: [{ c: 8.5, r: 9.5, idx: 3 }, { c: 5.5, r: 7.4, idx: 2 }],
     resources: [
-      { kind: 'gold', c: 6.3, r: 7.6 },
-      { kind: 'sheep', c: 3.1, r: 8.3, flip: false }
+      { kind: 'gold', c: 6.4, r: 7.5 },
+      { kind: 'sheep', c: 3.1, r: 7.4, flip: false }
     ],
-    workers: [{ action: 'pickaxe', c: 5.8, r: 7.6, flip: false }],
-    guards: [{ type: 'escudero', team: 'red', c: 5.8, r: 8.9, flip: false }]
+    workers: [{ action: 'pickaxe', c: 5.9, r: 7.5, flip: false }],
+    guards: [{ type: 'escudero', team: 'red', c: 6.5, r: 8.7, flip: false }]
   },
   // 5. RUINAS / CIUDADELA FINAL (Niveles 9 [66%,20%] y 10 [50%,10%])
   {
@@ -155,14 +170,14 @@ const ARCHIPELAGO_ISLANDS = [
     ],
     ramps: [{ c: 2, r: 1, side: 'left' }, { c: 9, r: 1, side: 'right' }],
     islets: [{ c: 1, r: 4 }, { c: 10, r: 2 }],
-    trees: [{ c: 2.6, r: 2.6, idx: 1 }, { c: 9.4, r: 2.6, idx: 0 }],
-    bushes: [{ c: 8.6, r: 5.5, type: 'bush3' }, { c: 3.4, r: 3.3, type: 'bush3' }],
-    rocks: [{ c: 8.8, r: 2.8, idx: 3 }, { c: 3.2, r: 2.4, idx: 2 }, { c: 6.2, r: 5.8, idx: 1 }],
-    resources: [{ kind: 'gold', c: 8.5, r: 5.0 }],
-    workers: [{ action: 'hammer', c: 3.6, r: 3.1, flip: false }],
+    trees: [{ c: 3.5, r: 1.6, idx: 1 }, { c: 8.5, r: 1.6, idx: 0 }],
+    bushes: [{ c: 9.4, r: 5.4, type: 'bush3' }, { c: 5.5, r: 4.6, type: 'bush3' }],
+    rocks: [{ c: 8.4, r: 2.5, idx: 3 }, { c: 3.5, r: 2.4, idx: 2 }, { c: 6.4, r: 6.4, idx: 1 }],
+    resources: [{ kind: 'gold', c: 9.3, r: 4.6 }],
+    workers: [{ action: 'hammer', c: 3.9, r: 2.6, flip: false }],
     guards: [
-      { type: 'mago', team: 'red', c: 3.9, r: 2.7, flip: false },
-      { type: 'espadachin', team: 'red', c: 8.1, r: 2.7, flip: true }
+      { type: 'mago', team: 'red', c: 4.4, r: 2.5, flip: false },
+      { type: 'espadachin', team: 'red', c: 7.8, r: 2.5, flip: true }
     ]
   }
 ];
@@ -372,14 +387,96 @@ function drawRegionBanner(ctx, island, w, h) {
   ctx.restore();
 }
 
+function getOrBakeCampaignStatic(w, h, unlockedStage, dpr = 1) {
+  const spriteVer = getSpriteLoadVersion();
+  const scaleDpr = Math.min(2, Math.max(1, dpr));
+  const key = `${Math.round(w)}x${Math.round(h)}|${unlockedStage}|${spriteVer}|${scaleDpr}`;
+  if (campaignStaticCache.canvas && campaignStaticCache.key === key) {
+    return campaignStaticCache.canvas;
+  }
+
+  if (!campaignStaticCache.canvas) {
+    campaignStaticCache.canvas = document.createElement('canvas');
+  }
+  const c = campaignStaticCache.canvas;
+  c.width = Math.max(1, Math.round(w * scaleDpr));
+  c.height = Math.max(1, Math.round(h * scaleDpr));
+  const cctx = c.getContext('2d');
+  cctx.setTransform(scaleDpr, 0, 0, scaleDpr, 0, 0);
+  cctx.clearRect(0, 0, w, h);
+  cctx.imageSmoothingEnabled = false;
+
+  const tw = w / GRID_COLS;
+  const th = h / GRID_ROWS;
+
+  // Islas reales construidas con los Tilemaps de Tiny Swords
+  for (const island of ARCHIPELAGO_ISLANDS) {
+    const sheet = getSprite(TERRAIN_SPRITES.tilemaps[island.biome]);
+    if (!sheet) continue;
+
+    for (const r of island.baseRects) {
+      drawFlatNineSlice(cctx, sheet, r, tw, th);
+    }
+    if (island.islets) {
+      for (const isl of island.islets) {
+        drawTile(cctx, sheet, 3, 3, isl.c * tw, isl.r * th, tw, th);
+      }
+    }
+    if (island.bridge) {
+      drawWoodenBridge(cctx, island.bridge, tw, th);
+    }
+    for (const er of island.elevatedRects) {
+      drawElevatedNineSlice(cctx, sheet, er, tw, th);
+    }
+    if (island.ramps) {
+      for (const rm of island.ramps) {
+        const sc = rm.side === 'left' ? 0 : 3;
+        drawTile(cctx, sheet, sc, 4, rm.c * tw, rm.r * th, tw, th);
+        drawTile(cctx, sheet, sc, 5, rm.c * tw, (rm.r + 1) * th, tw, th);
+      }
+    }
+  }
+
+  // Ruta curva entre los 10 niveles
+  drawCurvedRoute(cctx, w, h, unlockedStage);
+
+  // Rocas, vetas de oro, pilas de madera y carteles de bioma (estáticos)
+  for (const island of ARCHIPELAGO_ISLANDS) {
+    for (const r of island.rocks) {
+      const img = getSprite(TERRAIN_SPRITES.rocks[r.idx % TERRAIN_SPRITES.rocks.length]);
+      if (!img) continue;
+      const sz = tw * 0.58;
+      cctx.drawImage(img, r.c * tw - sz / 2, r.r * th - sz / 2, sz, sz);
+    }
+    if (island.resources) {
+      for (const res of island.resources) {
+        const rx = res.c * tw;
+        const ry = res.r * th;
+        if (res.kind === 'gold') {
+          const img = getSprite(TERRAIN_SPRITES.goldStone);
+          if (img) cctx.drawImage(img, rx - tw * 0.45, ry - th * 0.45, tw * 0.9, tw * 0.9);
+        } else if (res.kind === 'wood') {
+          const img = getSprite(TERRAIN_SPRITES.woodPile);
+          if (img) cctx.drawImage(img, rx - tw * 0.35, ry - th * 0.35, tw * 0.72, tw * 0.72);
+        }
+      }
+    }
+    drawRegionBanner(cctx, island, w, h);
+  }
+
+  campaignStaticCache.key = key;
+  return c;
+}
+
 export function renderCampaignBackdrop(canvas, unlockedStage, timeSec) {
   if (!canvas) return;
-  const rect = canvas.getBoundingClientRect();
-  if (rect.width <= 0 || rect.height <= 0) return;
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
+  if (w <= 0 || h <= 0) return;
 
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const targetW = Math.round(rect.width * dpr);
-  const targetH = Math.round(rect.height * dpr);
+  const targetW = Math.round(w * dpr);
+  const targetH = Math.round(h * dpr);
   if (canvas.width !== targetW || canvas.height !== targetH) {
     canvas.width = targetW;
     canvas.height = targetH;
@@ -389,16 +486,17 @@ export function renderCampaignBackdrop(canvas, unlockedStage, timeSec) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.imageSmoothingEnabled = false;
 
-  const w = rect.width;
-  const h = rect.height;
   const tw = w / GRID_COLS;
   const th = h / GRID_ROWS;
 
-  // 1. Fondo exacto del mar Tiny Swords (#47aba9)
+  // 1. Fondo exacto del mar Tiny Swords (patrón cacheado)
   const waterImg = getSprite(TERRAIN_SPRITES.waterBg);
   if (waterImg) {
-    const pattern = ctx.createPattern(waterImg, 'repeat');
-    ctx.fillStyle = pattern || '#47aba9';
+    if (!campWaterPattern || campWaterPatternCtx !== ctx) {
+      campWaterPattern = ctx.createPattern(waterImg, 'repeat');
+      campWaterPatternCtx = ctx;
+    }
+    ctx.fillStyle = campWaterPattern || '#47aba9';
   } else {
     ctx.fillStyle = '#47aba9';
   }
@@ -444,59 +542,14 @@ export function renderCampaignBackdrop(canvas, unlockedStage, timeSec) {
     }
   }
 
-  // 4. Islas reales construidas con los Tilemaps de Tiny Swords (base + mesetas con acantilado + rampas)
-  for (const island of ARCHIPELAGO_ISLANDS) {
-    const sheet = getSprite(TERRAIN_SPRITES.tilemaps[island.biome]);
-    if (!sheet) continue;
+  // 4. Blit único de las 5 islas, puentes, ruta y carteles pre-renderizados a resolución DPR
+  const staticLayer = getOrBakeCampaignStatic(w, h, unlockedStage, dpr);
+  ctx.drawImage(staticLayer, 0, 0, w, h);
 
-    // 4a. Base plana
-    for (const r of island.baseRects) {
-      drawFlatNineSlice(ctx, sheet, r, tw, th);
-    }
-
-    // 4b. Islotes decorativos 1x1
-    if (island.islets) {
-      for (const isl of island.islets) {
-        drawTile(ctx, sheet, 3, 3, isl.c * tw, isl.r * th, tw, th);
-      }
-    }
-
-    // 4c. Puente de madera en Dos Puentes
-    if (island.bridge) {
-      drawWoodenBridge(ctx, island.bridge, tw, th);
-    }
-
-    // 4d. Mesetas elevadas con acantilados de piedra
-    for (const er of island.elevatedRects) {
-      drawElevatedNineSlice(ctx, sheet, er, tw, th);
-    }
-
-    // 4e. Rampas de césped bajando de los acantilados
-    if (island.ramps) {
-      for (const rm of island.ramps) {
-        const sc = rm.side === 'left' ? 0 : 3;
-        drawTile(ctx, sheet, sc, 4, rm.c * tw, rm.r * th, tw, th);
-        drawTile(ctx, sheet, sc, 5, rm.c * tw, (rm.r + 1) * th, tw, th);
-      }
-    }
-  }
-
-  // 5. Ruta punteada dorada entre los 10 niveles
-  drawCurvedRoute(ctx, w, h, unlockedStage);
-
-  // 6. Decoración Tiny Swords sobre las islas (rocas, arbustos, árboles, guardias)
+  // 5. Elementos animados sobre las islas (arbustos, árboles, ovejas, peones, guardias)
   for (let idx = 0; idx < ARCHIPELAGO_ISLANDS.length; idx++) {
     const island = ARCHIPELAGO_ISLANDS[idx];
 
-    // Rocas
-    for (const r of island.rocks) {
-      const img = getSprite(TERRAIN_SPRITES.rocks[r.idx % TERRAIN_SPRITES.rocks.length]);
-      if (!img) continue;
-      const sz = tw * 0.58;
-      ctx.drawImage(img, r.c * tw - sz / 2, r.r * th - sz / 2, sz, sz);
-    }
-
-    // Arbustos animados
     for (let i = 0; i < island.bushes.length; i++) {
       const b = island.bushes[i];
       const img = getSprite(TERRAIN_SPRITES[b.type]);
@@ -506,7 +559,6 @@ export function renderCampaignBackdrop(canvas, unlockedStage, timeSec) {
       ctx.drawImage(img, frame * 128, 0, 128, 128, b.c * tw - sz / 2, b.r * th - sz / 2, sz, sz);
     }
 
-    // Árboles animados Tiny Swords (8 frames de 192x256)
     for (let i = 0; i < island.trees.length; i++) {
       const tr = island.trees[i];
       const img = getSprite(TERRAIN_SPRITES.trees[tr.idx % TERRAIN_SPRITES.trees.length]);
@@ -527,39 +579,26 @@ export function renderCampaignBackdrop(canvas, unlockedStage, timeSec) {
       );
     }
 
-    // Recursos vivos (vetas de oro, madera y ovejas pastando)
     if (island.resources) {
       for (let i = 0; i < island.resources.length; i++) {
         const res = island.resources[i];
-        const rx = res.c * tw;
-        const ry = res.r * th;
-        if (res.kind === 'gold') {
-          const img = getSprite(TERRAIN_SPRITES.goldStone);
-          if (img) ctx.drawImage(img, rx - tw * 0.45, ry - th * 0.45, tw * 0.9, tw * 0.9);
-        } else if (res.kind === 'wood') {
-          const img = getSprite(TERRAIN_SPRITES.woodPile);
-          if (img) ctx.drawImage(img, rx - tw * 0.35, ry - th * 0.35, tw * 0.72, tw * 0.72);
-        } else if (res.kind === 'sheep') {
-          const img = getSprite(TERRAIN_SPRITES.sheepIdle);
-          if (img) {
-            const frame = Math.floor(timeSec * 5 + i * 2) % 6;
-            const sz = tw * 0.92;
-            ctx.save();
-            ctx.translate(rx, ry);
-            if (res.flip) ctx.scale(-1, 1);
-            ctx.drawImage(img, frame * 128, 0, 128, 128, -sz / 2, -sz / 2, sz, sz);
-            ctx.restore();
-          }
-        }
+        if (res.kind !== 'sheep') continue;
+        const img = getSprite(TERRAIN_SPRITES.sheepIdle);
+        if (!img) continue;
+        const frame = Math.floor(timeSec * 5 + i * 2) % 6;
+        const sz = tw * 0.92;
+        ctx.save();
+        ctx.translate(res.c * tw, res.r * th);
+        if (res.flip) ctx.scale(-1, 1);
+        ctx.drawImage(img, frame * 128, 0, 128, 128, -sz / 2, -sz / 2, sz, sz);
+        ctx.restore();
       }
     }
 
-    // Peones azules trabajando (talando, picando oro o martillando)
     if (island.workers) {
       for (let i = 0; i < island.workers.length; i++) {
         const wk = island.workers[i];
-        const src = PAWN_WORK_SPRITES[wk.action];
-        const img = getSprite(src);
+        const img = getSprite(PAWN_WORK_SPRITES[wk.action]);
         if (!img) continue;
         const frames = wk.action === 'hammer' ? 3 : 6;
         const frame = Math.floor(timeSec * 7 + i * 1.7 + idx) % frames;
@@ -572,7 +611,6 @@ export function renderCampaignBackdrop(canvas, unlockedStage, timeSec) {
       }
     }
 
-    // Guardias Tiny Swords animados
     for (let i = 0; i < island.guards.length; i++) {
       const g = island.guards[i];
       const spec = getUnitSheetSpec(g.type, g.team);
@@ -587,9 +625,6 @@ export function renderCampaignBackdrop(canvas, unlockedStage, timeSec) {
       ctx.drawImage(img, frame * spec.frameSize, 0, spec.frameSize, spec.frameSize, -sz / 2, -sz * 0.65, sz, sz);
       ctx.restore();
     }
-
-    // Cartelito de bioma
-    drawRegionBanner(ctx, island, w, h);
   }
 
   // 7. Nubes auténticas de Tiny Swords cruzando suavemente el cielo
@@ -611,7 +646,7 @@ export function renderCampaignBackdrop(canvas, unlockedStage, timeSec) {
   const hammerImg = getSprite(PAWN_WORK_SPRITES.hammer);
   for (let i = activeLevelUpFx.length - 1; i >= 0; i--) {
     const fx = activeLevelUpFx[i];
-    const age = timeSec - fx.startTime;
+    const age = Math.max(0, timeSec - fx.startTime);
     if (age >= fx.duration) {
       activeLevelUpFx.splice(i, 1);
       continue;

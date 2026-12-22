@@ -35,22 +35,25 @@ export const HILL = {
 // Definición de los 5 mapas (todos con simetría rotacional 180° alrededor de 225, 350)
 export const MAPS = {
   pradera: {
-    name: '🌿 Pradera',
-    legend: '🌿 Pradera: Campo abierto sin obstáculos.',
+    name: 'Pradera',
+    icon: './assets/ui/map_pradera.png',
+    legend: 'Pradera: Campo abierto sin obstáculos.',
     rocks: [],
     bushes: [],
     muds: []
   },
   puentes: {
-    name: '🌉 Dos Puentes',
-    legend: '🌉 Dos Puentes: Tropas cruzan por puentes; flechas, magia y Asesinos cruzan el río.',
+    name: 'Dos Puentes',
+    icon: './assets/ui/map_puentes.png',
+    legend: 'Dos Puentes: Tropas cruzan por puentes; flechas, magia y Asesinos cruzan el río.',
     rocks: [],
     bushes: [],
     muds: []
   },
   bosque: {
-    name: '🌲 Bosque Emboscada',
-    legend: '🌲 Arbustos = sigilo (invisibles a distancia) · Rocas = paran flechas.',
+    name: 'Bosque Emboscada',
+    icon: './assets/ui/map_bosque.png',
+    legend: 'Bosque: Arbustos = sigilo (invisibles a distancia) · Rocas = paran flechas.',
     rocks: [
       { x: 125, y: 245, r: 26 }, { x: 148, y: 258, r: 17 },
       { x: 225, y: 350, r: 28 }, { x: 204, y: 342, r: 16 }, { x: 246, y: 358, r: 16 },
@@ -64,15 +67,17 @@ export const MAPS = {
     muds: []
   },
   colina: {
-    name: '⛰️ Colina Central',
-    legend: '⛰️ Colina: Sube por las rampas laterales (-30% vel.). Arriba: +20% alcance.',
+    name: 'Colina Central',
+    icon: './assets/ui/map_colina.png',
+    legend: 'Colina: Sube por las rampas laterales (-30% vel.). Arriba: +20% alcance.',
     rocks: [],
     bushes: [],
     muds: []
   },
   ruinas: {
-    name: '🏛️ Ruinas Partidas',
-    legend: '🏛️ Ruinas: Muros rotos frenan flechas · Charcos de barro reducen vel. al 50%.',
+    name: 'Ruinas Partidas',
+    icon: './assets/ui/map_ruinas.png',
+    legend: 'Ruinas: Muros rotos frenan flechas · Charcos de barro reducen vel. al 50%.',
     rocks: [
       { x: 105, y: 250, r: 18 }, { x: 130, y: 258, r: 17 }, { x: 155, y: 266, r: 16 },
       { x: 345, y: 450, r: 18 }, { x: 320, y: 442, r: 17 }, { x: 295, y: 434, r: 16 },
@@ -129,6 +134,25 @@ export const UNIT_TYPES = {
     hp: 54, dmg: 15, rate: 0.68, speed: 42, range: 160,
     w: 22, h: 30, icon: '✨', desc: 'Cura +15',
     synergiesWith: ['escudero']
+  },
+  // Monstruos exclusivos de la Campaña "Defiende la Torre"
+  goblin: {
+    id: 'goblin', name: 'Goblin', cost: 1,
+    hp: 46, dmg: 11, rate: 1.05, speed: 74, range: 20,
+    w: 19, h: 24, icon: '👺', desc: 'Enjambre veloz',
+    synergiesWith: []
+  },
+  esqueleto: {
+    id: 'esqueleto', name: 'Esqueleto', cost: 2,
+    hp: 84, dmg: 13, rate: 0.88, speed: 50, range: 22,
+    w: 22, h: 28, icon: '💀', desc: 'Guerrero no-muerto',
+    synergiesWith: []
+  },
+  ogro: {
+    id: 'ogro', name: 'Ogro', cost: 4,
+    hp: 210, dmg: 26, rate: 0.56, speed: 34, range: 28,
+    w: 32, h: 36, icon: '👹', desc: 'Bruto colosal',
+    synergiesWith: []
   }
 };
 
