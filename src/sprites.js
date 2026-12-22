@@ -156,30 +156,6 @@ export function getUnitSheetSpec(typeId, team) {
         run: { src: `./assets/units/${t}/monk_run.png`, frames: 4 },
         attack: { src: `./assets/units/${t}/monk_heal.png`, frames: 11 }
       };
-    case 'goblin':
-      return {
-        frameSize: 192,
-        drawSize: 44,
-        idle: { src: './assets/units/enemies/goblin_idle.png', frames: 4 },
-        run: { src: './assets/units/enemies/goblin_run6.png', frames: 6 },
-        attack: { src: './assets/units/enemies/goblin_attack4.png', frames: 4 }
-      };
-    case 'esqueleto':
-      return {
-        frameSize: 192,
-        drawSize: 50,
-        idle: { src: './assets/units/enemies/skeleton_idle.png', frames: 4 },
-        run: { src: './assets/units/enemies/skeleton_run6.png', frames: 6 },
-        attack: { src: './assets/units/enemies/skeleton_attack4.png', frames: 4 }
-      };
-    case 'ogro':
-      return {
-        frameSize: 192,
-        drawSize: 68,
-        idle: { src: './assets/units/enemies/ogre_idle.png', frames: 4 },
-        run: { src: './assets/units/enemies/ogre_run6.png', frames: 6 },
-        attack: { src: './assets/units/enemies/ogre_attack4.png', frames: 4 }
-      };
     default:
       return null;
   }
@@ -216,14 +192,6 @@ export function preloadAllSprites() {
         loadImage(spec.attack.src);
       }
     });
-  });
-  ['goblin', 'esqueleto', 'ogro'].forEach((enemyId) => {
-    const spec = getUnitSheetSpec(enemyId, 'red');
-    if (spec) {
-      loadImage(spec.idle.src);
-      loadImage(spec.run.src);
-      loadImage(spec.attack.src);
-    }
   });
 }
 

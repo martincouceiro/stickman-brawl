@@ -16,14 +16,14 @@ export const CAMPAIGN_STAGES = [
     name: 'Sendero del Alba',
     map: 'pradera',
     startGold: 12,
-    hpScale: 1.0,
-    dmgScale: 1.0,
+    hpScale: 1.15,
+    dmgScale: 1.08,
     isBossStage: false,
     x: 50, y: 92,
     waves: [
-      { title: 'Saqueadores', preview: '6👺 Goblins', reward: 5, spawns: [{ type: 'goblin', count: 6, delay: 0.4 }] },
-      { title: 'Escolta', preview: '2🛡️ Escuderos · 4👺 Goblins', reward: 5, spawns: [{ type: 'escudero', count: 2, delay: 0.3 }, { type: 'goblin', count: 4, delay: 1.4 }] },
-      { title: 'Asalto Final', preview: '2🛡️ · 4👺 · 2💀 Esqueletos', reward: 6, spawns: [{ type: 'escudero', count: 2, delay: 0.2 }, { type: 'goblin', count: 4, delay: 1.0 }, { type: 'esqueleto', count: 2, delay: 2.2 }] }
+      { title: 'Saqueadores', preview: '6⚔️ Espadachines', reward: 5, spawns: [{ type: 'espadachin', count: 6, delay: 0.4 }] },
+      { title: 'Escolta', preview: '2🛡️ Escuderos · 4⚔️ Espadachines', reward: 5, spawns: [{ type: 'escudero', count: 2, delay: 0.3 }, { type: 'espadachin', count: 4, delay: 1.4 }] },
+      { title: 'Asalto Final', preview: '2🛡️ · 4⚔️ · 2🔱 Lanceros', reward: 6, spawns: [{ type: 'escudero', count: 2, delay: 0.2 }, { type: 'espadachin', count: 4, delay: 1.0 }, { type: 'lancero', count: 2, delay: 2.2 }] }
     ]
   },
   {
@@ -31,14 +31,14 @@ export const CAMPAIGN_STAGES = [
     name: 'Curva de los Molinos',
     map: 'pradera',
     startGold: 12,
-    hpScale: 1.06,
-    dmgScale: 1.04,
+    hpScale: 1.22,
+    dmgScale: 1.12,
     isBossStage: false,
     x: 28, y: 83,
     waves: [
-      { title: 'Vanguardia Ósea', preview: '4💀 Esqueletos · 4👺 Goblins', reward: 5, spawns: [{ type: 'esqueleto', count: 4, delay: 0.3 }, { type: 'goblin', count: 4, delay: 1.2 }] },
-      { title: 'Horda Verde', preview: '6👺 Goblins · 2🗡️ Asesinos', reward: 6, spawns: [{ type: 'goblin', count: 6, delay: 0.3 }, { type: 'asesino', count: 2, delay: 2.0 }] },
-      { title: 'Formación', preview: '2🛡️ · 4💀 · 2⚔️ Espadachines', reward: 6, spawns: [{ type: 'escudero', count: 2, delay: 0.2 }, { type: 'esqueleto', count: 4, delay: 1.2 }, { type: 'espadachin', count: 2, delay: 2.2 }] }
+      { title: 'Vanguardia', preview: '4🔱 Lanceros · 4⚔️ Espadachines', reward: 5, spawns: [{ type: 'lancero', count: 4, delay: 0.3 }, { type: 'espadachin', count: 4, delay: 1.2 }] },
+      { title: 'Horda Veloz', preview: '6⚔️ Espadachines · 2🗡️ Asesinos', reward: 6, spawns: [{ type: 'espadachin', count: 6, delay: 0.3 }, { type: 'asesino', count: 2, delay: 2.0 }] },
+      { title: 'Formación', preview: '3🛡️ Escuderos · 4🔱 · 3⚔️', reward: 6, spawns: [{ type: 'escudero', count: 3, delay: 0.2 }, { type: 'lancero', count: 4, delay: 1.2 }, { type: 'espadachin', count: 3, delay: 2.2 }] }
     ]
   },
   {
@@ -46,14 +46,14 @@ export const CAMPAIGN_STAGES = [
     name: 'Puentes de Piedragris',
     map: 'puentes',
     startGold: 13,
-    hpScale: 1.12,
-    dmgScale: 1.06,
+    hpScale: 1.28,
+    dmgScale: 1.15,
     isBossStage: false,
     x: 68, y: 74,
     waves: [
-      { title: 'Cruce Doble', preview: '6👺 Goblins · 3💀 Esqueletos', reward: 5, spawns: [{ type: 'esqueleto', count: 3, delay: 0.3 }, { type: 'goblin', count: 6, delay: 1.5 }] },
-      { title: 'Salto sobre el Agua', preview: '1👹 Ogro · 3🗡️ Asesinos · 3👺', reward: 6, spawns: [{ type: 'ogro', count: 1, delay: 0.3 }, { type: 'asesino', count: 3, delay: 1.5 }, { type: 'goblin', count: 3, delay: 2.6 }] },
-      { title: 'Puente Blindado', preview: '1👹 Ogro · 4💀 · 3🔱 Lanceros', reward: 7, spawns: [{ type: 'ogro', count: 1, delay: 0.2 }, { type: 'esqueleto', count: 4, delay: 1.2 }, { type: 'lancero', count: 3, delay: 2.4 }] }
+      { title: 'Cruce Doble', preview: '6⚔️ Espadachines · 3🔱 Lanceros', reward: 5, spawns: [{ type: 'lancero', count: 3, delay: 0.3 }, { type: 'espadachin', count: 6, delay: 1.5 }] },
+      { title: 'Salto sobre el Agua', preview: '2🛡️ Escuderos · 3🗡️ Asesinos · 3⚔️', reward: 6, spawns: [{ type: 'escudero', count: 2, delay: 0.3 }, { type: 'asesino', count: 3, delay: 1.5 }, { type: 'espadachin', count: 3, delay: 2.6 }] },
+      { title: 'Puente Blindado', preview: '3🛡️ Escuderos · 4🔱 Lanceros · 3⚔️', reward: 7, spawns: [{ type: 'escudero', count: 3, delay: 0.2 }, { type: 'lancero', count: 4, delay: 1.2 }, { type: 'espadachin', count: 3, delay: 2.4 }] }
     ]
   },
   {
@@ -61,15 +61,15 @@ export const CAMPAIGN_STAGES = [
     name: 'Tormenta Fluvial',
     map: 'puentes',
     startGold: 13,
-    hpScale: 1.18,
-    dmgScale: 1.1,
+    hpScale: 1.34,
+    dmgScale: 1.18,
     isBossStage: false,
     x: 34, y: 65,
     waves: [
-      { title: 'Lanzas y Goblins', preview: '4🔱 Lanceros · 5👺 Goblins', reward: 6, spawns: [{ type: 'lancero', count: 4, delay: 0.3 }, { type: 'goblin', count: 5, delay: 1.5 }] },
-      { title: 'Carga sobre el Río', preview: '3🛡️ · 4⚔️ Espadachines · 2💀', reward: 6, spawns: [{ type: 'escudero', count: 3, delay: 0.2 }, { type: 'espadachin', count: 4, delay: 1.2 }, { type: 'esqueleto', count: 2, delay: 2.2 }] },
-      { title: 'Pinza Nocturna', preview: '4🗡️ Asesinos · 4⚔️ · 2💀', reward: 7, spawns: [{ type: 'espadachin', count: 4, delay: 0.2 }, { type: 'asesino', count: 4, delay: 1.4 }, { type: 'esqueleto', count: 2, delay: 2.4 }] },
-      { title: 'Asedio del Puente', preview: '1👹 Ogro · 4🛡️ · 4🔱 Lanceros', reward: 8, spawns: [{ type: 'ogro', count: 1, delay: 0.2 }, { type: 'escudero', count: 4, delay: 1.2 }, { type: 'lancero', count: 4, delay: 2.4 }] }
+      { title: 'Lanzas y Acero', preview: '4🔱 Lanceros · 5⚔️ Espadachines', reward: 6, spawns: [{ type: 'lancero', count: 4, delay: 0.3 }, { type: 'espadachin', count: 5, delay: 1.5 }] },
+      { title: 'Carga sobre el Río', preview: '3🛡️ Escuderos · 6⚔️ Espadachines', reward: 6, spawns: [{ type: 'escudero', count: 3, delay: 0.2 }, { type: 'espadachin', count: 6, delay: 1.2 }] },
+      { title: 'Pinza Nocturna', preview: '4🗡️ Asesinos · 5⚔️ · 2🔱', reward: 7, spawns: [{ type: 'espadachin', count: 5, delay: 0.2 }, { type: 'asesino', count: 4, delay: 1.4 }, { type: 'lancero', count: 2, delay: 2.4 }] },
+      { title: 'Asedio del Puente', preview: '5🛡️ Escuderos · 4🔱 Lanceros', reward: 8, spawns: [{ type: 'escudero', count: 5, delay: 0.2 }, { type: 'lancero', count: 4, delay: 1.4 }] }
     ]
   },
   {
@@ -77,15 +77,15 @@ export const CAMPAIGN_STAGES = [
     name: 'JEFE: Senda de Sombra',
     map: 'bosque',
     startGold: 14,
-    hpScale: 1.22,
-    dmgScale: 1.12,
+    hpScale: 1.4,
+    dmgScale: 1.22,
     isBossStage: true,
     x: 66, y: 56,
     waves: [
-      { title: 'Sombras', preview: '6👺 Goblins · 3🗡️ Asesinos', reward: 6, spawns: [{ type: 'goblin', count: 6, delay: 0.3 }, { type: 'asesino', count: 3, delay: 1.6 }] },
-      { title: 'Cazadores', preview: '5💀 Esqueletos · 3🔱 Lanceros', reward: 6, spawns: [{ type: 'esqueleto', count: 5, delay: 0.2 }, { type: 'lancero', count: 3, delay: 1.8 }] },
-      { title: 'Guardia Verde', preview: '2👹 Ogros · 4⚔️ · 3👺 Goblins', reward: 7, spawns: [{ type: 'ogro', count: 2, delay: 0.2 }, { type: 'espadachin', count: 4, delay: 1.4 }, { type: 'goblin', count: 3, delay: 2.5 }] },
-      { title: 'JEFE: El Ogro', preview: '👑 Jefe Ogro · 6👺 · 3💀 · 2🗡️', reward: 9, spawns: [{ type: 'ogro', count: 1, delay: 0.3, isBoss: true }, { type: 'goblin', count: 6, delay: 1.2 }, { type: 'esqueleto', count: 3, delay: 2.2 }, { type: 'asesino', count: 2, delay: 3.2 }] }
+      { title: 'Sombras', preview: '6⚔️ Espadachines · 3🗡️ Asesinos', reward: 6, spawns: [{ type: 'espadachin', count: 6, delay: 0.3 }, { type: 'asesino', count: 3, delay: 1.6 }] },
+      { title: 'Cazadores', preview: '5🔱 Lanceros · 4⚔️ Espadachines', reward: 6, spawns: [{ type: 'lancero', count: 5, delay: 0.2 }, { type: 'espadachin', count: 4, delay: 1.6 }] },
+      { title: 'Guardia Pesada', preview: '4🛡️ Escuderos · 6⚔️ Espadachines', reward: 7, spawns: [{ type: 'escudero', count: 4, delay: 0.2 }, { type: 'espadachin', count: 6, delay: 1.4 }] },
+      { title: 'JEFE: Capitán Escudero', preview: '👑 Jefe Escudero · 6⚔️ · 3🔱 · 2🗡️', reward: 9, spawns: [{ type: 'escudero', count: 1, delay: 0.3, isBoss: true }, { type: 'espadachin', count: 6, delay: 1.2 }, { type: 'lancero', count: 3, delay: 2.2 }, { type: 'asesino', count: 2, delay: 3.2 }] }
     ]
   },
   {
@@ -93,15 +93,15 @@ export const CAMPAIGN_STAGES = [
     name: 'Espesura Maldita',
     map: 'bosque',
     startGold: 14,
-    hpScale: 1.28,
-    dmgScale: 1.16,
+    hpScale: 1.46,
+    dmgScale: 1.26,
     isBossStage: false,
     x: 30, y: 47,
     waves: [
       { title: 'Emboscada', preview: '5🗡️ Asesinos · 3🔱 Lanceros', reward: 6, spawns: [{ type: 'lancero', count: 3, delay: 0.2 }, { type: 'asesino', count: 5, delay: 1.4 }] },
-      { title: 'Muro Vivo', preview: '4🛡️ Escuderos · 5💀 Esqueletos', reward: 7, spawns: [{ type: 'escudero', count: 4, delay: 0.2 }, { type: 'esqueleto', count: 5, delay: 1.4 }] },
-      { title: 'Círculo Oscuro', preview: '3🛡️ · 4⚔️ · 4🗡️ Asesinos', reward: 7, spawns: [{ type: 'escudero', count: 3, delay: 0.2 }, { type: 'espadachin', count: 4, delay: 1.2 }, { type: 'asesino', count: 4, delay: 2.2 }] },
-      { title: 'Furia del Bosque', preview: '2👹 Ogros · 6⚔️ · 4🗡️ Asesinos', reward: 8, spawns: [{ type: 'ogro', count: 2, delay: 0.2 }, { type: 'espadachin', count: 6, delay: 1.4 }, { type: 'asesino', count: 4, delay: 2.6 }] }
+      { title: 'Muro Vivo', preview: '5🛡️ Escuderos · 5⚔️ Espadachines', reward: 7, spawns: [{ type: 'escudero', count: 5, delay: 0.2 }, { type: 'espadachin', count: 5, delay: 1.4 }] },
+      { title: 'Filo Oscuro', preview: '3🛡️ · 5⚔️ · 4🗡️ Asesinos', reward: 7, spawns: [{ type: 'escudero', count: 3, delay: 0.2 }, { type: 'espadachin', count: 5, delay: 1.2 }, { type: 'asesino', count: 4, delay: 2.2 }] },
+      { title: 'Furia del Bosque', preview: '4🛡️ · 6⚔️ · 4🗡️ Asesinos', reward: 8, spawns: [{ type: 'escudero', count: 4, delay: 0.2 }, { type: 'espadachin', count: 6, delay: 1.4 }, { type: 'asesino', count: 4, delay: 2.6 }] }
     ]
   },
   {
@@ -109,15 +109,15 @@ export const CAMPAIGN_STAGES = [
     name: 'Muralla del Desfiladero',
     map: 'colina',
     startGold: 15,
-    hpScale: 1.34,
-    dmgScale: 1.2,
+    hpScale: 1.52,
+    dmgScale: 1.3,
     isBossStage: false,
     x: 68, y: 38,
     waves: [
       { title: 'Asalto a la Cima', preview: '4🛡️ · 4🔱 Lanceros', reward: 7, spawns: [{ type: 'escudero', count: 4, delay: 0.2 }, { type: 'lancero', count: 4, delay: 1.3 }] },
-      { title: 'Oleada del Paso', preview: '3🛡️ · 5💀 · 4👺 Goblins', reward: 7, spawns: [{ type: 'escudero', count: 3, delay: 0.2 }, { type: 'esqueleto', count: 5, delay: 1.3 }, { type: 'goblin', count: 4, delay: 2.2 }] },
-      { title: 'Ariete Pesado', preview: '2👹 Ogros · 4🔱 · 3🗡️ Asesinos', reward: 8, spawns: [{ type: 'ogro', count: 2, delay: 0.2 }, { type: 'lancero', count: 4, delay: 1.4 }, { type: 'asesino', count: 3, delay: 2.8 }] },
-      { title: 'Falange Suprema', preview: '4🛡️ · 5🔱 Lanceros · 5⚔️', reward: 8, spawns: [{ type: 'escudero', count: 4, delay: 0.2 }, { type: 'lancero', count: 5, delay: 1.2 }, { type: 'espadachin', count: 5, delay: 2.4 }] }
+      { title: 'Oleada del Paso', preview: '4🛡️ · 5🔱 · 4⚔️ Espadachines', reward: 7, spawns: [{ type: 'escudero', count: 4, delay: 0.2 }, { type: 'lancero', count: 5, delay: 1.3 }, { type: 'espadachin', count: 4, delay: 2.2 }] },
+      { title: 'Ariete Pesado', preview: '5🛡️ · 4🔱 · 3🗡️ Asesinos', reward: 8, spawns: [{ type: 'escudero', count: 5, delay: 0.2 }, { type: 'lancero', count: 4, delay: 1.4 }, { type: 'asesino', count: 3, delay: 2.8 }] },
+      { title: 'Falange Suprema', preview: '5🛡️ · 5🔱 Lanceros · 5⚔️', reward: 8, spawns: [{ type: 'escudero', count: 5, delay: 0.2 }, { type: 'lancero', count: 5, delay: 1.2 }, { type: 'espadachin', count: 5, delay: 2.4 }] }
     ]
   },
   {
@@ -125,15 +125,15 @@ export const CAMPAIGN_STAGES = [
     name: 'Bastión de la Colina',
     map: 'colina',
     startGold: 15,
-    hpScale: 1.4,
-    dmgScale: 1.24,
+    hpScale: 1.58,
+    dmgScale: 1.34,
     isBossStage: true,
     x: 34, y: 29,
     waves: [
-      { title: 'Vanguardia Pesada', preview: '4🛡️ · 5⚔️ · 3💀 Esqueletos', reward: 7, spawns: [{ type: 'escudero', count: 4, delay: 0.2 }, { type: 'espadachin', count: 5, delay: 1.2 }, { type: 'esqueleto', count: 3, delay: 2.2 }] },
-      { title: 'Dagas en la Niebla', preview: '6🗡️ Asesinos · 4🔱 · 4👺', reward: 8, spawns: [{ type: 'asesino', count: 6, delay: 0.3 }, { type: 'lancero', count: 4, delay: 1.5 }, { type: 'goblin', count: 4, delay: 2.4 }] },
-      { title: 'Muro de Brutos', preview: '3👹 Ogros · 4🛡️ · 4💀', reward: 8, spawns: [{ type: 'ogro', count: 3, delay: 0.2 }, { type: 'escudero', count: 4, delay: 1.4 }, { type: 'esqueleto', count: 4, delay: 2.4 }] },
-      { title: 'MINIJEFES: Carga Real', preview: '👑 Jefe Lancero · 6⚔️ · 4🗡️ · 2🛡️', reward: 9, spawns: [{ type: 'lancero', count: 1, delay: 0.3, isBoss: true }, { type: 'escudero', count: 2, delay: 0.8 }, { type: 'espadachin', count: 6, delay: 1.4 }, { type: 'asesino', count: 4, delay: 2.6 }] }
+      { title: 'Vanguardia Pesada', preview: '5🛡️ · 6⚔️ Espadachines', reward: 7, spawns: [{ type: 'escudero', count: 5, delay: 0.2 }, { type: 'espadachin', count: 6, delay: 1.2 }] },
+      { title: 'Dagas en la Niebla', preview: '6🗡️ Asesinos · 5🔱 Lanceros · 3⚔️', reward: 8, spawns: [{ type: 'asesino', count: 6, delay: 0.3 }, { type: 'lancero', count: 5, delay: 1.5 }, { type: 'espadachin', count: 3, delay: 2.4 }] },
+      { title: 'Muro de Acero', preview: '6🛡️ Escuderos · 5🔱 Lanceros', reward: 8, spawns: [{ type: 'escudero', count: 6, delay: 0.2 }, { type: 'lancero', count: 5, delay: 1.4 }] },
+      { title: 'MINIJEFES: Carga Real', preview: '👑 Jefe Lancero · 6⚔️ · 4🗡️ · 3🛡️', reward: 9, spawns: [{ type: 'lancero', count: 1, delay: 0.3, isBoss: true }, { type: 'escudero', count: 3, delay: 0.8 }, { type: 'espadachin', count: 6, delay: 1.4 }, { type: 'asesino', count: 4, delay: 2.6 }] }
     ]
   },
   {
@@ -141,16 +141,16 @@ export const CAMPAIGN_STAGES = [
     name: 'Ruinas del Pantano',
     map: 'ruinas',
     startGold: 16,
-    hpScale: 1.48,
-    dmgScale: 1.28,
+    hpScale: 1.66,
+    dmgScale: 1.38,
     isBossStage: false,
     x: 66, y: 20,
     waves: [
-      { title: 'Horda del Barro', preview: '8⚔️ · 4🔱 · 4👺 Goblins', reward: 7, spawns: [{ type: 'espadachin', count: 8, delay: 0.2 }, { type: 'lancero', count: 4, delay: 1.6 }, { type: 'goblin', count: 4, delay: 2.6 }] },
-      { title: 'Muros Rotos', preview: '2👹 Ogros · 4🛡️ · 5💀', reward: 8, spawns: [{ type: 'ogro', count: 2, delay: 0.2 }, { type: 'escudero', count: 4, delay: 1.4 }, { type: 'esqueleto', count: 5, delay: 2.6 }] },
-      { title: 'Asesinos del Fango', preview: '6🗡️ Asesinos · 5🔱 · 4👺', reward: 8, spawns: [{ type: 'lancero', count: 5, delay: 0.2 }, { type: 'asesino', count: 6, delay: 1.4 }, { type: 'goblin', count: 4, delay: 2.6 }] },
-      { title: 'Legión Antigua', preview: '3👹 Ogros · 5🛡️ · 5⚔️', reward: 9, spawns: [{ type: 'ogro', count: 3, delay: 0.2 }, { type: 'escudero', count: 5, delay: 1.4 }, { type: 'espadachin', count: 5, delay: 2.4 }] },
-      { title: 'Último Embate', preview: '4🛡️ · 5🔱 · 5💀 · 5🗡️', reward: 10, spawns: [{ type: 'escudero', count: 4, delay: 0.2 }, { type: 'lancero', count: 5, delay: 1.2 }, { type: 'esqueleto', count: 5, delay: 2.2 }, { type: 'asesino', count: 5, delay: 3.4 }] }
+      { title: 'Horda del Barro', preview: '9⚔️ Espadachines · 5🔱 Lanceros', reward: 7, spawns: [{ type: 'espadachin', count: 9, delay: 0.2 }, { type: 'lancero', count: 5, delay: 1.6 }] },
+      { title: 'Muros Rotos', preview: '6🛡️ Escuderos · 5🔱 Lanceros', reward: 8, spawns: [{ type: 'escudero', count: 6, delay: 0.2 }, { type: 'lancero', count: 5, delay: 1.4 }] },
+      { title: 'Asesinos del Fango', preview: '7🗡️ Asesinos · 5🔱 · 4⚔️', reward: 8, spawns: [{ type: 'lancero', count: 5, delay: 0.2 }, { type: 'asesino', count: 7, delay: 1.4 }, { type: 'espadachin', count: 4, delay: 2.6 }] },
+      { title: 'Legión Antigua', preview: '7🛡️ Escuderos · 6⚔️ Espadachines', reward: 9, spawns: [{ type: 'escudero', count: 7, delay: 0.2 }, { type: 'espadachin', count: 6, delay: 1.4 }] },
+      { title: 'Último Embate', preview: '5🛡️ · 5🔱 · 5⚔️ · 5🗡️ Asesinos', reward: 10, spawns: [{ type: 'escudero', count: 5, delay: 0.2 }, { type: 'lancero', count: 5, delay: 1.2 }, { type: 'espadachin', count: 5, delay: 2.2 }, { type: 'asesino', count: 5, delay: 3.4 }] }
     ]
   },
   {
@@ -158,16 +158,16 @@ export const CAMPAIGN_STAGES = [
     name: 'JEFE FINAL: Ciudadela de Ceniza',
     map: 'ruinas',
     startGold: 16,
-    hpScale: 1.56,
-    dmgScale: 1.34,
+    hpScale: 1.75,
+    dmgScale: 1.44,
     isBossStage: true,
     x: 50, y: 10,
     waves: [
-      { title: 'Vanguardia Imperial', preview: '5🛡️ · 6⚔️ · 4💀 Esqueletos', reward: 8, spawns: [{ type: 'escudero', count: 5, delay: 0.2 }, { type: 'espadachin', count: 6, delay: 1.0 }, { type: 'esqueleto', count: 4, delay: 2.2 }] },
-      { title: 'Sombras Reales', preview: '7🗡️ Asesinos · 5🔱 · 4👺', reward: 8, spawns: [{ type: 'asesino', count: 7, delay: 0.3 }, { type: 'lancero', count: 5, delay: 1.5 }, { type: 'goblin', count: 4, delay: 2.6 }] },
-      { title: 'Muralla de Lanzas', preview: '3👹 Ogros · 5🛡️ · 5🔱', reward: 9, spawns: [{ type: 'ogro', count: 3, delay: 0.2 }, { type: 'escudero', count: 5, delay: 1.2 }, { type: 'lancero', count: 5, delay: 2.4 }] },
-      { title: 'Asalto de Ceniza', preview: '3👹 Ogros · 5💀 · 6⚔️ · 4🗡️', reward: 9, spawns: [{ type: 'ogro', count: 3, delay: 0.2 }, { type: 'esqueleto', count: 5, delay: 1.2 }, { type: 'espadachin', count: 6, delay: 2.2 }, { type: 'asesino', count: 4, delay: 3.4 }] },
-      { title: 'JEFE FINAL: Señor de la Guerra', preview: '👑 Jefe Ogro · 👑 Jefe Lancero · 5💀 · 6👺 · 4🛡️', reward: 12, spawns: [{ type: 'esqueleto', count: 5, delay: 0.2 }, { type: 'ogro', count: 1, delay: 0.9, isBoss: true }, { type: 'escudero', count: 4, delay: 1.8 }, { type: 'lancero', count: 1, delay: 2.8, isBoss: true }, { type: 'goblin', count: 6, delay: 3.8 }] }
+      { title: 'Vanguardia Imperial', preview: '6🛡️ · 7⚔️ Espadachines', reward: 8, spawns: [{ type: 'escudero', count: 6, delay: 0.2 }, { type: 'espadachin', count: 7, delay: 1.0 }] },
+      { title: 'Sombras Reales', preview: '8🗡️ Asesinos · 5🔱 · 4⚔️', reward: 8, spawns: [{ type: 'asesino', count: 8, delay: 0.3 }, { type: 'lancero', count: 5, delay: 1.5 }, { type: 'espadachin', count: 4, delay: 2.6 }] },
+      { title: 'Muralla de Lanzas', preview: '7🛡️ Escuderos · 6🔱 Lanceros', reward: 9, spawns: [{ type: 'escudero', count: 7, delay: 0.2 }, { type: 'lancero', count: 6, delay: 1.2 }] },
+      { title: 'Asalto de Ceniza', preview: '6🛡️ · 6🔱 · 6⚔️ · 4🗡️', reward: 9, spawns: [{ type: 'escudero', count: 6, delay: 0.2 }, { type: 'lancero', count: 6, delay: 1.2 }, { type: 'espadachin', count: 6, delay: 2.2 }, { type: 'asesino', count: 4, delay: 3.4 }] },
+      { title: 'JEFE FINAL: Señores de la Guerra', preview: '👑 Jefe Escudero · 👑 Jefe Lancero · 6⚔️ · 4🛡️ · 4🗡️', reward: 12, spawns: [{ type: 'escudero', count: 1, delay: 0.3, isBoss: true }, { type: 'espadachin', count: 6, delay: 1.0 }, { type: 'escudero', count: 4, delay: 1.8 }, { type: 'lancero', count: 1, delay: 2.6, isBoss: true }, { type: 'asesino', count: 4, delay: 3.6 }] }
     ]
   }
 ];

@@ -134,25 +134,6 @@ export const UNIT_TYPES = {
     hp: 54, dmg: 15, rate: 0.68, speed: 42, range: 160,
     w: 22, h: 30, icon: '✨', desc: 'Cura +15',
     synergiesWith: ['escudero']
-  },
-  // Monstruos exclusivos de la Campaña "Defiende la Torre"
-  goblin: {
-    id: 'goblin', name: 'Goblin', cost: 1,
-    hp: 46, dmg: 11, rate: 1.05, speed: 74, range: 20,
-    w: 19, h: 24, icon: '👺', desc: 'Enjambre veloz',
-    synergiesWith: []
-  },
-  esqueleto: {
-    id: 'esqueleto', name: 'Esqueleto', cost: 2,
-    hp: 84, dmg: 13, rate: 0.88, speed: 50, range: 22,
-    w: 22, h: 28, icon: '💀', desc: 'Guerrero no-muerto',
-    synergiesWith: []
-  },
-  ogro: {
-    id: 'ogro', name: 'Ogro', cost: 4,
-    hp: 210, dmg: 26, rate: 0.56, speed: 34, range: 28,
-    w: 32, h: 36, icon: '👹', desc: 'Bruto colosal',
-    synergiesWith: []
   }
 };
 

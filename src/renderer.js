@@ -1414,29 +1414,6 @@ function drawCapsuleUnit(ctx, u, viewerTeam, isMultiplayer, flipped, t = 0) {
     }
     ctx.restore();
 
-    // Arco de tajo / golpe cuerpo a cuerpo para monstruos de campaña
-    if ((u.type === 'goblin' || u.type === 'esqueleto' || u.type === 'ogro') && u.attackAnim > 0.28) {
-      const f = facing < 0 ? -1 : 1;
-      const slashR = (u.type === 'ogro' ? 22 : 16) * unitScale;
-      const sx = drawX + f * (u.type === 'ogro' ? 7 : 10) * unitScale;
-      const sy = drawY + 2 * unitScale;
-      const alpha = Math.min(0.85, (u.attackAnim - 0.25) * 1.25);
-      ctx.save();
-      ctx.strokeStyle = u.type === 'ogro'
-        ? `rgba(253, 224, 71, ${alpha.toFixed(2)})`
-        : `rgba(254, 249, 195, ${alpha.toFixed(2)})`;
-      ctx.lineWidth = (u.type === 'ogro' ? 4.2 : 2.8) * unitScale;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      if (f > 0) {
-        ctx.arc(sx, sy, slashR, -0.95, 0.75);
-      } else {
-        ctx.arc(sx, sy, slashR, Math.PI - 0.75, Math.PI + 0.95);
-      }
-      ctx.stroke();
-      ctx.restore();
-    }
-
     // Destello arcano en la punta del bastón del Mago al lanzar hechizo
     if (u.type === 'mago' && u.attackAnim > 0.08) {
       const f = facing < 0 ? -1 : 1;

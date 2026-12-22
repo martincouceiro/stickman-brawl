@@ -113,7 +113,7 @@ export function spawnUnit(state, typeId, team, x, y, options = {}) {
     }
     if (team === 'red') {
       const stage = getStageDef(state.defense.stageId);
-      const bossHpMult = (typeId === 'escudero' || typeId === 'ogro') ? 3.0 : 4.0;
+      const bossHpMult = typeId === 'escudero' ? 3.2 : 4.0;
       hp = Math.round(hp * stage.hpScale * (isBoss ? bossHpMult : 1));
     }
   }
