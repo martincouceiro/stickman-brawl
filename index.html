@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Stickman Brawl — Monigotes Cápsula</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body class="flex flex-col bg-[#f3ecd8] text-slate-800">
+
+  <!-- =================================================================== -->
+  <!-- HUD SUPERIOR COMPACTO (VERTICAL MÓVIL)                              -->
+  <!-- =================================================================== -->
+  <header class="w-full bg-[#262423] text-white px-2 py-1.5 flex flex-col gap-1.5 shadow-md z-20 border-b-4 border-[#171615]">
+    <!-- Fila 1: Oro, Cap, Vida de Estandartes y Botón Pelear -->
+    <div class="flex items-center justify-between gap-1.5">
+      <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-1 bg-amber-500/20 border border-amber-400/50 rounded-xl px-2 py-0.5">
+          <span class="text-sm leading-none">🪙</span>
+          <span id="blueGoldDisplay" class="font-game text-base text-amber-300 leading-none">14</span>
+        </div>
+        <div class="flex items-center gap-1 bg-sky-500/20 border border-sky-400/40 rounded-xl px-1.5 py-0.5" title="Unidades azules vivas">
+          <span class="text-[11px] leading-none">🔵</span>
+          <span id="blueCapDisplay" class="font-game text-xs text-sky-300 leading-none">0/25</span>
+        </div>
+        <!-- Vida de ambos estandartes -->
+        <div class="flex items-center gap-1 bg-slate-800/90 border border-slate-600 rounded-xl px-2 py-0.5 text-[11px] font-game">
+          <span class="text-sky-400" title="Tu estandarte">🏳️<span id="blueBannerHp">300</span></span>
+          <span class="text-slate-500">|</span>
+          <span class="text-rose-400" title="Estandarte rival">🚩<span id="redBannerHp">300</span></span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1">
+        <button id="fightBtn" class="btn-game font-game text-xs sm:text-sm px-3 py-1 rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-600 text-white border border-emerald-300">
+          ⚔️ ¡PELEAR!
+        </button>
+        <div id="phaseBadge" class="hidden font-game text-[11px] px-2 py-1 rounded-xl bg-rose-600 text-white uppercase tracking-wide animate-pulse">
+          Combate
+        </div>
+      </div>
+    </div>
+
+    <!-- Fila 2: Selector de los 5 mapas, pruebas, velocidad, pausa, sonido y reinicio -->
+    <div class="flex items-center justify-between gap-1">
+      <div class="flex items-center gap-1 min-w-0">
+        <select id="mapSelect" class="btn-game text-[11px] font-bold px-2 py-0.5 rounded-lg bg-emerald-700 text-emerald-50 border border-emerald-500 outline-none max-w-[148px] truncate">
+          <option value="pradera">🌿 Pradera</option>
+          <option value="puentes">🌉 Dos Puentes</option>
+          <option value="bosque">🌲 Bosque Emboscada</option>
+          <option value="colina">⛰️ Colina Central</option>
+          <option value="ruinas">🏛️ Ruinas Partidas</option>
+        </select>
+        <button id="sandboxBtn" class="btn-game text-[11px] font-bold px-2 py-0.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 border border-slate-500 shrink-0">
+          🧪 Pruebas
+        </button>
+      </div>
+      <div class="flex items-center gap-1 shrink-0">
+        <button id="speedBtn" class="btn-game text-[11px] font-bold px-2 py-0.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 border border-slate-500">
+          1x
+        </button>
+        <button id="pauseBtn" class="btn-game text-[11px] font-bold px-2 py-0.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 border border-slate-500" title="Pausar">
+          ⏸️
+        </button>
+        <button id="muteBtn" class="btn-game text-[11px] font-bold px-2 py-0.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 border border-slate-500" title="Sonido">
+          🔊
+        </button>
+        <button id="resetBtn" class="btn-game text-[11px] font-bold px-2 py-0.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white border border-amber-400" title="Reiniciar">
+          🔄
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =================================================================== -->
+  <!-- BARRA DE SINERGIAS ACTIVAS                                          -->
+  <!-- =================================================================== -->
+  <div class="w-full bg-[#e5dcc5] border-b border-[#cfc3a6] px-2 py-1 flex items-center gap-1.5 overflow-x-auto no-scrollbar z-10 min-h-[28px]">
+    <span class="text-[10px] font-bold uppercase tracking-wider text-amber-900/70 shrink-0">Sinergias:</span>
+    <div id="synergyBar" class="flex items-center gap-1.5">
+      <span class="text-[11px] text-amber-900/60 italic">Elige unidad abajo y toca tu zona azul para desplegar.</span>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- ARENA VERTICAL 2.5D (CANVAS RESPONSIVE)                             -->
+  <!-- =================================================================== -->
+  <main class="flex-1 relative w-full overflow-hidden flex items-center justify-center" id="arenaContainer">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Leyenda táctica del mapa activo durante la preparación -->
+    <div id="mapLegend" class="pointer-events-none absolute top-2 left-1/2 -translate-x-1/2 bg-[#262423]/85 backdrop-blur-sm text-amber-100 text-[10px] sm:text-[11px] font-medium px-3 py-1 rounded-full shadow border border-amber-400/30 z-20 max-w-[92%] truncate">
+      🌿 Pradera: Campo abierto sin obstáculos.
+    </div>
+
+    <!-- Aviso de Modo Pruebas -->
+    <div id="sandboxHint" class="hidden pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 bg-purple-900/90 text-purple-100 text-[11px] font-semibold px-3 py-1 rounded-full shadow border border-purple-400/50 z-20 whitespace-nowrap">
+      🧪 Pruebas: Toca arriba (Rojo) o abajo (Azul)
+    </div>
+
+    <!-- Mensaje flotante temporal (sin alert) -->
+    <div id="toastMsg" class="hidden pointer-events-none absolute top-10 left-1/2 -translate-x-1/2 bg-slate-900/90 text-amber-300 font-game text-xs px-3.5 py-1.5 rounded-full shadow-lg z-30 whitespace-nowrap">
+    </div>
+
+    <!-- Overlay de Pausa -->
+    <div id="pauseOverlay" class="hidden pointer-events-none absolute inset-0 bg-slate-900/35 flex items-center justify-center z-20">
+      <div class="bg-[#262423]/95 text-white font-game text-2xl px-6 py-3 rounded-2xl border-2 border-slate-500 shadow-xl">
+        ⏸️ PAUSA
+      </div>
+    </div>
+
+    <!-- Overlay de Victoria / Derrota -->
+    <div id="victoryOverlay" class="hidden absolute inset-0 bg-slate-900/60 backdrop-blur-[2px] flex items-center justify-center p-4 z-30">
+      <div class="animate-pop bg-[#faf5e8] border-4 border-[#3a352f] rounded-3xl p-6 max-w-xs w-full text-center shadow-2xl">
+        <div id="victoryIcon" class="text-5xl mb-2">🏆</div>
+        <h2 id="victoryTitle" class="font-game text-2xl text-blue-600 mb-1">¡Victoria Azul!</h2>
+        <p id="victorySubtitle" class="text-sm text-slate-600 mb-5">Has derribado el estandarte rojo.</p>
+        <button id="newBattleBtn" class="btn-game font-game text-base px-5 py-2.5 rounded-2xl bg-gradient-to-b from-blue-500 to-blue-700 text-white border border-blue-400 w-full">
+          🔄 Nueva Batalla
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- =================================================================== -->
+  <!-- PANEL INFERIOR DE SELECCIÓN DE LOS 7 MONIGOTES                      -->
+  <!-- =================================================================== -->
+  <footer class="w-full bg-[#262423] border-t-4 border-[#171615] px-1.5 py-1.5 z-20">
+    <div id="unitButtons" class="flex items-stretch justify-start sm:justify-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+      <!-- Generado por JS -->
+    </div>
+  </footer>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
