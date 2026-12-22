@@ -25,9 +25,10 @@ import {
   getNearestRamp
 } from './terrain.js';
 import {
-  DEFENSE_WAVES,
+  getStageDef,
   pickRandomPerks,
-  saveBestDefenseWave
+  calculateStageStars,
+  saveCampaignStageResult
 } from './defense.js';
 
 export function spawnParticles(state, x, y, color, count) {
@@ -63,10 +64,14 @@ export function spawnUnit(state, typeId, team, x, y, options = {}) {
   const isBoss = Boolean(options.isBoss);
   let hp = def.hp;
   if (state.gameMode === 'defense') {
-    if (team === 'blue') hp = Math.round(hp * state.defense.troopHpMult);
+    if (team === 'blue') {
+      const isMelee = typeId === 'espadachin' || typeId === 'escudero' || typeId === 'lancero' || typeId === 'asesino';
+      const kbHp = isMelee ? (state.defense.meleeHpMult || 1) : 1;
+      hp = Math.round(hp * state.defense.troopHpMult * kbHp);
+    }
     if (team === 'red') {
-      const waveScale = state.defense.wave >= 3 ? 1 + (state.defense.wave - 2) * 0.12 : 1;
-      hp = Math.round(hp * waveScale * (isBoss ? 4.2 : 1));
+      const stage = getStageDef(state.defense.stageId);
+      hp = Math.round(hp * stage.hpScale * (isBoss ? 4.2 : 1));
     }
   }
   const unit = {
@@ -318,7 +323,7 @@ function moveUnitWithTerrain(state, u, tx, ty, baseSpeed, dt) {
     }
 
     u.isMoving = true;
-    u.walkPhase += dt * (speed * 0.14);
+    u.walkPhase += dt * (speed * 0.19);
   }
 }
 
@@ -364,10 +369,13 @@ function performAttack(state, u, target, def, syn, isBanner, callbacks) {
   const hillOffset = u.onHill ? 10 : 0;
   let dmgMult = 1;
   if (state.gameMode === 'defense') {
-    if (u.team === 'blue') dmgMult = state.defense.troopDmgMult;
-    else {
-      const waveDmgScale = state.defense.wave >= 4 ? 1 + (state.defense.wave - 3) * 0.08 : 1;
-      dmgMult = waveDmgScale * (u.isBoss ? 1.8 : 1);
+    if (u.team === 'blue') {
+      dmgMult = state.defense.troopDmgMult;
+      if (u.type === 'arquero') dmgMult *= (state.defense.archerDmgMult || 1);
+      if (u.type === 'mago') dmgMult *= (state.defense.magicHealMult || 1);
+    } else {
+      const stage = getStageDef(state.defense.stageId);
+      dmgMult = stage.dmgScale * (u.isBoss ? 1.8 : 1);
     }
   }
   const scaledDmg = Math.round(def.dmg * dmgMult);
@@ -403,7 +411,7 @@ function performAttack(state, u, target, def, syn, isBanner, callbacks) {
   } else {
     let dmg = scaledDmg;
     let isCrit = false;
-    if (!isBanner && u.type === 'lancero' && UNIT_TYPES[target.type].speed > 85) {
+    if (!isBanner && u.type === 'lancero' && UNIT_TYPES[target.type].speed > 55) {
       dmg *= 2;
     }
     if (u.type === 'asesino' && u.emboscadaReady) {
@@ -511,7 +519,7 @@ function updateUnit(state, u, dt, callbacks) {
         u.attackAnim = 1;
         u.revealTimer = 1.5;
         let healAmt = state.gameMode === 'defense' && u.team === 'blue'
-          ? Math.round(def.dmg * state.defense.troopDmgMult)
+          ? Math.round(def.dmg * state.defense.troopDmgMult * (state.defense.magicHealMult || 1))
           : def.dmg;
         if (syn.muro && target.type === 'escudero') healAmt = Math.round(healAmt * 1.3);
         target.hp = Math.min(target.maxHp, target.hp + healAmt);
@@ -865,23 +873,26 @@ export function updateSimulation(state, dt, callbacks = {}) {
     if (state.gameMode === 'defense') {
       if (state.banners.blue.hp <= 0) {
         state.phase = 'ended';
-        saveBestDefenseWave(Math.max(0, state.defense.wave - 1));
+        state.defense.earnedStars = 0;
         Sound.play('lose');
         if (callbacks.onHudChange) callbacks.onHudChange();
         if (callbacks.onVictory) callbacks.onVictory('red');
       } else {
         const redAlive = state.units.some((u) => u.team === 'red' && u.hp > 0);
         if (state.defense.spawnQueue.length === 0 && !redAlive) {
+          const stage = getStageDef(state.defense.stageId);
           const clearedWave = state.defense.wave;
-          saveBestDefenseWave(clearedWave);
           if (clearedWave >= state.defense.maxWaves) {
             state.phase = 'ended';
+            const stars = calculateStageStars(state.banners.blue.hp, state.banners.blue.maxHp);
+            state.defense.earnedStars = stars;
+            saveCampaignStageResult(stage.id, stars);
             Sound.play('win');
             if (callbacks.onHudChange) callbacks.onHudChange();
             if (callbacks.onVictory) callbacks.onVictory('blue');
           } else {
             // Oleada superada: curar 20% a los supervivientes, dar recompensa y ofrecer 3 mejoras
-            const waveDef = DEFENSE_WAVES[clearedWave - 1];
+            const waveDef = stage.waves[clearedWave - 1];
             state.blueGold = Math.min(35, state.blueGold + waveDef.reward);
             state.units.forEach((u) => {
               if (u.team === 'blue' && u.hp > 0) {

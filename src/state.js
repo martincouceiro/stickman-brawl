@@ -13,7 +13,8 @@ import {
   TOWER_BASE_DMG,
   TOWER_BASE_RATE,
   TOWER_BASE_RANGE,
-  DEFENSE_WAVES
+  getStageDef,
+  getKingdomBonuses
 } from './defense.js';
 
 export function createGrassTufts() {
@@ -52,18 +53,25 @@ export function createMapDecor() {
   return { tiles, pebbles };
 }
 
-export function createInitialDefenseState() {
+export function createInitialDefenseState(stageId = 1) {
+  const stage = getStageDef(stageId);
+  const kb = getKingdomBonuses();
   return {
+    stageId: stage.id,
     wave: 1,
-    maxWaves: DEFENSE_WAVES.length,
+    maxWaves: stage.waves.length,
     waveTime: 0,
     spawnQueue: [],
     towerCooldown: 0,
     towerRate: TOWER_BASE_RATE,
-    towerDmg: TOWER_BASE_DMG,
+    towerDmg: Math.round(TOWER_BASE_DMG * kb.towerDmgMult),
     towerRange: TOWER_BASE_RANGE,
     troopHpMult: 1,
     troopDmgMult: 1,
+    meleeHpMult: kb.meleeHpMult,
+    archerDmgMult: kb.archerDmgMult,
+    magicHealMult: kb.magicHealMult,
+    earnedStars: 0,
     awaitingPerk: false,
     perkChoices: []
   };
@@ -110,16 +118,21 @@ export function resetMatchState(state) {
   state.phase = 'prep';
   state.isPaused = false;
   state.ready = { blue: false, red: false };
-  state.blueGold = INITIAL_GOLD;
-  state.redGold = INITIAL_GOLD;
   const isDefense = state.gameMode === 'defense';
-  state.banners.blue.maxHp = isDefense ? TOWER_BASE_HP : BANNER_MAX_HP;
+  const stage = isDefense ? getStageDef(state.defense?.stageId || 1) : null;
+  const kb = isDefense ? getKingdomBonuses() : null;
+  state.blueGold = isDefense ? stage.startGold + kb.startGoldBonus : INITIAL_GOLD;
+  state.redGold = INITIAL_GOLD;
+  state.banners.blue.maxHp = isDefense ? TOWER_BASE_HP + kb.towerHpBonus : BANNER_MAX_HP;
   state.banners.blue.hp = state.banners.blue.maxHp;
   state.banners.blue.hitFlash = 0;
   state.banners.red.maxHp = BANNER_MAX_HP;
   state.banners.red.hp = state.banners.red.maxHp;
   state.banners.red.hitFlash = 0;
-  state.defense = createInitialDefenseState();
+  state.defense = createInitialDefenseState(stage ? stage.id : 1);
+  if (isDefense && stage) {
+    state.currentMap = stage.map;
+  }
   state.units = [];
   state.projectiles = [];
   state.effects = [];

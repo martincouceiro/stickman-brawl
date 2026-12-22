@@ -152,65 +152,192 @@ function drawBattlePaths(ctx, currentMap, palette) {
   drawStroke(baseW, palette.pathMain);
 }
 
+const SRC_TILE = 64;
+
+function drawTinyTile(ctx, sheet, sc, sr, dx, dy, tw, th) {
+  ctx.drawImage(
+    sheet,
+    sc * SRC_TILE,
+    sr * SRC_TILE,
+    SRC_TILE,
+    SRC_TILE,
+    Math.floor(dx),
+    Math.floor(dy),
+    Math.ceil(tw) + 0.6,
+    Math.ceil(th) + 0.6
+  );
+}
+
+function drawTilemapFoamRect(ctx, foamImg, x, y, w, h, cols, rows, t) {
+  if (!foamImg) return;
+  const frame = Math.floor(t * 9) % 16;
+  const sx = frame * 192;
+  const tw = w / cols;
+  const th = h / rows;
+  const fw = tw * 2.15;
+  const fh = th * 2.15;
+
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (r !== 0 && r !== rows - 1 && c !== 0 && c !== cols - 1) continue;
+      const cx = x + (c + 0.5) * tw;
+      const cy = y + (r + 0.5) * th;
+      ctx.drawImage(foamImg, sx, 0, 192, 192, cx - fw / 2, cy - fh / 2, fw, fh);
+    }
+  }
+}
+
+function drawTilemapPlateau(ctx, sheet, x, y, w, h, cols, rows, cliffRow = 5, cliffH = 26) {
+  const tw = w / cols;
+  const th = h / rows;
+
+  // Meseta superior (cols 5..7, rows 0..2)
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const sc = c === 0 ? 5 : c === cols - 1 ? 7 : 6;
+      const sr = r === 0 ? 0 : r === rows - 1 ? 2 : 1;
+      drawTinyTile(ctx, sheet, sc, sr, x + c * tw, y + r * th, tw, th);
+    }
+  }
+
+  // Acantilado de piedra gris-azulada Tiny Swords en el borde inferior
+  if (cliffH > 0) {
+    for (let c = 0; c < cols; c++) {
+      const sc = c === 0 ? 5 : c === cols - 1 ? 7 : 6;
+      drawTinyTile(ctx, sheet, sc, cliffRow, x + c * tw, y + h - 4, tw, cliffH);
+    }
+  }
+}
+
+function drawBattleAmbientProps(ctx, currentMap, t) {
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+
+  // Rocas marinas animadas y patito en los bordes del agua (fuera de la zona jugable)
+  const wRock1 = getSprite(TERRAIN_SPRITES.waterRocks[0]);
+  const wRock2 = getSprite(TERRAIN_SPRITES.waterRocks[1]);
+  const wrFrame = Math.floor(t * 8) % 16;
+  if (wRock1) {
+    ctx.drawImage(wRock1, wrFrame * 64, 0, 64, 64, -18, 120, 34, 34);
+    ctx.drawImage(wRock1, ((wrFrame + 5) % 16) * 64, 0, 64, 64, WORLD_W - 14, 520, 34, 34);
+  }
+  if (wRock2) {
+    ctx.drawImage(wRock2, ((wrFrame + 9) % 16) * 64, 0, 64, 64, WORLD_W - 16, 170, 34, 34);
+    ctx.drawImage(wRock2, ((wrFrame + 3) % 16) * 64, 0, 64, 64, -16, 540, 34, 34);
+  }
+
+  // Patito de goma flotando cerca del río en Dos Puentes o en la esquina marina
+  const duck = getSprite(TERRAIN_SPRITES.rubberDuck);
+  if (duck) {
+    const df = Math.floor(t * 4) % 3;
+    const bob = Math.sin(t * 2.5) * 2;
+    if (currentMap === 'puentes') {
+      ctx.drawImage(duck, df * 32, 0, 32, 32, WORLD_W / 2 - 11, RIVER_CENTER - 9 + bob, 22, 22);
+    } else {
+      ctx.drawImage(duck, df * 32, 0, 32, 32, WORLD_W - 12, 340 + bob, 22, 22);
+    }
+  }
+
+  // Recursos ambientales discretos en las esquinas seguras de la isla
+  if (currentMap === 'pradera') {
+    const sheep = getSprite(TERRAIN_SPRITES.sheepIdle);
+    const wood = getSprite(TERRAIN_SPRITES.woodPile);
+    if (sheep) {
+      const sf = Math.floor(t * 5) % 6;
+      ctx.drawImage(sheep, sf * 128, 0, 128, 128, 22, 54, 42, 42);
+      ctx.drawImage(sheep, ((sf + 3) % 6) * 128, 0, 128, 128, WORLD_W - 64, WORLD_H - 96, 42, 42);
+    }
+    if (wood) {
+      ctx.drawImage(wood, WORLD_W - 56, 48, 30, 30);
+    }
+  } else if (currentMap === 'colina' || currentMap === 'ruinas') {
+    const gold = getSprite(TERRAIN_SPRITES.goldStone);
+    if (gold) {
+      ctx.drawImage(gold, 22, 46, 36, 36);
+      ctx.drawImage(gold, WORLD_W - 58, WORLD_H - 86, 36, 36);
+    }
+  }
+
+  // Árboles animados Tiny Swords en las 4 esquinas exteriores (sin estorbar el combate)
+  const tree1 = getSprite(TERRAIN_SPRITES.trees[0]);
+  const tree2 = getSprite(TERRAIN_SPRITES.trees[1]);
+  const tf = Math.floor(t * 5) % 8;
+  const cornerTrees = currentMap === 'bosque'
+    ? [
+        { img: tree1, x: 30, y: 54 },
+        { img: tree2, x: WORLD_W - 30, y: 54 },
+        { img: tree2, x: 30, y: WORLD_H - 54 },
+        { img: tree1, x: WORLD_W - 30, y: WORLD_H - 54 },
+        { img: tree1, x: 28, y: 215 },
+        { img: tree2, x: WORLD_W - 28, y: 485 }
+      ]
+    : [
+        { img: tree1, x: 32, y: 50 },
+        { img: tree2, x: WORLD_W - 32, y: 50 },
+        { img: tree2, x: 32, y: WORLD_H - 52 },
+        { img: tree1, x: WORLD_W - 32, y: WORLD_H - 52 }
+      ];
+
+  for (let i = 0; i < cornerTrees.length; i++) {
+    const ct = cornerTrees[i];
+    if (!ct.img) continue;
+    const f = (tf + i * 2) % 8;
+    const dw = 54;
+    const dh = 72;
+    ctx.drawImage(ct.img, f * 192, 0, 192, 256, ct.x - dw / 2, ct.y - dh * 0.72, dw, dh);
+  }
+
+  ctx.restore();
+}
+
 function drawArenaGround(ctx, state, viewerTeam, flipped) {
   const { currentMap, grassTufts, mapDecor, phase } = state;
   const t = state.animTime || 0;
   const palette = MAP_PALETTES[currentMap] || MAP_PALETTES.pradera;
+  const sheet = getSprite(TERRAIN_SPRITES.tilemaps[currentMap] || TERRAIN_SPRITES.tilemaps.pradera);
+  const foamImg = getSprite(TERRAIN_SPRITES.waterFoam);
 
-  // Espuma blanca animada alrededor de la isla sobre el agua turquesa (estilo Tiny Swords)
-  const foamPulse = Math.sin(t * 2.8) * 2.2;
   ctx.save();
-  ctx.strokeStyle = 'rgba(235, 252, 250, 0.72)';
-  ctx.lineWidth = 4;
-  roundRect(
-    ctx,
-    8 - foamPulse * 0.5,
-    12 - foamPulse * 0.5,
-    WORLD_W - 16 + foamPulse,
-    WORLD_H - 12 + foamPulse,
-    24
-  );
-  ctx.stroke();
+  ctx.imageSmoothingEnabled = false;
+
+  if (sheet) {
+    if (currentMap === 'puentes') {
+      // Dos islas auténticas de Tiny Swords separadas por el río turquesa
+      const northH = RIVER_TOP - 16;
+      const southY = RIVER_BOTTOM + 2;
+      const southH = WORLD_H - southY - 26;
+
+      drawTilemapFoamRect(ctx, foamImg, 12, 12, WORLD_W - 24, northH + 14, 8, 6, t);
+      drawTilemapFoamRect(ctx, foamImg, 12, southY, WORLD_W - 24, southH + 14, 8, 6, t);
+
+      drawTilemapPlateau(ctx, sheet, 12, 12, WORLD_W - 24, northH, 8, 6, 5, 24);
+      drawTilemapPlateau(ctx, sheet, 12, southY, WORLD_W - 24, southH, 8, 6, 5, 24);
+    } else {
+      // Isla principal Tiny Swords con espuma animada y acantilado de piedra real
+      drawTilemapFoamRect(ctx, foamImg, 12, 12, WORLD_W - 24, WORLD_H - 26, 8, 12, t);
+      drawTilemapPlateau(ctx, sheet, 12, 12, WORLD_W - 24, WORLD_H - 36, 8, 12, 5, 24);
+    }
+  } else {
+    // Fallback limpio mientras cargan los sprites
+    ctx.fillStyle = palette.cliffDark;
+    roundRect(ctx, 12, 24, WORLD_W - 24, WORLD_H - 30, 20);
+    ctx.fill();
+    ctx.fillStyle = palette.grassMain;
+    roundRect(ctx, 12, 12, WORLD_W - 24, WORLD_H - 34, 20);
+    ctx.fill();
+  }
   ctx.restore();
 
-  // Labio inferior de acantilado terroso de la isla (efecto 2.5D Tiny Swords)
-  ctx.fillStyle = palette.cliffDark;
-  ctx.strokeStyle = palette.outline;
-  ctx.lineWidth = 3;
-  roundRect(ctx, 12, 24, WORLD_W - 24, WORLD_H - 30, 20);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.fillStyle = palette.cliffFace;
-  roundRect(ctx, 14, 22, WORLD_W - 28, WORLD_H - 36, 18);
-  ctx.fill();
-
-  // Base de césped verde vibrante Tiny Swords
-  ctx.fillStyle = palette.grassMain;
-  roundRect(ctx, 12, 12, WORLD_W - 24, WORLD_H - 34, 20);
-  ctx.fill();
-
-  // Recortar detalles dentro de la isla
+  // Recortar detalles interiores dentro de la isla
   ctx.save();
-  roundRect(ctx, 12, 12, WORLD_W - 24, WORLD_H - 34, 20);
+  roundRect(ctx, 16, 16, WORLD_W - 32, WORLD_H - 42, 14);
   ctx.clip();
 
-  // Parches sutiles de cuadrícula pixel-art (32×32) para dar textura de tilemap
-  ctx.fillStyle = palette.grassPatch;
-  for (let row = 0; row < 22; row++) {
-    for (let col = 0; col < 15; col++) {
-      if ((row + col) % 2 === 0) {
-        ctx.fillRect(12 + col * 32, 12 + row * 32, 32, 32);
-      }
-    }
-  }
-
-  // Borde superior iluminado de la isla
-  ctx.fillStyle = palette.grassLight;
-  ctx.fillRect(12, 12, WORLD_W - 24, 10);
-
-  // Caminos de tierra estilo Tiny Swords
+  // Caminos de tierra suaves estilo Tiny Swords (semitransparentes para dejar ver la textura del tilemap)
+  ctx.save();
+  ctx.globalAlpha = 0.68;
   drawBattlePaths(ctx, currentMap, palette);
+  ctx.restore();
 
   // Baldosas de piedra agrietada en Ruinas Partidas
   if (currentMap === 'ruinas' && mapDecor) {
@@ -290,43 +417,13 @@ function drawArenaGround(ctx, state, viewerTeam, flipped) {
     ctx.stroke();
   });
 
-  // Mapa "Dos Puentes": Río turquesa Tiny Swords con espuma y puentes de madera con contorno oscuro
+  // Mapa "Dos Puentes": Puentes de madera chunky Tiny Swords sobre el canal de agua
   if (currentMap === 'puentes') {
-    // Talud de tierra de la orilla superior (profundidad 2.5D)
-    ctx.fillStyle = palette.cliffFace;
-    ctx.fillRect(12, RIVER_TOP - 4, WORLD_W - 24, 12);
-
-    // Agua turquesa Tiny Swords
-    ctx.fillStyle = palette.waterBg;
-    ctx.fillRect(12, RIVER_TOP + 5, WORLD_W - 24, RIVER_BOTTOM - RIVER_TOP - 5);
-
-    ctx.fillStyle = palette.waterDeep;
-    ctx.fillRect(12, RIVER_CENTER - 6, WORLD_W - 24, 12);
-
-    // Contornos oscuros de las orillas
-    ctx.strokeStyle = palette.outline;
-    ctx.lineWidth = 2.6;
-    ctx.beginPath();
-    ctx.moveTo(12, RIVER_TOP - 4); ctx.lineTo(WORLD_W - 12, RIVER_TOP - 4);
-    ctx.moveTo(12, RIVER_BOTTOM); ctx.lineTo(WORLD_W - 12, RIVER_BOTTOM);
-    ctx.stroke();
-
-    // Espuma animada pixel-art en las orillas
-    const foamShift = Math.sin(t * 3.2) * 2;
-    ctx.strokeStyle = 'rgba(235, 252, 250, 0.85)';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(12, RIVER_TOP + 7 + foamShift * 0.4);
-    ctx.lineTo(WORLD_W - 12, RIVER_TOP + 7 + foamShift * 0.4);
-    ctx.moveTo(12, RIVER_BOTTOM - 3 - foamShift * 0.4);
-    ctx.lineTo(WORLD_W - 12, RIVER_BOTTOM - 3 - foamShift * 0.4);
-    ctx.stroke();
-
-    // Ondas blancas desplazándose
-    const flow = (t * 26) % 48;
-    ctx.fillStyle = 'rgba(235, 252, 250, 0.55)';
+    // Ondas blancas sutiles desplazándose por el canal entre las dos islas
+    const flow = (t * 24) % 48;
+    ctx.fillStyle = 'rgba(235, 252, 250, 0.45)';
     for (let wx = -24 + flow; wx < WORLD_W + 24; wx += 48) {
-      ctx.fillRect(Math.round(wx), RIVER_CENTER - 9, 14, 3);
+      ctx.fillRect(Math.round(wx), RIVER_CENTER - 7, 14, 3);
       ctx.fillRect(Math.round(wx + 22), RIVER_CENTER + 7, 12, 3);
     }
 
@@ -336,7 +433,7 @@ function drawArenaGround(ctx, state, viewerTeam, flipped) {
       const bh = (RIVER_BOTTOM - RIVER_TOP) + 22;
 
       // Sombra en el agua
-      ctx.fillStyle = 'rgba(15, 65, 68, 0.38)';
+      ctx.fillStyle = 'rgba(15, 65, 68, 0.35)';
       roundRect(ctx, b.xMin + 5, RIVER_TOP - 1, bw, bh - 4, 5);
       ctx.fill();
 
@@ -379,69 +476,56 @@ function drawArenaGround(ctx, state, viewerTeam, flipped) {
     });
   }
 
-  // Mapa "Colina Central" (Meseta elevada estilo Tiny Swords con acantilado marrón y borde de césped)
+  // Mapa "Colina Central" (Meseta elevada real con Tilemap de piedra Tiny Swords)
   if (currentMap === 'colina') {
     const w = HILL.xMax - HILL.xMin;
     const h = HILL.yMax - HILL.yMin;
 
     // Sombra proyectada
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
-    roundRect(ctx, HILL.xMin - 5, HILL.yMin + 18, w + 10, h + 8, 16);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+    roundRect(ctx, HILL.xMin - 4, HILL.yMin + 18, w + 8, h + 14, 12);
     ctx.fill();
 
-    // Pared vertical de roca/tierra Tiny Swords
-    ctx.fillStyle = palette.cliffFace;
-    ctx.strokeStyle = palette.outline;
-    ctx.lineWidth = 3;
-    roundRect(ctx, HILL.xMin, HILL.yMin + 14, w, h, 14);
-    ctx.fill();
-    ctx.stroke();
-
-    // Bloques/estrías oscuras en la pared del acantilado
-    ctx.fillStyle = palette.cliffDark;
-    for (let cx = HILL.xMin + 16; cx < HILL.xMax - 18; cx += 28) {
-      ctx.fillRect(cx, HILL.yMax + 2, 14, 10);
+    if (sheet) {
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      drawTilemapPlateau(ctx, sheet, HILL.xMin, HILL.yMin, w, h, 5, 3, 4, 24);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = '#84cc52';
+      ctx.strokeStyle = palette.outline;
+      ctx.lineWidth = 3;
+      roundRect(ctx, HILL.xMin, HILL.yMin, w, h, 14);
+      ctx.fill();
+      ctx.stroke();
     }
 
-    // Superficie elevada de césped brillante Tiny Swords
-    ctx.fillStyle = '#84cc52';
-    ctx.strokeStyle = palette.outline;
-    ctx.lineWidth = 3;
-    roundRect(ctx, HILL.xMin, HILL.yMin, w, h, 14);
-    ctx.fill();
-    ctx.stroke();
-
-    // Borde luminoso interior
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
-    ctx.lineWidth = 2.5;
-    roundRect(ctx, HILL.xMin + 6, HILL.yMin + 6, w - 12, h - 12, 10);
-    ctx.stroke();
-
-    // Dos rampas laterales de piedra/escalera estilo Tiny Swords
+    // Dos rampas laterales auténticas del tilemap Tiny Swords (cols 0 y 3, rows 4-5)
     HILL.ramps.forEach((r) => {
       const rw = r.xMax - r.xMin;
       const rh = r.yMax - r.yMin;
-      ctx.fillStyle = 'rgba(0,0,0,0.22)';
-      roundRect(ctx, r.xMin, r.yMin + 6, rw, rh, 5);
-      ctx.fill();
-
-      ctx.fillStyle = '#d9b97e';
-      ctx.strokeStyle = palette.outline;
-      ctx.lineWidth = 2.6;
-      roundRect(ctx, r.xMin, r.yMin, rw, rh, 5);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.strokeStyle = '#8c6244';
-      ctx.lineWidth = 2.2;
-      for (let rx = r.xMin + 9; rx < r.xMax - 4; rx += 9) {
-        ctx.beginPath();
-        ctx.moveTo(rx, r.yMin + 4); ctx.lineTo(rx, r.yMax - 4);
+      if (sheet) {
+        const isLeftRamp = r.xMin < WORLD_W / 2;
+        const sc = isLeftRamp ? 0 : 3;
+        const drawX = isLeftRamp ? r.xMin - 4 : r.xMin - 2;
+        const drawW = rw + 8;
+        const tileH = (rh + 24) / 2;
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        drawTinyTile(ctx, sheet, sc, 4, drawX, r.yMin - 6, drawW, tileH);
+        drawTinyTile(ctx, sheet, sc, 5, drawX, r.yMin - 6 + tileH - 1, drawW, tileH);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = '#d9b97e';
+        ctx.strokeStyle = palette.outline;
+        ctx.lineWidth = 2.6;
+        roundRect(ctx, r.xMin, r.yMin, rw, rh, 5);
+        ctx.fill();
         ctx.stroke();
       }
     });
 
-    ctx.fillStyle = 'rgba(26, 62, 14, 0.55)';
+    ctx.fillStyle = 'rgba(26, 62, 14, 0.65)';
     ctx.font = 'bold 11px Fredoka, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('▲ +20% ALCANCE ▲', WORLD_W / 2, WORLD_H / 2 + 4);
@@ -479,11 +563,8 @@ function drawArenaGround(ctx, state, viewerTeam, flipped) {
   // Fin del recorte interior
   ctx.restore();
 
-  // Contorno oscuro grueso de la isla (firma visual de Tiny Swords)
-  ctx.lineWidth = 3.2;
-  ctx.strokeStyle = palette.outline;
-  roundRect(ctx, 12, 12, WORLD_W - 24, WORLD_H - 34, 20);
-  ctx.stroke();
+  // Decoración ambiental Tiny Swords (rocas marinas, patito, ovejas, árboles en esquinas)
+  drawBattleAmbientProps(ctx, currentMap, t);
 }
 
 function drawRock(ctx, rk, currentMap, flipped) {
@@ -1454,7 +1535,13 @@ export function renderGame(ctx, canvas, viewport, state, options = {}) {
 
   const rect = canvas.getBoundingClientRect();
   ctx.clearRect(0, 0, rect.width, rect.height);
-  ctx.fillStyle = palette.waterBg;
+  const waterImg = getSprite(TERRAIN_SPRITES.waterBg);
+  if (waterImg) {
+    const pat = ctx.createPattern(waterImg, 'repeat');
+    ctx.fillStyle = pat || palette.waterBg;
+  } else {
+    ctx.fillStyle = palette.waterBg;
+  }
   ctx.fillRect(0, 0, rect.width, rect.height);
 
   const shakeX = state.screenShake > 0 ? (Math.random() - 0.5) * state.screenShake * 2 : 0;
@@ -1502,6 +1589,21 @@ export function renderGame(ctx, canvas, viewport, state, options = {}) {
   drawEffects(ctx, state.effects, flipped);
   drawParticles(ctx, state.particles, flipped);
   drawFloatingTexts(ctx, state.floatingTexts, flipped);
+
+  // Nubes sutiles Tiny Swords pasando muy suaves por encima del campo
+  const cloud1 = getSprite(TERRAIN_SPRITES.clouds[0]);
+  const cloud2 = getSprite(TERRAIN_SPRITES.clouds[1]);
+  ctx.save();
+  ctx.globalAlpha = 0.14;
+  if (cloud1) {
+    const cx1 = ((t * 9) % (WORLD_W + 220)) - 140;
+    ctx.drawImage(cloud1, cx1, 70, 150, 66);
+  }
+  if (cloud2) {
+    const cx2 = ((t * 6.5 + 240) % (WORLD_W + 220)) - 140;
+    ctx.drawImage(cloud2, cx2, 460, 140, 62);
+  }
+  ctx.restore();
 
   ctx.restore();
 }

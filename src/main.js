@@ -25,12 +25,21 @@ import {
 import { getUnitSvg, UNIT_DETAILS } from './icons.js';
 import { preloadAllSprites } from './sprites.js';
 import {
-  DEFENSE_WAVES,
-  buildWaveSpawnQueue,
-  getBestDefenseWave
+  CAMPAIGN_STAGES,
+  CAMPAIGN_BUILDINGS,
+  getStageDef,
+  buildStageWaveQueue,
+  loadCampaignProgress,
+  getTotalCampaignStars,
+  getAvailableStars,
+  isBuildingPlotUnlocked,
+  upgradeCampaignBuilding
 } from './defense.js';
+import { renderCampaignBackdrop, triggerCampaignLevelUpFx } from './campaignMap.js';
 
 const state = createInitialState();
+let campaignUnlockedCache = 1;
+let activeBuildingModalId = null;
 const viewport = { scale: 1, offsetX: 0, offsetY: 0 };
 
 let canvas;
@@ -39,6 +48,7 @@ let lastTime = 0;
 let snapshotAccum = 0;
 let currentInviteUrl = '';
 let lastVictoryPhase = false;
+let selectedCampaignStageId = 1;
 
 // =========================================================================
 // RED MULTIJUGADOR (PEERJS)
@@ -294,17 +304,12 @@ function populateMenuDemoUnits() {
 
 function showHomeOverlay() {
   closeMenuDrawer();
+  Sound.setMusicMood('calm');
   document.getElementById('victoryOverlay').classList.add('hidden');
   document.getElementById('perkModal').classList.add('hidden');
+  document.getElementById('campaignOverlay').classList.add('hidden');
   document.getElementById('unitInfoPopover').classList.add('hidden');
-  const best = getBestDefenseWave();
-  const badge = document.getElementById('homeBestWaveBadge');
-  if (best > 0) {
-    badge.textContent = `Récord ${best}/10`;
-    badge.classList.remove('hidden');
-  } else {
-    badge.classList.add('hidden');
-  }
+  updateHomeStarsBadge();
   if (!state.multiplayer) {
     state.gameMode = 'skirmish';
     populateMenuDemoUnits();
@@ -312,6 +317,243 @@ function showHomeOverlay() {
   document.getElementById('gameCabinet').classList.add('in-menu');
   document.getElementById('homeOverlay').classList.remove('hidden');
   resizeCanvas();
+}
+
+function updateHomeStarsBadge() {
+  const totalStars = getTotalCampaignStars();
+  const badge = document.getElementById('homeBestWaveBadge');
+  if (totalStars > 0) {
+    badge.textContent = `⭐ ${totalStars}/${CAMPAIGN_STAGES.length * 3}`;
+    badge.classList.remove('hidden');
+  } else {
+    badge.classList.add('hidden');
+  }
+}
+
+function formatStars(count) {
+  return '⭐'.repeat(count) + '☆'.repeat(Math.max(0, 3 - count));
+}
+
+function openBuildingModal(buildingId) {
+  const def = CAMPAIGN_BUILDINGS.find((b) => b.id === buildingId);
+  if (!def) return;
+  const prog = loadCampaignProgress();
+  const lvl = Math.min(3, Math.max(0, Number(prog.buildings[def.id] || 0)));
+  const avail = getAvailableStars();
+  activeBuildingModalId = def.id;
+
+  document.getElementById('bldModalImg').src = def.sprites[Math.max(0, lvl - 1)];
+  document.getElementById('bldModalName').textContent = def.name;
+  document.getElementById('bldModalDesc').textContent = def.desc;
+  document.getElementById('bldModalLevel').textContent =
+    lvl === 0 ? 'Parcela libre' : lvl >= 3 ? '★ Nivel MÁX (3/3)' : `Nivel ${lvl}/3`;
+  document.getElementById('bldModalCurrent').textContent =
+    lvl === 0 ? 'Sin bonus' : def.bonusLabels[lvl - 1];
+
+  const nextEl = document.getElementById('bldModalNext');
+  const btn = document.getElementById('bldUpgradeBtn');
+
+  if (lvl >= 3) {
+    nextEl.textContent = '¡Al máximo!';
+    btn.textContent = '✅ Edificio al máximo';
+    btn.disabled = true;
+  } else {
+    const cost = def.costs[lvl];
+    nextEl.textContent = def.bonusLabels[lvl];
+    btn.textContent = lvl === 0
+      ? `🔨 Construir (${cost}⭐)`
+      : `⬆️ Mejorar a Nv.${lvl + 1} (${cost}⭐)`;
+    btn.disabled = avail < cost;
+    if (avail < cost) {
+      btn.textContent = `Faltan ⭐ (${avail}/${cost}⭐)`;
+    }
+  }
+
+  document.getElementById('buildingModal').classList.remove('hidden');
+}
+
+function closeBuildingModal() {
+  activeBuildingModalId = null;
+  document.getElementById('buildingModal').classList.add('hidden');
+}
+
+function renderCampaignMap() {
+  const prog = loadCampaignProgress();
+  campaignUnlockedCache = prog.unlockedStage;
+  const totalStars = getTotalCampaignStars();
+  const availStars = getAvailableStars();
+  document.getElementById('campaignTotalStars').textContent = `${totalStars}/${CAMPAIGN_STAGES.length * 3}`;
+  document.getElementById('campaignAvailStars').textContent = `${availStars}⭐`;
+
+  // Asegurar que el nivel seleccionado esté desbloqueado
+  if (selectedCampaignStageId > prog.unlockedStage) {
+    selectedCampaignStageId = prog.unlockedStage;
+  }
+
+  // 1. Renderizar fondo animado del archipiélago Tiny Swords en el Canvas
+  const campaignCanvas = document.getElementById('campaignCanvas');
+  renderCampaignBackdrop(campaignCanvas, prog.unlockedStage, performance.now() / 1000);
+
+  // 2. Renderizar los 10 nodos clicables + las 5 parcelas de edificios
+  const layer = document.getElementById('campaignNodesLayer');
+  layer.innerHTML = '';
+
+  // 2a. Parcelas construibles (1 fija por isla)
+  CAMPAIGN_BUILDINGS.forEach((bld) => {
+    const unlocked = isBuildingPlotUnlocked(bld, prog);
+    const lvl = Math.min(3, Math.max(0, Number(prog.buildings[bld.id] || 0)));
+    const nextCost = lvl < 3 ? bld.costs[lvl] : null;
+    const canUpgrade = unlocked && nextCost !== null && availStars >= nextCost;
+
+    const btn = document.createElement('button');
+    btn.style.left = `${bld.x}%`;
+    btn.style.top = `${bld.y}%`;
+    btn.style.transform = 'translate(-50%, -50%)';
+    btn.disabled = !unlocked;
+    btn.className = `absolute flex flex-col items-center transition-transform z-10 ${
+      unlocked ? 'cursor-pointer hover:scale-105' : 'opacity-60 cursor-not-allowed'
+    }`;
+
+    if (!unlocked) {
+      btn.innerHTML = `
+        <div class="w-9 h-9 rounded-xl bg-[#2b170b]/75 border-2 border-dashed border-[#c88d3a]/60 flex items-center justify-center text-xs text-amber-200/80 shadow">
+          🔒
+        </div>
+        <div class="mt-0.5 px-1.5 py-0.5 rounded-full bg-[#2b170b]/80 text-[8.5px] leading-none text-amber-100/80 font-game whitespace-nowrap">
+          Nv.${bld.unlockAfterStage}
+        </div>
+      `;
+    } else if (lvl === 0) {
+      btn.innerHTML = `
+        <div class="relative w-10 h-10 rounded-xl bg-[#f4e6c4]/95 border-2 border-dashed border-[#7a4b2a] flex items-center justify-center text-base shadow-md ${canUpgrade ? 'campaign-node-current' : ''}">
+          🔨
+          ${canUpgrade ? `<span class="absolute -top-1.5 -right-1.5 font-game text-[9px] px-1 py-0.5 rounded-full bg-emerald-600 text-white border border-emerald-950 leading-none">${nextCost}⭐</span>` : ''}
+        </div>
+        <div class="mt-0.5 px-1.5 py-0.5 rounded-full bg-[#3b200e]/90 border border-[#c88d3a]/70 text-[8.5px] leading-none text-amber-200 font-game whitespace-nowrap shadow">
+          ${bld.icon} Construir
+        </div>
+      `;
+    } else {
+      const spriteSrc = bld.sprites[Math.min(lvl - 1, bld.sprites.length - 1)];
+      btn.innerHTML = `
+        <div class="relative flex items-center justify-center ${canUpgrade ? 'campaign-node-current rounded-full' : ''}">
+          <img src="${spriteSrc}" alt="${bld.name}" class="w-11 h-12 object-contain drop-shadow-[0_4px_4px_rgba(0,0,0,0.45)]" style="image-rendering: pixelated;">
+          <span class="absolute -top-1 -right-2 font-game text-[9px] px-1.5 py-0.5 rounded-full border-2 leading-none shadow ${
+            lvl >= 3 ? 'bg-amber-400 text-[#2c1a0e] border-amber-950' : 'bg-emerald-600 text-white border-emerald-950'
+          }">
+            ${lvl >= 3 ? '★MAX' : `Nv.${lvl}`}
+          </span>
+        </div>
+        <div class="mt-0.5 px-1.5 py-0.5 rounded-full bg-[#2b170b]/85 border border-emerald-400/60 text-[8.5px] leading-none text-emerald-200 font-game whitespace-nowrap shadow">
+          ${canUpgrade ? `⬆️ ${nextCost}⭐` : `${bld.icon} ${bld.name.split(' ')[0]}`}
+        </div>
+      `;
+    }
+
+    if (unlocked) {
+      btn.addEventListener('click', () => {
+        Sound.init();
+        openBuildingModal(bld.id);
+      });
+    }
+    layer.appendChild(btn);
+  });
+
+  CAMPAIGN_STAGES.forEach((st) => {
+    const unlocked = st.id <= prog.unlockedStage;
+    const stars = Number(prog.stars[st.id] || 0);
+    const isCurrent = st.id === prog.unlockedStage;
+    const isSelected = st.id === selectedCampaignStageId;
+
+    let spriteSrc = './assets/buildings/red_tower.png';
+    if (st.isBossStage && stars === 0) spriteSrc = './assets/buildings/black_castle.png';
+    else if (stars > 0) spriteSrc = st.isBossStage ? './assets/buildings/blue_castle.png' : './assets/buildings/blue_tower.png';
+
+    const btn = document.createElement('button');
+    btn.style.left = `${st.x}%`;
+    btn.style.top = `${st.y}%`;
+    btn.style.transform = 'translate(-50%, -50%)';
+    btn.disabled = !unlocked;
+    btn.className = `absolute flex flex-col items-center transition-transform ${
+      unlocked ? 'cursor-pointer hover:scale-105' : 'opacity-65 cursor-not-allowed'
+    } ${isSelected ? 'campaign-node-selected z-20' : 'z-10'}`;
+
+    const badgeBg = !unlocked
+      ? 'bg-slate-700 text-slate-300 border-slate-900'
+      : stars > 0
+        ? 'bg-blue-600 text-white border-blue-950'
+        : st.isBossStage
+          ? 'bg-rose-700 text-amber-200 border-rose-950'
+          : 'bg-amber-500 text-[#2c1a0e] border-amber-950';
+
+    btn.innerHTML = `
+      <div class="relative flex items-center justify-center ${isCurrent ? 'campaign-node-current rounded-full' : ''}">
+        ${
+          unlocked
+            ? `<img src="${spriteSrc}" alt="Nivel ${st.id}" class="${st.isBossStage ? 'w-14 h-12' : 'w-11 h-14'} object-contain drop-shadow-[0_4px_4px_rgba(0,0,0,0.45)]" style="image-rendering: pixelated;">`
+            : `<div class="w-10 h-10 rounded-full bg-[#244042]/90 border-2 border-[#16292b] flex items-center justify-center text-base shadow">🔒</div>`
+        }
+        <span class="absolute -top-1 -right-2 font-game text-[10px] px-1.5 py-0.5 rounded-full border-2 leading-none shadow ${badgeBg}">
+          ${st.isBossStage ? '👑' : ''}${st.id}
+        </span>
+      </div>
+      <div class="mt-0.5 px-1.5 py-0.5 rounded-full bg-[#2b170b]/85 border border-[#c88d3a]/70 text-[9px] leading-none text-amber-200 font-game whitespace-nowrap shadow">
+        ${unlocked ? (stars > 0 ? formatStars(stars) : (isCurrent ? '⚔️ Siguiente' : st.name.split(':')[0])) : `Nivel ${st.id}`}
+      </div>
+    `;
+
+    if (unlocked) {
+      btn.addEventListener('click', () => {
+        Sound.init();
+        selectedCampaignStageId = st.id;
+        renderCampaignMap();
+      });
+    }
+    layer.appendChild(btn);
+  });
+
+  // 3. Actualizar tarjeta inferior del nivel seleccionado
+  const sel = getStageDef(selectedCampaignStageId);
+  const selStars = Number(prog.stars[sel.id] || 0);
+  document.getElementById('stageCardBadge').textContent = sel.isBossStage ? `👑 Nivel ${sel.id}` : `Nivel ${sel.id}`;
+  document.getElementById('stageCardMap').textContent = MAPS[sel.map].name;
+  document.getElementById('stageCardTitle').textContent = sel.name;
+  document.getElementById('stageCardMeta').textContent =
+    `${sel.waves.length} oleadas · ${sel.startGold}🪙 inicial · ${formatStars(selStars)}`;
+}
+
+function openCampaignMap() {
+  closeMenuDrawer();
+  Sound.setMusicMood('calm');
+  document.getElementById('victoryOverlay').classList.add('hidden');
+  document.getElementById('perkModal').classList.add('hidden');
+  document.getElementById('homeOverlay').classList.add('hidden');
+  document.getElementById('gameCabinet').classList.add('in-menu');
+  const prog = loadCampaignProgress();
+  selectedCampaignStageId = Math.min(prog.unlockedStage, CAMPAIGN_STAGES.length);
+  renderCampaignMap();
+  document.getElementById('campaignOverlay').classList.remove('hidden');
+
+  // Desplazar el mapa suavemente hacia el nivel actual
+  const scrollEl = document.getElementById('campaignScroll');
+  const stage = getStageDef(selectedCampaignStageId);
+  requestAnimationFrame(() => {
+    const targetY = (stage.y / 100) * 940 - scrollEl.clientHeight / 2;
+    scrollEl.scrollTop = Math.max(0, targetY);
+  });
+}
+
+function startCampaignStage(stageId) {
+  if (state.multiplayer) leaveMultiplayerToSolo();
+  const stage = getStageDef(stageId);
+  state.gameMode = 'defense';
+  state.defense.stageId = stage.id;
+  state.currentMap = stage.map;
+  syncMapSelectors(stage.map);
+  document.getElementById('campaignOverlay').classList.add('hidden');
+  hideHomeOverlay();
+  resetGame();
+  showToast(`🏰 Nivel ${stage.id}: ${stage.name}`);
 }
 
 function showPerkModal(clearedWave, rewardGold) {
@@ -441,16 +683,19 @@ function renderSynergyBadges() {
   const mySyn = state.activeSynergies[myTeam] || {};
   const activeKeys = Object.keys(mySyn).filter((k) => mySyn[k]);
 
-  if (activeKeys.length === 0) {
-    bar.innerHTML =
-      '<span class="text-[11px] text-amber-900/65 italic">Toca tu zona inferior para desplegar tropas.</span>';
-  } else {
-    bar.innerHTML = activeKeys
-      .map((k) => {
-        const info = SYNERGY_INFO[k];
-        return `<span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm ${info.color}">✨ ${info.name}: ${info.desc}</span>`;
-      })
-      .join('');
+  if (bar) {
+    if (activeKeys.length === 0) {
+      bar.innerHTML = '';
+      bar.classList.add('hidden');
+    } else {
+      bar.classList.remove('hidden');
+      bar.innerHTML = activeKeys
+        .map((k) => {
+          const info = SYNERGY_INFO[k];
+          return `<span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full shadow-md border border-black/25 ${info.color}">✨ ${info.name}</span>`;
+        })
+        .join('');
+    }
   }
 
   // Actualizar lista completa de sinergias en el panel lateral PC (estilo pergamino)
@@ -547,16 +792,22 @@ function updateHUD() {
   pauseBtn.disabled = isGuest;
   resetBtn.disabled = isGuest;
 
+  const mapSelectGroup = document.getElementById('mapSelectGroup');
+  const drawerCampaignBtn = document.getElementById('drawerCampaignBtn');
+  if (mapSelectGroup) mapSelectGroup.classList.toggle('hidden', isDefense);
+  if (drawerCampaignBtn) drawerCampaignBtn.classList.toggle('hidden', !isDefense);
+
   if (state.phase === 'prep') {
     fightBtn.classList.remove('hidden');
     phaseBadge.classList.add('hidden');
-    mapSelect.disabled = isGuest || (isDefense && state.defense.wave > 1);
+    mapSelect.disabled = isGuest || isDefense;
     mapLegend.classList.remove('hidden');
 
     if (isDefense) {
-      const waveDef = DEFENSE_WAVES[Math.min(state.defense.wave - 1, DEFENSE_WAVES.length - 1)];
+      const stage = getStageDef(state.defense.stageId);
+      const waveDef = stage.waves[Math.min(state.defense.wave - 1, stage.waves.length - 1)];
       fightBtn.textContent = `🛡️ ¡OLEADA ${state.defense.wave}!`;
-      mapLegend.textContent = `🏰 Oleada ${waveDef.wave} (${waveDef.title}): ${waveDef.preview}`;
+      mapLegend.textContent = `🏰 Nv.${stage.id} · Ol.${state.defense.wave}/${stage.waves.length} (${waveDef.title}): ${waveDef.preview}`;
       mpStatusBanner.classList.add('hidden');
     } else if (state.multiplayer) {
       const amIReady = state.ready[myTeam];
@@ -585,6 +836,9 @@ function updateHUD() {
   }
 
   updateUnitButtonStyles();
+  const inHome = !document.getElementById('homeOverlay').classList.contains('hidden');
+  const inCamp = !document.getElementById('campaignOverlay').classList.contains('hidden');
+  Sound.setMusicMood(!inHome && !inCamp && state.phase === 'battle' ? 'battle' : 'calm');
 }
 
 function showVictoryBanner(winner) {
@@ -592,20 +846,34 @@ function showVictoryBanner(winner) {
   const title = document.getElementById('victoryTitle');
   const sub = document.getElementById('victorySubtitle');
   const icon = document.getElementById('victoryIcon');
+  const starsEl = document.getElementById('victoryStars');
+  const nextBtn = document.getElementById('nextStageBtn');
+  const campBtn = document.getElementById('victoryCampaignBtn');
   const iWon = winner === getMyTeam();
 
+  starsEl.classList.add('hidden');
+  nextBtn.classList.add('hidden');
+  campBtn.classList.add('hidden');
+
   if (state.gameMode === 'defense') {
-    const best = getBestDefenseWave();
+    const stage = getStageDef(state.defense.stageId);
+    campBtn.classList.remove('hidden');
     if (iWon) {
       icon.textContent = '🏰';
-      title.textContent = '¡Torre Salvada!';
-      title.className = 'font-game text-2xl text-amber-600 mb-1';
-      sub.textContent = `Has resistido las ${state.defense.maxWaves} oleadas. Récord: ${best}/${state.defense.maxWaves}.`;
+      starsEl.textContent = formatStars(state.defense.earnedStars || 1);
+      starsEl.classList.remove('hidden');
+      title.textContent = `¡Nivel ${stage.id} Superado!`;
+      title.className = 'font-game text-2xl text-amber-700 mb-1';
+      sub.textContent = `${stage.name} · Torre al ${Math.round((state.banners.blue.hp / state.banners.blue.maxHp) * 100)}% HP.`;
+      if (stage.id < CAMPAIGN_STAGES.length) {
+        nextBtn.textContent = `➡️ Siguiente: Nivel ${stage.id + 1}`;
+        nextBtn.classList.remove('hidden');
+      }
     } else {
       icon.textContent = '💥';
-      title.textContent = `¡Torre Caída!`;
+      title.textContent = '¡Torre Caída!';
       title.className = 'font-game text-2xl text-red-600 mb-1';
-      sub.textContent = `Llegaste a la oleada ${state.defense.wave}/${state.defense.maxWaves} · Mejor récord: ${best}.`;
+      sub.textContent = `Nivel ${stage.id} (${stage.name}) · Oleada ${state.defense.wave}/${state.defense.maxWaves}.`;
     }
     overlay.classList.remove('hidden');
     return;
@@ -647,6 +915,9 @@ function buildUnitButtons() {
     container.appendChild(btn);
   });
   updateUnitButtonStyles();
+  const inHome = !document.getElementById('homeOverlay').classList.contains('hidden');
+  const inCamp = !document.getElementById('campaignOverlay').classList.contains('hidden');
+  Sound.setMusicMood(!inHome && !inCamp && state.phase === 'battle' ? 'battle' : 'calm');
 }
 
 // =========================================================================
@@ -654,9 +925,15 @@ function buildUnitButtons() {
 // =========================================================================
 function selectUnit(typeId) {
   Sound.init();
+  const wasAlreadySelected = state.selectedUnitType === typeId;
   state.selectedUnitType = typeId;
   updateUnitButtonStyles();
   updateUnitInspector();
+
+  // En móvil/tablet, volver a tocar la tropa ya seleccionada abre o cierra su ficha
+  if (wasAlreadySelected && window.innerWidth < 1024) {
+    document.getElementById('unitInfoPopover').classList.toggle('hidden');
+  }
 }
 
 function tryDeployAt(wx, wy) {
@@ -704,7 +981,7 @@ function tryDeployAt(wx, wy) {
 }
 
 function changeMap(mapKey) {
-  if (net.role === 'guest') return;
+  if (net.role === 'guest' || state.gameMode === 'defense') return;
   if (state.phase !== 'prep') {
     syncMapSelectors(state.currentMap);
     showToast('Cambia de mapa en fase de Preparación');
@@ -733,9 +1010,27 @@ function togglePause() {
   sendSnapshotNow();
 }
 
+function updateMusicButton() {
+  const btn = document.getElementById('musicBtn');
+  if (!btn) return;
+  btn.textContent = Sound.musicEnabled && !Sound.muted ? '🎵 Música' : '🔇 Música';
+}
+
 function toggleMute() {
   Sound.muted = !Sound.muted;
-  document.getElementById('muteBtn').textContent = Sound.muted ? '🔇 Mudo' : '🔊 Voz';
+  document.getElementById('muteBtn').textContent = Sound.muted ? '🔇 Mudo' : '🔊 FX';
+  if (Sound.muted) {
+    Sound.stopMusic();
+  } else if (Sound.musicEnabled) {
+    Sound.init();
+    Sound.startMusic();
+  }
+  updateMusicButton();
+}
+
+function toggleMusic() {
+  Sound.toggleMusic();
+  updateMusicButton();
 }
 
 function startBattleOrReady() {
@@ -745,13 +1040,14 @@ function startBattleOrReady() {
   document.getElementById('unitInfoPopover').classList.add('hidden');
 
   if (state.gameMode === 'defense') {
+    const stage = getStageDef(state.defense.stageId);
     state.defense.waveTime = 0;
-    state.defense.spawnQueue = buildWaveSpawnQueue(state.defense.wave);
+    state.defense.spawnQueue = buildStageWaveQueue(stage.id, state.defense.wave);
     state.phase = 'battle';
     recalculateSynergies(state, renderSynergyBadges);
     updateHUD();
-    const waveDef = DEFENSE_WAVES[Math.min(state.defense.wave - 1, DEFENSE_WAVES.length - 1)];
-    showToast(`🏰 ¡Oleada ${waveDef.wave}: ${waveDef.title}!`);
+    const waveDef = stage.waves[Math.min(state.defense.wave - 1, stage.waves.length - 1)];
+    showToast(`🏰 ¡Oleada ${state.defense.wave}: ${waveDef.title}!`);
     return;
   }
 
@@ -845,10 +1141,52 @@ function setupEvents() {
 
   document.getElementById('homePlayDefenseBtn').addEventListener('click', () => {
     Sound.init();
-    if (state.multiplayer) leaveMultiplayerToSolo();
-    state.gameMode = 'defense';
-    hideHomeOverlay();
-    resetGame();
+    openCampaignMap();
+  });
+
+  document.getElementById('campaignBackBtn').addEventListener('click', () => {
+    Sound.init();
+    closeBuildingModal();
+    showHomeOverlay();
+  });
+
+  document.getElementById('closeBuildingModalBtn').addEventListener('click', closeBuildingModal);
+  document.getElementById('buildingModal').addEventListener('click', (e) => {
+    if (e.target.id === 'buildingModal') closeBuildingModal();
+  });
+  document.getElementById('bldUpgradeBtn').addEventListener('click', () => {
+    if (!activeBuildingModalId) return;
+    Sound.init();
+    const res = upgradeCampaignBuilding(activeBuildingModalId);
+    if (!res.ok) {
+      showToast(res.reason);
+      return;
+    }
+    Sound.play('win');
+    closeBuildingModal();
+    triggerCampaignLevelUpFx(res.def.x, res.def.y, res.newLevel);
+    renderCampaignMap();
+  });
+
+  document.getElementById('playSelectedStageBtn').addEventListener('click', () => {
+    Sound.init();
+    startCampaignStage(selectedCampaignStageId);
+  });
+
+  document.getElementById('nextStageBtn').addEventListener('click', () => {
+    Sound.init();
+    const nextId = Math.min(CAMPAIGN_STAGES.length, state.defense.stageId + 1);
+    startCampaignStage(nextId);
+  });
+
+  document.getElementById('victoryCampaignBtn').addEventListener('click', () => {
+    Sound.init();
+    openCampaignMap();
+  });
+
+  document.getElementById('drawerCampaignBtn').addEventListener('click', () => {
+    Sound.init();
+    openCampaignMap();
   });
 
   document.getElementById('homePlayAiBtn').addEventListener('click', () => {
@@ -878,6 +1216,7 @@ function setupEvents() {
   document.getElementById('speedBtn').addEventListener('click', toggleSpeed);
   document.getElementById('pauseBtn').addEventListener('click', togglePause);
   document.getElementById('muteBtn').addEventListener('click', toggleMute);
+  document.getElementById('musicBtn').addEventListener('click', toggleMusic);
   document.getElementById('resetBtn').addEventListener('click', () => {
     resetGame();
     closeMenuDrawer();
@@ -1029,10 +1368,19 @@ function gameLoop(timestamp) {
     state.animTime = (state.animTime || 0) + dt;
   }
 
-  renderGame(ctx, canvas, viewport, state, {
-    viewerTeam: getMyTeam(),
-    isMultiplayer: state.multiplayer
-  });
+  const campaignOverlay = document.getElementById('campaignOverlay');
+  if (campaignOverlay && !campaignOverlay.classList.contains('hidden')) {
+    renderCampaignBackdrop(
+      document.getElementById('campaignCanvas'),
+      campaignUnlockedCache,
+      timestamp / 1000
+    );
+  } else {
+    renderGame(ctx, canvas, viewport, state, {
+      viewerTeam: getMyTeam(),
+      isMultiplayer: state.multiplayer
+    });
+  }
 
   requestAnimationFrame(gameLoop);
 }
@@ -1060,12 +1408,8 @@ window.addEventListener('DOMContentLoaded', () => {
   resizeCanvas();
   setupEvents();
   updateHUD();
-  const best = getBestDefenseWave();
-  if (best > 0) {
-    const badge = document.getElementById('homeBestWaveBadge');
-    badge.textContent = `Récord ${best}/10`;
-    badge.classList.remove('hidden');
-  }
+  updateMusicButton();
+  updateHomeStarsBadge();
   populateMenuDemoUnits();
   checkAutoJoinFromUrl();
   requestAnimationFrame(gameLoop);

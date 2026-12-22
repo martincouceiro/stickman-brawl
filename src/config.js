@@ -10,7 +10,7 @@ export const ARENA_TOP = 32;
 export const ARENA_BOTTOM = 668;
 export const MAX_UNITS_PER_TEAM = 25;
 export const INITIAL_GOLD = 14;
-export const BANNER_MAX_HP = 300;
+export const BANNER_MAX_HP = 420;
 
 // Geometría de "Dos Puentes"
 export const RIVER_TOP = 322;
@@ -90,43 +90,43 @@ export const MAPS = {
 export const UNIT_TYPES = {
   espadachin: {
     id: 'espadachin', name: 'Espadachín', cost: 1,
-    hp: 60, dmg: 12, rate: 1.2, speed: 95, range: 25,
+    hp: 65, dmg: 12, rate: 0.95, speed: 60, range: 25,
     w: 22, h: 30, icon: '⚔️', desc: 'Rápido',
     synergiesWith: ['espadachin', 'asesino']
   },
   escudero: {
     id: 'escudero', name: 'Escudero', cost: 2,
-    hp: 160, dmg: 8, rate: 0.8, speed: 60, range: 25,
+    hp: 175, dmg: 8, rate: 0.65, speed: 40, range: 25,
     w: 28, h: 30, icon: '🛡️', desc: '-50% flechas',
     synergiesWith: ['arquero', 'mago', 'curandero']
   },
   lancero: {
     id: 'lancero', name: 'Lancero', cost: 2,
-    hp: 85, dmg: 14, rate: 1.0, speed: 80, range: 55,
+    hp: 92, dmg: 14, rate: 0.8, speed: 52, range: 55,
     w: 22, h: 30, icon: '🔱', desc: 'x2 rápidos',
     synergiesWith: ['lancero']
   },
   arquero: {
     id: 'arquero', name: 'Arquero', cost: 2,
-    hp: 45, dmg: 15, rate: 0.9, speed: 70, range: 240,
+    hp: 48, dmg: 15, rate: 0.72, speed: 46, range: 240,
     w: 19, h: 26, icon: '🏹', desc: 'Distancia',
     synergiesWith: ['escudero']
   },
   mago: {
     id: 'mago', name: 'Mago', cost: 4,
-    hp: 55, dmg: 22, rate: 0.6, speed: 65, range: 190,
+    hp: 58, dmg: 22, rate: 0.5, speed: 42, range: 190,
     w: 22, h: 30, icon: '🔮', desc: 'Área 60px',
     synergiesWith: ['escudero']
   },
   asesino: {
     id: 'asesino', name: 'Asesino', cost: 3,
-    hp: 50, dmg: 24, rate: 1.3, speed: 120, range: 20,
+    hp: 54, dmg: 24, rate: 1.05, speed: 78, range: 20,
     w: 19, h: 26, icon: '🗡️', desc: 'Salta atrás',
     synergiesWith: ['espadachin']
   },
   curandero: {
     id: 'curandero', name: 'Curandero', cost: 3,
-    hp: 50, dmg: 15, rate: 0.8, speed: 65, range: 160,
+    hp: 54, dmg: 15, rate: 0.68, speed: 42, range: 160,
     w: 22, h: 30, icon: '✨', desc: 'Cura +15',
     synergiesWith: ['escudero']
   }

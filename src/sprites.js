@@ -26,18 +26,58 @@ export const BUILDING_SPRITES = {
   red_tower: './assets/buildings/red_tower.png',
   blue_castle: './assets/buildings/blue_castle.png',
   red_castle: './assets/buildings/red_castle.png',
-  black_castle: './assets/buildings/black_castle.png'
+  black_castle: './assets/buildings/black_castle.png',
+  blue_house1: './assets/buildings/blue_house1.png',
+  blue_house2: './assets/buildings/blue_house2.png',
+  blue_house3: './assets/buildings/blue_house3.png',
+  blue_barracks: './assets/buildings/blue_barracks.png',
+  blue_archery: './assets/buildings/blue_archery.png',
+  blue_monastery: './assets/buildings/blue_monastery.png'
+};
+
+export const PAWN_WORK_SPRITES = {
+  hammer: './assets/units/blue/pawn_hammer.png',   // 576x192 (3 frames)
+  axe: './assets/units/blue/pawn_axe.png',         // 1152x192 (6 frames)
+  pickaxe: './assets/units/blue/pawn_pickaxe.png'  // 1152x192 (6 frames)
 };
 
 export const TERRAIN_SPRITES = {
   bush1: './assets/terrain/bush1.png', // 1024x128 (8 frames de 128)
   bush2: './assets/terrain/bush2.png', // 1024x128 (8 frames de 128)
+  bush3: './assets/terrain/bush3.png', // 1024x128 (8 frames de 128)
+  trees: [
+    './assets/terrain/tree1.png',      // 1536x256 (8 frames de 192x256)
+    './assets/terrain/tree2.png'       // 1536x256 (8 frames de 192x256)
+  ],
   rocks: [
     './assets/terrain/rock1.png',
     './assets/terrain/rock2.png',
     './assets/terrain/rock3.png',
     './assets/terrain/rock4.png'
-  ]
+  ],
+  waterRocks: [
+    './assets/terrain/water_rock1.png', // 1024x64 (16 frames de 64)
+    './assets/terrain/water_rock2.png',
+    './assets/terrain/water_rock3.png'
+  ],
+  clouds: [
+    './assets/terrain/cloud1.png',      // 576x256
+    './assets/terrain/cloud2.png',
+    './assets/terrain/cloud3.png'
+  ],
+  tilemaps: {
+    pradera: './assets/terrain/tilemap_1.png', // 576x384 (9x6 tiles de 64)
+    puentes: './assets/terrain/tilemap_2.png',
+    bosque: './assets/terrain/tilemap_3.png',
+    colina: './assets/terrain/tilemap_4.png',
+    ruinas: './assets/terrain/tilemap_5.png'
+  },
+  waterFoam: './assets/terrain/water_foam.png',   // 3072x192 (16 frames de 192)
+  waterBg: './assets/terrain/water_bg.png',       // 64x64
+  rubberDuck: './assets/terrain/rubber_duck.png', // 96x32 (3 frames de 32)
+  goldStone: './assets/terrain/gold_stone.png',   // 128x128
+  woodPile: './assets/terrain/wood_pile.png',     // 64x64
+  sheepIdle: './assets/terrain/sheep_idle.png'    // 768x128 (6 frames de 128)
 };
 
 export const FX_SPRITES = {
@@ -114,9 +154,21 @@ export function getUnitSheetSpec(typeId, team) {
 
 export function preloadAllSprites() {
   Object.values(BUILDING_SPRITES).forEach(loadImage);
+  Object.values(PAWN_WORK_SPRITES).forEach(loadImage);
   loadImage(TERRAIN_SPRITES.bush1);
   loadImage(TERRAIN_SPRITES.bush2);
+  loadImage(TERRAIN_SPRITES.bush3);
+  TERRAIN_SPRITES.trees.forEach(loadImage);
   TERRAIN_SPRITES.rocks.forEach(loadImage);
+  TERRAIN_SPRITES.waterRocks.forEach(loadImage);
+  TERRAIN_SPRITES.clouds.forEach(loadImage);
+  Object.values(TERRAIN_SPRITES.tilemaps).forEach(loadImage);
+  loadImage(TERRAIN_SPRITES.waterFoam);
+  loadImage(TERRAIN_SPRITES.waterBg);
+  loadImage(TERRAIN_SPRITES.rubberDuck);
+  loadImage(TERRAIN_SPRITES.goldStone);
+  loadImage(TERRAIN_SPRITES.woodPile);
+  loadImage(TERRAIN_SPRITES.sheepIdle);
   Object.values(FX_SPRITES).forEach(loadImage);
 
   const unitTypes = ['espadachin', 'escudero', 'lancero', 'arquero', 'mago', 'asesino', 'curandero'];

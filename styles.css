@@ -33,9 +33,9 @@ html, body {
 }
 
 #gameCabinet.in-menu > header,
-#gameCabinet.in-menu > .synergy-strip,
 #gameCabinet.in-menu > footer,
-#gameCabinet.in-menu #mapLegend {
+#gameCabinet.in-menu #mapLegend,
+#gameCabinet.in-menu #synergyBar {
   display: none !important;
 }
 
@@ -159,4 +159,18 @@ canvas {
   border-color: #22543d !important;
   color: #ffffff !important;
   box-shadow: 0 2px 0 #1c4532;
+}
+
+@keyframes nodePulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.75); }
+  50% { box-shadow: 0 0 0 10px rgba(251, 191, 36, 0); }
+}
+
+.campaign-node-current {
+  animation: nodePulse 1.8s ease-in-out infinite;
+}
+
+.campaign-node-selected {
+  transform: translate(-50%, -50%) scale(1.12) !important;
+  filter: drop-shadow(0 0 10px rgba(254, 240, 138, 0.95));
 }
