@@ -135,10 +135,10 @@ export function getUnitSheetSpec(typeId, team) {
     case 'mago':
       return {
         frameSize: 192,
-        drawSize: 78,
-        idle: { src: `./assets/units/${t}/wizard.png`, frames: 1 },
-        run: { src: `./assets/units/${t}/wizard.png`, frames: 1 },
-        attack: { src: `./assets/units/${t}/wizard.png`, frames: 1 }
+        drawSize: 76,
+        idle: { src: `./assets/units/${t}/wizard_idle.png`, frames: 6 },
+        run: { src: `./assets/units/${t}/wizard_run.png`, frames: 4 },
+        attack: { src: `./assets/units/${t}/wizard_attack.png`, frames: 11 }
       };
     case 'asesino':
       return {
@@ -159,26 +159,26 @@ export function getUnitSheetSpec(typeId, team) {
     case 'goblin':
       return {
         frameSize: 192,
-        drawSize: 72,
-        idle: { src: './assets/units/enemies/goblin.png', frames: 1 },
-        run: { src: './assets/units/enemies/goblin_run.png', frames: 2 },
-        attack: { src: './assets/units/enemies/goblin_attack.png', frames: 2 }
+        drawSize: 44,
+        idle: { src: './assets/units/enemies/goblin_idle.png', frames: 4 },
+        run: { src: './assets/units/enemies/goblin_run6.png', frames: 6 },
+        attack: { src: './assets/units/enemies/goblin_attack4.png', frames: 4 }
       };
     case 'esqueleto':
       return {
         frameSize: 192,
-        drawSize: 76,
-        idle: { src: './assets/units/enemies/skeleton.png', frames: 1 },
-        run: { src: './assets/units/enemies/skeleton_run.png', frames: 2 },
-        attack: { src: './assets/units/enemies/skeleton_attack.png', frames: 2 }
+        drawSize: 50,
+        idle: { src: './assets/units/enemies/skeleton_idle.png', frames: 4 },
+        run: { src: './assets/units/enemies/skeleton_run6.png', frames: 6 },
+        attack: { src: './assets/units/enemies/skeleton_attack4.png', frames: 4 }
       };
     case 'ogro':
       return {
         frameSize: 192,
-        drawSize: 94,
-        idle: { src: './assets/units/enemies/ogre.png', frames: 1 },
-        run: { src: './assets/units/enemies/ogre_run.png', frames: 2 },
-        attack: { src: './assets/units/enemies/ogre_attack.png', frames: 2 }
+        drawSize: 68,
+        idle: { src: './assets/units/enemies/ogre_idle.png', frames: 4 },
+        run: { src: './assets/units/enemies/ogre_run6.png', frames: 6 },
+        attack: { src: './assets/units/enemies/ogre_attack4.png', frames: 4 }
       };
     default:
       return null;

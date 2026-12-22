@@ -7,7 +7,9 @@ import {
   BRIDGES,
   HILL,
   MAPS,
-  UNIT_TYPES
+  UNIT_TYPES,
+  DEFENSE_SLOTS,
+  DEFENSE_PATHS
 } from './config.js';
 import { getDeployBounds, isValidDeploySpot } from './terrain.js';
 import {
@@ -145,7 +147,46 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-function drawBattlePaths(ctx, currentMap, palette) {
+function drawSmoothWaypointRoad(ctx, pts) {
+  if (!pts || pts.length < 2) return;
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y);
+  if (pts.length === 2) {
+    ctx.lineTo(pts[1].x, pts[1].y);
+  } else {
+    for (let i = 1; i < pts.length - 1; i++) {
+      const mx = (pts[i].x + pts[i + 1].x) * 0.5;
+      const my = (pts[i].y + pts[i + 1].y) * 0.5;
+      ctx.quadraticCurveTo(pts[i].x, pts[i].y, mx, my);
+    }
+    const last = pts[pts.length - 1];
+    ctx.lineTo(last.x, last.y);
+  }
+  ctx.stroke();
+}
+
+function drawBattlePaths(ctx, currentMap, palette, gameMode = 'skirmish') {
+  if (gameMode === 'defense' && DEFENSE_PATHS[currentMap]) {
+    const roads = DEFENSE_PATHS[currentMap];
+    const baseW = currentMap === 'pradera' ? 38 : currentMap === 'puentes' ? 32 : 30;
+    const strokeAll = (w, color, dash = null) => {
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = color;
+      ctx.lineWidth = w;
+      if (dash) ctx.setLineDash(dash);
+      for (const pts of roads) drawSmoothWaypointRoad(ctx, pts);
+      ctx.restore();
+    };
+    // Camino empedrado/tierra estilo Kingdom Rush con bordes tallados y marcas de paso
+    strokeAll(baseW + 10, 'rgba(54, 34, 18, 0.45)');
+    strokeAll(baseW + 5, palette.pathEdge);
+    strokeAll(baseW, palette.pathMain);
+    strokeAll(Math.max(8, baseW * 0.34), 'rgba(255, 248, 225, 0.26)', [10, 14]);
+    return;
+  }
+
   const drawStroke = (width, color) => {
     ctx.save();
     ctx.lineCap = 'round';
@@ -340,10 +381,10 @@ function drawBattleAmbientProps(ctx, currentMap, t, flipped) {
 }
 
 function getOrBakeStaticTerrain(state, flipped, dpr = 1) {
-  const { currentMap, grassTufts, mapDecor } = state;
+  const { currentMap, gameMode, grassTufts, mapDecor } = state;
   const spriteVer = getSpriteLoadVersion();
   const scaleDpr = Math.min(2, Math.max(1, dpr));
-  const cacheKey = `${currentMap}|${flipped ? 1 : 0}|${spriteVer}|${scaleDpr}`;
+  const cacheKey = `${currentMap}|${gameMode}|${flipped ? 1 : 0}|${spriteVer}|${scaleDpr}`;
 
   if (terrainCache.canvas && terrainCache.key === cacheKey) {
     return terrainCache.canvas;
@@ -393,8 +434,8 @@ function getOrBakeStaticTerrain(state, flipped, dpr = 1) {
   cctx.clip();
 
   cctx.save();
-  cctx.globalAlpha = 0.68;
-  drawBattlePaths(cctx, currentMap, palette);
+  cctx.globalAlpha = gameMode === 'defense' ? 0.88 : 0.68;
+  drawBattlePaths(cctx, currentMap, palette, gameMode);
   cctx.restore();
 
   if (currentMap === 'ruinas' && mapDecor) {
@@ -793,9 +834,113 @@ function drawBush(ctx, b, flipped, t) {
   ctx.restore();
 }
 
+function drawDefenseSlots(ctx, state, t, dragPreview) {
+  if (state.gameMode !== 'defense') return;
+  const slots = DEFENSE_SLOTS[state.currentMap] || DEFENSE_SLOTS.pradera;
+  const isPrep = state.phase === 'prep';
+  const pulse = 0.5 + 0.5 * Math.sin(t * 3.4);
+  const selectedDef = UNIT_TYPES[state.selectedUnitType];
+  const canAffordDuringBattle =
+    !isPrep && state.phase === 'battle' && selectedDef && state.blueGold >= selectedDef.cost;
+
+  // Qué casillas están ocupadas por unidades azules vivas
+  const occupiedIds = new Set();
+  for (const u of state.units) {
+    if (u.team !== 'blue' || u.hp <= 0) continue;
+    if (u.slotId) occupiedIds.add(u.slotId);
+    else {
+      for (const s of slots) {
+        if (Math.hypot(u.x - s.x, u.y - s.y) < 16) occupiedIds.add(s.id);
+      }
+    }
+  }
+
+  // Casilla más cercana al puntero (para iluminarla al pasar el dedo/ratón)
+  let hoverSlotId = null;
+  if ((isPrep || canAffordDuringBattle) && state.pointerWorld.active && !dragPreview) {
+    let bestD = 42;
+    for (const s of slots) {
+      const d = Math.hypot(state.pointerWorld.x - s.x, state.pointerWorld.y - s.y);
+      if (d < bestD) { bestD = d; hoverSlotId = s.id; }
+    }
+  }
+
+  ctx.save();
+  for (const s of slots) {
+    const occupied = occupiedIds.has(s.id);
+    const isDragTarget = dragPreview && dragPreview.targetSlotId === s.id;
+    const isHovered = hoverSlotId === s.id;
+
+    if (!isPrep) {
+      if (canAffordDuringBattle && !occupied) {
+        // Durante combate con oro disponible: resaltar casillas libres para reforzar al instante
+        ctx.globalAlpha = isHovered ? 0.92 : 0.55 + pulse * 0.2;
+        ctx.fillStyle = isHovered ? 'rgba(254, 243, 199, 0.72)' : 'rgba(214, 198, 165, 0.36)';
+        ctx.strokeStyle = isHovered ? '#f59e0b' : '#2563eb';
+        ctx.lineWidth = isHovered ? 2.4 : 1.6;
+        ctx.beginPath();
+        ctx.ellipse(s.x, s.y, 15.5, 8.8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        // Casilla ocupada o sin oro: marca de piedra muy discreta
+        ctx.globalAlpha = 0.16;
+        ctx.fillStyle = '#c4b18a';
+        ctx.strokeStyle = '#3b200e';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.ellipse(s.x, s.y, 14.5, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      continue;
+    }
+
+    // Sombra suave bajo la casilla
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = 'rgba(20, 14, 8, 0.24)';
+    ctx.beginPath();
+    ctx.ellipse(s.x, s.y + 2, 16.5, 9.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Base de piedra tallada estilo Tiny Swords (más integrada con el césped y camino)
+    ctx.fillStyle = isDragTarget
+      ? (occupied ? 'rgba(251, 191, 36, 0.85)' : 'rgba(52, 211, 153, 0.85)')
+      : isHovered && !occupied
+        ? 'rgba(254, 243, 199, 0.82)'
+        : occupied
+          ? 'rgba(147, 197, 253, 0.42)'
+          : 'rgba(218, 200, 162, 0.58)';
+    ctx.strokeStyle = isDragTarget
+      ? (occupied ? '#b45309' : '#047857')
+      : occupied
+        ? '#1d4ed8'
+        : '#5c4028';
+    ctx.lineWidth = isDragTarget || isHovered ? 2.4 : 1.6;
+    ctx.beginPath();
+    ctx.ellipse(s.x, s.y, 15.5, 8.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Anillo interior pulsante en casillas libres
+    if (!occupied) {
+      ctx.strokeStyle = isDragTarget
+        ? '#ecfdf5'
+        : `rgba(37, 99, 235, ${(0.28 + pulse * 0.34).toFixed(2)})`;
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.ellipse(s.x, s.y, 9.5, 5, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
 function drawGhostPreview(ctx, state, viewerTeam, flipped) {
   const { pointerWorld, phase, currentMap, selectedUnitType } = state;
   if (!pointerWorld.active || phase === 'ended') return;
+  // En Defiende la Torre las casillas tácticas ya muestran la vista previa limpia
+  if (state.gameMode === 'defense') return;
 
   if (!isValidDeploySpot(currentMap, pointerWorld.x, pointerWorld.y, viewerTeam)) return;
   const team = viewerTeam;
@@ -1607,9 +1752,10 @@ export function renderGame(ctx, canvas, viewport, state, options = {}) {
   ctx.scale(viewport.scale, viewport.scale);
 
   drawArenaGround(ctx, state, viewerTeam, flipped, viewport.dpr || 1);
+  drawDefenseSlots(ctx, state, t, options.dragPreview);
   if (!options.dragPreview) {
     drawGhostPreview(ctx, state, viewerTeam, flipped);
-  } else {
+  } else if (state.gameMode !== 'defense' || options.dragPreview.overTrash) {
     const dp = options.dragPreview;
     const dpx = vx(dp.x, flipped);
     const dpy = vy(dp.y, flipped);

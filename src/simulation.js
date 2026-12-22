@@ -11,7 +11,8 @@ import {
   HILL,
   MAPS,
   UNIT_TYPES,
-  UNIT_ORDER
+  UNIT_ORDER,
+  DEFENSE_PATHS
 } from './config.js';
 import { Sound } from './sound.js';
 import {
@@ -31,6 +32,37 @@ import {
   calculateStageStars,
   saveCampaignStageResult
 } from './defense.js';
+
+// Muestrea la misma curva cuadrática suave que pinta el renderer para que las oleadas sigan el camino exacto
+const SAMPLED_DEFENSE_PATHS = {};
+function getSampledDefenseRoads(mapKey) {
+  if (SAMPLED_DEFENSE_PATHS[mapKey]) return SAMPLED_DEFENSE_PATHS[mapKey];
+  const rawList = DEFENSE_PATHS[mapKey];
+  if (!rawList) return null;
+  const sampled = rawList.map((pts) => {
+    if (pts.length <= 2) return pts;
+    const out = [pts[0]];
+    let prev = pts[0];
+    for (let i = 1; i < pts.length - 1; i++) {
+      const ctrl = pts[i];
+      const end = { x: (pts[i].x + pts[i + 1].x) * 0.5, y: (pts[i].y + pts[i + 1].y) * 0.5 };
+      const steps = 4;
+      for (let s = 1; s <= steps; s++) {
+        const t = s / steps;
+        const u = 1 - t;
+        out.push({
+          x: u * u * prev.x + 2 * u * t * ctrl.x + t * t * end.x,
+          y: u * u * prev.y + 2 * u * t * ctrl.y + t * t * end.y
+        });
+      }
+      prev = end;
+    }
+    out.push(pts[pts.length - 1]);
+    return out;
+  });
+  SAMPLED_DEFENSE_PATHS[mapKey] = sampled;
+  return sampled;
+}
 
 const MAX_PARTICLES = 110;
 const MAX_FLOATING_TEXTS = 28;
@@ -85,13 +117,20 @@ export function spawnUnit(state, typeId, team, x, y, options = {}) {
       hp = Math.round(hp * stage.hpScale * (isBoss ? bossHpMult : 1));
     }
   }
+  const paths = state.gameMode === 'defense' && team === 'red' ? DEFENSE_PATHS[state.currentMap] : null;
+  const unitId = state.nextUnitId++;
   const unit = {
-    id: state.nextUnitId++,
+    id: unitId,
     type: typeId,
     team,
     isBoss,
     x,
     y,
+    homeX: x,
+    homeY: y,
+    pathIdx: paths && paths.length > 0 ? unitId % paths.length : 0,
+    waypointIdx: 0,
+    laneOffset: (Math.random() - 0.5) * 18,
     z: 0,
     hp,
     maxHp: hp,
@@ -522,6 +561,22 @@ function performAttack(state, u, target, def, syn, isBanner, callbacks) {
   }
 }
 
+function returnToDefensePost(state, u, speed, dt) {
+  const hx = Number.isFinite(u.homeX) ? u.homeX : u.x;
+  const hy = Number.isFinite(u.homeY) ? u.homeY : u.y;
+  const d = Math.hypot(hx - u.x, hy - u.y);
+  if (d > 4) {
+    setLookDirection(u, hx, hy);
+    moveUnitWithTerrain(state, u, hx, hy, speed, dt);
+  } else {
+    u.x = hx;
+    u.y = hy;
+    u.isMoving = false;
+    u.lookX = 0;
+    u.lookY = -1;
+  }
+}
+
 function updateUnit(state, u, dt, callbacks) {
   const def = UNIT_TYPES[u.type];
   const syn = state.activeSynergies[u.team];
@@ -564,10 +619,18 @@ function updateUnit(state, u, dt, callbacks) {
   }
 
   const rangeMult = u.onHill ? 1.2 : 1.0;
+  const isDefenseBlue = state.gameMode === 'defense' && u.team === 'blue';
 
   // Curandero: cura al aliado herido con menor % de vida
   if (u.type === 'curandero') {
-    const allies = state.units.filter((a) => a.team === u.team && a.id !== u.id && a.hp > 0);
+    const healRange = def.range * rangeMult * (isDefenseBlue ? 1.15 : 1.0);
+    const allies = state.units.filter((a) => {
+      if (a.team !== u.team || a.id === u.id || a.hp <= 0) return false;
+      if (isDefenseBlue) {
+        return Math.hypot(a.x - u.x, a.y - u.y) <= healRange;
+      }
+      return true;
+    });
     let target = null;
     let lowestRatio = 1.01;
     allies.forEach((a) => {
@@ -584,6 +647,10 @@ function updateUnit(state, u, dt, callbacks) {
         moveUnitWithTerrain(state, u, b.x, b.y, def.speed, dt);
         return;
       }
+      if (isDefenseBlue) {
+        returnToDefensePost(state, u, def.speed, dt);
+        return;
+      }
       u.isMoving = false;
       return;
     }
@@ -591,15 +658,19 @@ function updateUnit(state, u, dt, callbacks) {
     const dist = Math.hypot(target.x - u.x, target.y - u.y);
     setLookDirection(u, target.x, target.y);
 
-    if (dist > def.range * rangeMult) {
+    if (!isDefenseBlue && dist > def.range * rangeMult) {
       moveUnitWithTerrain(state, u, target.x, target.y, def.speed, dt);
-    } else {
-      u.isMoving = false;
+    } else if (dist <= healRange) {
+      if (isDefenseBlue && Math.hypot(u.homeX - u.x, u.homeY - u.y) > 5) {
+        returnToDefensePost(state, u, def.speed, dt);
+      } else {
+        u.isMoving = false;
+      }
       if (u.cooldown <= 0 && target.hp < target.maxHp) {
         u.cooldown = 1 / def.rate;
         u.attackAnim = 1;
         u.revealTimer = 1.5;
-        let healAmt = state.gameMode === 'defense' && u.team === 'blue'
+        let healAmt = isDefenseBlue
           ? Math.round(def.dmg * state.defense.troopDmgMult * (state.defense.magicHealMult || 1))
           : def.dmg;
         if (syn.muro && target.type === 'escudero') healAmt = Math.round(healAmt * 1.3);
@@ -617,15 +688,33 @@ function updateUnit(state, u, dt, callbacks) {
     (e) => e.team !== u.team && e.hp > 0 && !isUnitStealthedFrom(e, u)
   );
   const enemyBanner = u.team === 'blue' ? state.banners.red : state.banners.blue;
+  const isRangedDefense = isDefenseBlue && (u.type === 'arquero' || u.type === 'mago');
+  const queueEmpty = (state.defense?.spawnQueue || []).length === 0;
 
-  // Salto del Asesino hacia la retaguardia visible
-  if (u.type === 'asesino' && !u.hasLeapt && visibleEnemies.length > 0) {
-    const nearest = findNearest(u, visibleEnemies);
+  // En Defiende la Torre, cada tropa azul respeta su puesto táctico (estilo Kingdom Rush)
+  // Nunca cruzan hacia el lado enemigo (y < 340) para perseguir enemigos que aún están bajando.
+  const defenseLineY = state.currentMap === 'puentes' ? RIVER_BOTTOM - 8 : 340;
+  const guardEnemies = isDefenseBlue
+    ? visibleEnemies.filter((e) => {
+        const hx = Number.isFinite(u.homeX) ? u.homeX : u.x;
+        const hy = Number.isFinite(u.homeY) ? u.homeY : u.y;
+        if (isRangedDefense) {
+          return Math.hypot(e.x - u.x, e.y - u.y) <= def.range * rangeMult;
+        }
+        if (e.y < defenseLineY) return false;
+        return Math.hypot(e.x - hx, e.y - hy) <= 145 || e.y >= hy - 110;
+      })
+    : visibleEnemies;
+
+  // Salto del Asesino hacia la retaguardia visible (en Campaña solo si el enemigo entra en zona de guardia)
+  const leapPool = isDefenseBlue ? guardEnemies : visibleEnemies;
+  if (u.type === 'asesino' && !u.hasLeapt && leapPool.length > 0) {
+    const nearest = findNearest(u, leapPool);
     if (nearest && Math.hypot(nearest.x - u.x, nearest.y - u.y) < 195) {
-      const priority = visibleEnemies.filter(
+      const priority = leapPool.filter(
         (e) => e.type === 'arquero' || e.type === 'mago' || e.type === 'curandero'
       );
-      const pool = priority.length > 0 ? priority : visibleEnemies;
+      const pool = priority.length > 0 ? priority : leapPool;
       let farthest = pool[0];
       let maxD = -1;
       pool.forEach((e) => {
@@ -651,29 +740,85 @@ function updateUnit(state, u, dt, callbacks) {
     }
   }
 
-  let target = findNearest(u, visibleEnemies);
+  let target = findNearest(u, isDefenseBlue ? guardEnemies : visibleEnemies);
   let targetingBanner = false;
-  const isDefenseBlue = state.gameMode === 'defense' && u.team === 'blue';
 
   if (isDefenseBlue) {
-    // En Defiende la Torre, los defensores azules solo atacan enemigos (si solo quedan ocultos, avanzan a revelarlos)
     if (!target) {
-      if ((state.defense.spawnQueue || []).length === 0) {
-        const hiddenEnemies = state.units.filter((e) => e.team !== u.team && e.hp > 0);
-        const hiddenTarget = findNearest(u, hiddenEnemies);
-        if (hiddenTarget) {
-          setLookDirection(u, hiddenTarget.x, hiddenTarget.y);
-          moveUnitWithTerrain(state, u, hiddenTarget.x, hiddenTarget.y, def.speed, dt);
-          return;
+      if (queueEmpty) {
+        // Solo limpiar rezagados en nuestro lado (ej. enemigos ocultos en arbustos)
+        // o si llevan > 8s atascados arriba sin bajar (red de seguridad anti-softlock).
+        const hasBlueMelee = isRangedDefense && state.units.some(
+          (a) => a.team === 'blue' && a.hp > 0 && a.type !== 'arquero' && a.type !== 'mago' && a.type !== 'curandero'
+        );
+        if (!hasBlueMelee) {
+          const allowUpperFlush = (state.defense?.stragglerTimer || 0) > 8;
+          const stragglers = state.units.filter(
+            (e) => e.team !== u.team && e.hp > 0 && (allowUpperFlush || e.y >= defenseLineY)
+          );
+          const straggler = findNearest(u, stragglers);
+          if (straggler) {
+            target = straggler;
+          }
         }
       }
-      u.isMoving = false;
-      return;
+      if (!target) {
+        returnToDefensePost(state, u, def.speed, dt);
+        return;
+      }
     }
   }
 
   const distToBanner = Math.hypot(enemyBanner.x - u.x, enemyBanner.y - u.y);
   const distToEnemy = target ? Math.hypot(target.x - u.x, target.y - u.y) : Infinity;
+  const isDefenseRed = state.gameMode === 'defense' && u.team === 'red';
+
+  // En Defiende la Torre, las oleadas enemigas marchan por el camino serpenteante (estilo Kingdom Rush).
+  // Los enemigos a distancia (arqueros/magos) deben cruzar a la zona defensiva antes de pararse a disparar
+  // y usan un alcance táctico reducido (<=120px) para no poder disparar impunemente fuera del alcance defensor.
+  const isRedRangedDefense = isDefenseRed && (u.type === 'arquero' || u.type === 'mago');
+  const redMaxDefenseRange = isRedRangedDefense ? Math.min(def.range * rangeMult, 120) : def.range * rangeMult;
+  if (isDefenseRed) {
+    const mustKeepMarching = isRedRangedDefense && u.y < defenseLineY;
+    const aggroDist = isRedRangedDefense ? redMaxDefenseRange : Math.max(92, def.range * rangeMult);
+    const roadPaths = getSampledDefenseRoads(state.currentMap);
+    const road = roadPaths && roadPaths[u.pathIdx % roadPaths.length];
+    if (road && (mustKeepMarching || !target || distToEnemy > aggroDist) && distToBanner > redMaxDefenseRange + 26) {
+      let wpIdx = Math.min(u.waypointIdx || 0, road.length - 1);
+      // Nunca retroceder a un punto ya superado tras desvío de combate: avanzar al punto más cercano hacia delante
+      let bestAheadIdx = wpIdx;
+      let bestAheadDist = Math.hypot(road[wpIdx].x - u.x, road[wpIdx].y - u.y);
+      const lookMax = Math.min(road.length - 1, wpIdx + 6);
+      for (let k = wpIdx + 1; k <= lookMax; k++) {
+        const d = Math.hypot(road[k].x - u.x, road[k].y - u.y);
+        if (d < bestAheadDist) {
+          bestAheadDist = d;
+          bestAheadIdx = k;
+        }
+      }
+      wpIdx = bestAheadIdx;
+      const offsetScale = (state.currentMap === 'puentes' && u.y > RIVER_TOP - 24 && u.y < RIVER_BOTTOM + 24) ? 0.35 : 1;
+      const getWpPos = (idx) => {
+        const pt = road[idx];
+        const isLast = idx >= road.length - 1;
+        return {
+          x: isLast ? pt.x : Math.max(ARENA_LEFT + 14, Math.min(ARENA_RIGHT - 14, pt.x + (u.laneOffset || 0) * offsetScale)),
+          y: pt.y
+        };
+      };
+      let dest = getWpPos(wpIdx);
+      while (Math.hypot(dest.x - u.x, dest.y - u.y) <= 20 && wpIdx < road.length - 1) {
+        wpIdx++;
+        dest = getWpPos(wpIdx);
+      }
+      u.waypointIdx = wpIdx;
+      setLookDirection(u, dest.x, dest.y);
+      let moveSpeed = def.speed;
+      if (u.type === 'espadachin' && syn.horda) moveSpeed *= 1.25;
+      moveUnitWithTerrain(state, u, dest.x, dest.y, moveSpeed, dt);
+      return;
+    }
+  }
 
   if (!isDefenseBlue && (!target || distToBanner + 25 < distToEnemy)) {
     target = enemyBanner;
@@ -681,7 +826,8 @@ function updateUnit(state, u, dt, callbacks) {
   }
 
   const dist = targetingBanner ? distToBanner : distToEnemy;
-  const effectiveRange = (targetingBanner ? def.range + 22 : def.range) * rangeMult;
+  const baseEffectiveRange = isRedRangedDefense ? redMaxDefenseRange : def.range * rangeMult;
+  const effectiveRange = targetingBanner ? baseEffectiveRange + 22 : baseEffectiveRange;
   setLookDirection(u, target.x, target.y);
 
   let moveSpeed = def.speed;
@@ -1000,7 +1146,14 @@ export function updateSimulation(state, dt, callbacks = {}) {
         if (callbacks.onHudChange) callbacks.onHudChange();
         if (callbacks.onVictory) callbacks.onVictory('red');
       } else {
+        const defenseLineY = state.currentMap === 'puentes' ? RIVER_BOTTOM - 8 : 340;
         const redAlive = state.units.some((u) => u.team === 'red' && u.hp > 0);
+        const redOnBlueSide = state.units.some((u) => u.team === 'red' && u.hp > 0 && u.y >= defenseLineY);
+        if (state.defense.spawnQueue.length === 0 && redAlive && !redOnBlueSide) {
+          state.defense.stragglerTimer = (state.defense.stragglerTimer || 0) + stepDt;
+        } else {
+          state.defense.stragglerTimer = 0;
+        }
         if (state.defense.spawnQueue.length === 0 && !redAlive) {
           const stage = getStageDef(state.defense.stageId);
           const clearedWave = state.defense.wave;
@@ -1014,12 +1167,43 @@ export function updateSimulation(state, dt, callbacks = {}) {
             if (callbacks.onHudChange) callbacks.onHudChange();
             if (callbacks.onVictory) callbacks.onVictory('blue');
           } else {
-            // Oleada superada: curar 20% a los supervivientes, dar recompensa y ofrecer 3 mejoras
+            // Oleada superada: curar 20% a los supervivientes, reagruparlos en su formación y ofrecer 3 mejoras
             const waveDef = stage.waves[clearedWave - 1];
             state.blueGold = Math.min(35, state.blueGold + waveDef.reward);
-            state.units.forEach((u) => {
+            const blueBounds = getDeployBounds(state.currentMap, 'blue');
+            state.units.forEach((u, idx) => {
               if (u.team === 'blue' && u.hp > 0) {
                 u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * 0.2));
+                // Devolver la unidad a su posición de formación guardada
+                let rx = Number.isFinite(u.homeX) ? u.homeX : u.x;
+                let ry = Number.isFinite(u.homeY) ? u.homeY : u.y;
+                if (!isValidDeploySpot(state.currentMap, rx, ry, 'blue')) {
+                  const isRanged = u.type === 'arquero' || u.type === 'mago' || u.type === 'curandero';
+                  const fallbackY = isRanged
+                    ? Math.min(blueBounds.yMax - 30, blueBounds.yMin + 150)
+                    : Math.min(blueBounds.yMax - 60, blueBounds.yMin + 65);
+                  const fallbackX = Math.max(
+                    blueBounds.xMin + 24,
+                    Math.min(blueBounds.xMax - 24, WORLD_W / 2 + ((idx % 5) - 2) * 52)
+                  );
+                  rx = fallbackX;
+                  ry = fallbackY;
+                }
+                u.x = rx;
+                u.y = ry;
+                u.homeX = rx;
+                u.homeY = ry;
+                u.z = 0;
+                u.isLeaping = false;
+                u.hasLeapt = false;
+                u.isMoving = false;
+                u.attackAnim = 0;
+                u.lookX = 0;
+                u.lookY = -1;
+                u.facing = 1;
+                u.inBush = isInsideBush(state.currentMap, rx, ry);
+                u.onHill = isInsideHill(state.currentMap, rx, ry);
+                spawnParticles(state, rx, ry - 10, '#60a5fa', 6);
               }
             });
             state.phase = 'prep';

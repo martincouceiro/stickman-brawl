@@ -52,102 +52,101 @@ const SRC_TILE = 64;
 // Definición de las 5 islas con plataformas planas (level 0) y mesetas con acantilado (level 1)
 // Coordenadas en tiles (c: 0..11, r: 0..24) alineadas con los 10 niveles de CAMPAIGN_STAGES
 const ARCHIPELAGO_ISLANDS = [
-  // 1. PRADERA (Niveles 1 [50%,92%] y 2 [28%,83%])
+  // 1. PRADERA DEL ALBA (Niveles 1 [50%,92%] y 2 [28%,83%]) — Tierras Verdes del Sur
   {
     biome: 'pradera',
-    label: '🌿 Pradera',
-    labelPos: { x: 83, y: 92 },
-    // Plataforma base (nivel agua)
+    label: 'Pradera del Alba',
+    labelPos: { x: 80, y: 92 },
+    // Plataforma continental sur conectada hacia el norte
     baseRects: [
-      { c: 2, r: 21, w: 6, h: 3 },
-      { c: 1, r: 20, w: 5, h: 2 }
+      { c: 1, r: 21, w: 8, h: 3 },
+      { c: 1, r: 19, w: 6, h: 3 }
     ],
-    // Meseta elevada con acantilado de piedra
     elevatedRects: [
       { c: 2, r: 20, w: 3, h: 1, onWater: false }
     ],
-    islets: [{ c: 9, r: 23 }],
-    trees: [{ c: 1.5, r: 20.6, idx: 0 }, { c: 7.3, r: 22.7, idx: 1 }],
+    islets: [{ c: 10, r: 23 }],
+    trees: [{ c: 1.5, r: 20.6, idx: 0 }, { c: 8.2, r: 22.7, idx: 1 }],
     bushes: [{ c: 5.5, r: 21.7, type: 'bush1' }, { c: 2.3, r: 23.2, type: 'bush3' }],
-    rocks: [{ c: 7.3, r: 21.6, idx: 0 }],
+    rocks: [{ c: 8.1, r: 21.6, idx: 0 }],
     resources: [
       { kind: 'sheep', c: 3.6, r: 22.5, flip: false },
       { kind: 'sheep', c: 4.3, r: 22.8, flip: true },
-      { kind: 'wood', c: 6.7, r: 23.2 }
+      { kind: 'wood', c: 7.4, r: 23.2 }
     ],
-    workers: [{ action: 'axe', c: 6.9, r: 22.9, flip: false }],
+    workers: [{ action: 'axe', c: 7.6, r: 22.9, flip: false }],
     guards: [{ type: 'espadachin', team: 'blue', c: 4.2, r: 23.4, flip: false }]
   },
-  // 2. DOS PUENTES (Niveles 3 [68%,74%] y 4 [34%,65%])
+  // 2. PUENTES DE PIEDRAGRIS (Niveles 3 [68%,74%] y 4 [34%,65%]) — Paso Fluvial
   {
     biome: 'puentes',
-    label: '🌉 Dos Puentes',
+    label: 'Piedragris',
     labelPos: { x: 18, y: 74 },
     baseRects: [
-      { c: 6, r: 17, w: 4, h: 3 },
-      { c: 2, r: 15, w: 4, h: 3 }
+      { c: 5, r: 17, w: 6, h: 3 },
+      { c: 1, r: 15, w: 5, h: 3 }
     ],
     elevatedRects: [
       { c: 7, r: 17, w: 3, h: 1, onWater: false },
       { c: 2, r: 15, w: 3, h: 1, onWater: false }
     ],
-    bridge: { c1: 6.4, r1: 18.0, c2: 5.2, r2: 16.8 },
-    islets: [{ c: 10, r: 16 }],
-    trees: [{ c: 9.2, r: 17.5, idx: 1 }, { c: 2.5, r: 15.5, idx: 0 }],
-    bushes: [{ c: 6.5, r: 19.3, type: 'bush2' }, { c: 5.4, r: 15.6, type: 'bush3' }],
-    rocks: [{ c: 8.6, r: 19.4, idx: 2 }],
-    resources: [{ kind: 'wood', c: 4.8, r: 17.4 }],
-    workers: [{ action: 'hammer', c: 5.2, r: 17.3, flip: true }],
-    guards: [{ type: 'lancero', team: 'red', c: 9.2, r: 19.3, flip: true }]
+    bridge: { c1: 6.1, r1: 18.0, c2: 5.0, r2: 16.8 },
+    islets: [{ c: 10, r: 15 }],
+    trees: [{ c: 9.8, r: 17.5, idx: 1 }, { c: 2.2, r: 15.5, idx: 0 }],
+    bushes: [{ c: 6.5, r: 19.3, type: 'bush2' }, { c: 5.2, r: 15.6, type: 'bush3' }],
+    rocks: [{ c: 9.4, r: 19.4, idx: 2 }],
+    resources: [{ kind: 'wood', c: 4.6, r: 17.4 }],
+    workers: [{ action: 'hammer', c: 5.0, r: 17.3, flip: true }],
+    guards: [{ type: 'lancero', team: 'red', c: 9.6, r: 19.3, flip: true }]
   },
-  // 3. BOSQUE EMBOSCADA (Niveles 5 [66%,56%] y 6 [30%,47%])
+  // 3. SENDAS DE SOMBRA (Niveles 5 [66%,56%] y 6 [30%,47%]) — Bosque Antiguo
   {
     biome: 'bosque',
-    label: '🌲 Bosque',
-    labelPos: { x: 83, y: 47 },
+    label: 'Sendas de Sombra',
+    labelPos: { x: 80, y: 47 },
     baseRects: [
-      { c: 5, r: 12, w: 5, h: 3 },
-      { c: 1, r: 10, w: 5, h: 3 }
+      { c: 4, r: 12, w: 7, h: 4 },
+      { c: 1, r: 10, w: 6, h: 3 }
     ],
     elevatedRects: [
       { c: 6, r: 12, w: 3, h: 2, onWater: false },
       { c: 2, r: 10, w: 3, h: 1, onWater: false }
     ],
-    islets: [{ c: 1, r: 14 }],
+    islets: [{ c: 0, r: 14 }],
     trees: [
-      { c: 9.3, r: 13.5, idx: 0 },
-      { c: 5.5, r: 13.3, idx: 1 },
+      { c: 9.8, r: 13.5, idx: 0 },
+      { c: 5.2, r: 13.3, idx: 1 },
       { c: 1.5, r: 11.2, idx: 0 },
       { c: 4.3, r: 10.5, idx: 1 }
     ],
     bushes: [
-      { c: 9.4, r: 14.3, type: 'bush3' },
+      { c: 9.8, r: 14.8, type: 'bush3' },
       { c: 2.8, r: 12.4, type: 'bush1' },
       { c: 5.4, r: 11.1, type: 'bush2' }
     ],
-    rocks: [{ c: 9.2, r: 12.6, idx: 1 }],
+    rocks: [{ c: 9.6, r: 12.6, idx: 1 }],
     resources: [{ kind: 'gold', c: 4.5, r: 12.4 }],
     workers: [{ action: 'pickaxe', c: 4.0, r: 12.4, flip: false }],
     guards: [{ type: 'arquero', team: 'red', c: 5.5, r: 14.3, flip: true }]
   },
-  // 4. COLINA CENTRAL (Niveles 7 [68%,38%] y 8 [34%,29%])
+  // 4. MURALLA DEL DESFILADERO (Niveles 7 [68%,38%] y 8 [34%,29%]) — Paso de Montaña
   {
     biome: 'colina',
-    label: '⛰️ Colina',
-    labelPos: { x: 17, y: 38 },
+    label: 'Desfiladero',
+    labelPos: { x: 18, y: 38 },
     baseRects: [
-      { c: 5, r: 8, w: 5, h: 3 },
-      { c: 2, r: 6, w: 5, h: 3 }
+      { c: 4, r: 8, w: 7, h: 3 },
+      { c: 1, r: 6, w: 7, h: 3 }
     ],
     elevatedRects: [
       { c: 6, r: 8, w: 4, h: 2, onWater: false },
       { c: 2, r: 6, w: 4, h: 2, onWater: false }
     ],
     ramps: [{ c: 5, r: 8, side: 'left' }],
-    islets: [{ c: 10, r: 7 }],
-    trees: [{ c: 9.3, r: 8.7, idx: 1 }, { c: 2.5, r: 6.7, idx: 0 }],
+    islets: [{ c: 10, r: 6 }],
+    trees: [{ c: 9.8, r: 8.7, idx: 1 }, { c: 2.2, r: 6.7, idx: 0 }],
     bushes: [{ c: 6.4, r: 9.3, type: 'bush3' }, { c: 6.3, r: 6.8, type: 'bush2' }],
-    rocks: [{ c: 8.5, r: 9.5, idx: 3 }, { c: 5.5, r: 7.4, idx: 2 }],
+    rocks: [{ c: 9.2, r: 9.5, idx: 3 }, { c: 5.5, r: 7.4, idx: 2 }],
     resources: [
       { kind: 'gold', c: 6.4, r: 7.5 },
       { kind: 'sheep', c: 3.1, r: 7.4, flip: false }
@@ -155,25 +154,25 @@ const ARCHIPELAGO_ISLANDS = [
     workers: [{ action: 'pickaxe', c: 5.9, r: 7.5, flip: false }],
     guards: [{ type: 'escudero', team: 'red', c: 6.5, r: 8.7, flip: false }]
   },
-  // 5. RUINAS / CIUDADELA FINAL (Niveles 9 [66%,20%] y 10 [50%,10%])
+  // 5. CIUDADELA DE CENIZA (Niveles 9 [66%,20%] y 10 [50%,10%]) — Fortaleza del Norte
   {
     biome: 'ruinas',
-    label: '🏛️ Ciudadela',
-    labelPos: { x: 19, y: 18 },
+    label: 'Ciudadela de Ceniza',
+    labelPos: { x: 24, y: 17 },
     baseRects: [
-      { c: 5, r: 4, w: 5, h: 3 },
-      { c: 2, r: 1, w: 8, h: 3 }
+      { c: 4, r: 4, w: 7, h: 3 },
+      { c: 1, r: 1, w: 10, h: 4 }
     ],
     elevatedRects: [
       { c: 3, r: 1, w: 6, h: 2, onWater: false },
       { c: 6, r: 4, w: 3, h: 1, onWater: false }
     ],
     ramps: [{ c: 2, r: 1, side: 'left' }, { c: 9, r: 1, side: 'right' }],
-    islets: [{ c: 1, r: 4 }, { c: 10, r: 2 }],
+    islets: [{ c: 0, r: 4 }, { c: 11, r: 2 }],
     trees: [{ c: 3.5, r: 1.6, idx: 1 }, { c: 8.5, r: 1.6, idx: 0 }],
-    bushes: [{ c: 9.4, r: 5.4, type: 'bush3' }, { c: 5.5, r: 4.6, type: 'bush3' }],
+    bushes: [{ c: 9.8, r: 5.4, type: 'bush3' }, { c: 5.5, r: 4.6, type: 'bush3' }],
     rocks: [{ c: 8.4, r: 2.5, idx: 3 }, { c: 3.5, r: 2.4, idx: 2 }, { c: 6.4, r: 6.4, idx: 1 }],
-    resources: [{ kind: 'gold', c: 9.3, r: 4.6 }],
+    resources: [{ kind: 'gold', c: 9.8, r: 4.6 }],
     workers: [{ action: 'hammer', c: 3.9, r: 2.6, flip: false }],
     guards: [
       { type: 'mago', team: 'red', c: 4.4, r: 2.5, flip: false },
@@ -381,17 +380,27 @@ function drawRegionBanner(ctx, island, w, h) {
   const by = (island.labelPos.y / 100) * h;
 
   ctx.save();
-  ctx.font = '700 10.5px Fredoka, Inter, sans-serif';
+  ctx.font = '700 10px Fredoka, Inter, sans-serif';
   const textW = ctx.measureText(island.label).width;
-  const bw = textW + 16;
-  const bh = 21;
+  const bw = textW + 18;
+  const bh = 22;
 
-  // Cinta azul/madera estilo cartel de Tiny Swords
-  ctx.fillStyle = 'rgba(252, 243, 220, 0.94)';
+  // Sombra suave de pergamino medieval
+  ctx.fillStyle = 'rgba(28, 16, 8, 0.35)';
+  roundRectPath(ctx, bx - bw / 2 + 1.5, by - bh / 2 + 2.5, bw, bh, 7);
+  ctx.fill();
+
+  // Pergamino cálido con doble borde estilo mapa de fantasía
+  ctx.fillStyle = 'rgba(252, 240, 210, 0.96)';
   ctx.strokeStyle = '#3b200e';
   ctx.lineWidth = 2;
   roundRectPath(ctx, bx - bw / 2, by - bh / 2, bw, bh, 7);
   ctx.fill();
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(180, 128, 62, 0.55)';
+  ctx.lineWidth = 1;
+  roundRectPath(ctx, bx - bw / 2 + 2.5, by - bh / 2 + 2.5, bw - 5, bh - 5, 5);
   ctx.stroke();
 
   ctx.fillStyle = '#3b200e';

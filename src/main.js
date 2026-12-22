@@ -5,7 +5,8 @@ import {
   MAPS,
   UNIT_TYPES,
   UNIT_ORDER,
-  SYNERGY_INFO
+  SYNERGY_INFO,
+  DEFENSE_SLOTS
 } from './config.js';
 import { Sound } from './sound.js';
 import { isValidDeploySpot, isInsideHill } from './terrain.js';
@@ -164,6 +165,8 @@ function handleHostIncoming(msg) {
     if (!isValidDeploySpot(state.currentMap, x, y, 'red')) return;
     u.x = x;
     u.y = y;
+    u.homeX = x;
+    u.homeY = y;
     u.onHill = isInsideHill(state.currentMap, x, y);
     net.send({ type: 'sfx', sound: 'spawn' });
     sendSnapshotNow();
@@ -346,7 +349,7 @@ function showHomeOverlay() {
   }
   state.isPaused = false;
   document.getElementById('pauseOverlay').classList.add('hidden');
-  document.getElementById('pauseBtn').textContent = '⏸️ Pausa';
+  document.getElementById('pauseBtn').textContent = 'Pausa';
   Sound.setMusicMood('calm');
   document.getElementById('victoryOverlay').classList.add('hidden');
   document.getElementById('perkModal').classList.add('hidden');
@@ -416,6 +419,25 @@ function openBuildingModal(buildingId) {
 function closeBuildingModal() {
   activeBuildingModalId = null;
   document.getElementById('buildingModal').classList.add('hidden');
+}
+
+function getCampaignBannerSvg(variant) {
+  // Banderín medieval estilo Kingdom Rush / Tiny Swords (contorno grueso #181425)
+  const palette = variant === 'blue'
+    ? { main: '#2563eb', dark: '#1d4ed8', light: '#60a5fa', trim: '#fbbf24' }
+    : variant === 'red'
+      ? { main: '#dc2626', dark: '#991b1b', light: '#f87171', trim: '#fbbf24' }
+      : { main: '#64748b', dark: '#475569', light: '#94a3b8', trim: '#cbd5e1' };
+
+  return `<svg viewBox="0 0 44 52" class="w-10 h-12 drop-shadow-[0_4px_4px_rgba(0,0,0,0.45)]" aria-hidden="true">
+    <ellipse cx="14" cy="48" rx="8" ry="3" fill="rgba(0,0,0,0.28)"/>
+    <rect x="11" y="8" width="5" height="40" rx="2" fill="#8b5a2b" stroke="#181425" stroke-width="2.6"/>
+    <circle cx="13.5" cy="6.5" r="4.2" fill="${palette.trim}" stroke="#181425" stroke-width="2.4"/>
+    <path d="M16 11 L40 14 L34 23 L40 32 L16 34 Z" fill="${palette.main}" stroke="#181425" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M16 25 L36 27 L40 32 L16 34 Z" fill="${palette.dark}"/>
+    <path d="M17 13 L37 15.5 L35 18.5 L17 16.5 Z" fill="${palette.light}" opacity="0.65"/>
+    <path d="M22 17 L29 18 L29 24 C29 27 25.5 28.5 25.5 28.5 C25.5 28.5 22 27 22 24 Z" fill="${palette.trim}" stroke="#181425" stroke-width="1.8" stroke-linejoin="round"/>
+  </svg>`;
 }
 
 function renderCampaignMap() {
@@ -506,9 +528,18 @@ function renderCampaignMap() {
     const isCurrent = st.id === prog.unlockedStage;
     const isSelected = st.id === selectedCampaignStageId;
 
-    let spriteSrc = './assets/buildings/red_tower.png';
-    if (st.isBossStage && stars === 0) spriteSrc = './assets/buildings/black_castle.png';
-    else if (stars > 0) spriteSrc = st.isBossStage ? './assets/buildings/blue_castle.png' : './assets/buildings/blue_tower.png';
+    let nodeVisual = '';
+    if (!unlocked) {
+      nodeVisual = `<div class="relative flex items-center justify-center opacity-80">
+        ${getCampaignBannerSvg('locked')}
+        <span class="absolute bottom-1 right-0 text-xs drop-shadow">🔒</span>
+      </div>`;
+    } else if (st.isBossStage) {
+      const bossSrc = stars > 0 ? './assets/buildings/blue_castle.png' : './assets/buildings/black_castle.png';
+      nodeVisual = `<img src="${bossSrc}" alt="Nivel ${st.id}" class="w-14 h-12 object-contain drop-shadow-[0_4px_4px_rgba(0,0,0,0.45)]" style="image-rendering: pixelated;">`;
+    } else {
+      nodeVisual = getCampaignBannerSvg(stars > 0 ? 'blue' : 'red');
+    }
 
     const btn = document.createElement('button');
     btn.style.left = `${st.x}%`;
@@ -516,7 +547,7 @@ function renderCampaignMap() {
     btn.style.transform = 'translate(-50%, -50%)';
     btn.disabled = !unlocked;
     btn.className = `absolute flex flex-col items-center transition-transform ${
-      unlocked ? 'cursor-pointer hover:scale-105' : 'opacity-65 cursor-not-allowed'
+      unlocked ? 'cursor-pointer hover:scale-105' : 'opacity-70 cursor-not-allowed'
     } ${isSelected ? 'campaign-node-selected z-20' : 'z-10'}`;
 
     const badgeBg = !unlocked
@@ -529,11 +560,7 @@ function renderCampaignMap() {
 
     btn.innerHTML = `
       <div class="relative flex items-center justify-center ${isCurrent ? 'campaign-node-current rounded-full' : ''}">
-        ${
-          unlocked
-            ? `<img src="${spriteSrc}" alt="Nivel ${st.id}" class="${st.isBossStage ? 'w-14 h-12' : 'w-11 h-14'} object-contain drop-shadow-[0_4px_4px_rgba(0,0,0,0.45)]" style="image-rendering: pixelated;">`
-            : `<div class="w-10 h-10 rounded-full bg-[#244042]/90 border-2 border-[#16292b] flex items-center justify-center text-base shadow">🔒</div>`
-        }
+        ${nodeVisual}
         <span class="absolute -top-1 -right-2 font-game text-[10px] px-1.5 py-0.5 rounded-full border-2 leading-none shadow ${badgeBg}">
           ${st.isBossStage ? '👑' : ''}${st.id}
         </span>
@@ -579,7 +606,7 @@ function openCampaignMap() {
   resetMatchState(state);
   state.isPaused = false;
   document.getElementById('pauseOverlay').classList.add('hidden');
-  document.getElementById('pauseBtn').textContent = '⏸️ Pausa';
+  document.getElementById('pauseBtn').textContent = 'Pausa';
   Sound.setMusicMood('calm');
   document.getElementById('victoryOverlay').classList.add('hidden');
   document.getElementById('perkModal').classList.add('hidden');
@@ -712,7 +739,8 @@ function updateUnitInspector() {
   document.getElementById('sideUnitKey').textContent = `Tecla ${keyIndex}`;
   document.getElementById('sideUnitSvg').innerHTML = svgHtml;
   document.getElementById('sideUnitName').textContent = def.name;
-  document.getElementById('sideUnitCost').textContent = `${def.cost}🪙`;
+  const costHtml = `${def.cost}<img src="./assets/ui/icon_coin.png" alt="oro" class="ui-icon w-3.5 h-3.5">`;
+  document.getElementById('sideUnitCost').innerHTML = costHtml;
   document.getElementById('sideUnitRole').textContent = det.role;
   document.getElementById('sideUnitStats').innerHTML = statsHtml;
   document.getElementById('sideUnitSpecial').textContent = det.special;
@@ -722,7 +750,7 @@ function updateUnitInspector() {
   // Mobile popover
   document.getElementById('popUnitSvg').innerHTML = svgHtml;
   document.getElementById('popUnitName').textContent = def.name;
-  document.getElementById('popUnitCost').textContent = `${def.cost}🪙`;
+  document.getElementById('popUnitCost').innerHTML = costHtml;
   document.getElementById('popUnitRole').textContent = det.role;
   document.getElementById('popUnitStats').innerHTML = statsHtml;
   document.getElementById('popUnitSpecial').textContent = det.special;
@@ -1004,6 +1032,35 @@ function selectUnit(typeId) {
 let dragState = null;
 let selectedDeployedUnitId = null;
 
+function getDefenseSlots() {
+  return DEFENSE_SLOTS[state.currentMap] || DEFENSE_SLOTS.pradera;
+}
+
+function findNearestDefenseSlot(wx, wy, maxRadius = 42) {
+  const slots = getDefenseSlots();
+  let best = null;
+  let bestDist = maxRadius;
+  for (const s of slots) {
+    const d = Math.hypot(wx - s.x, wy - s.y);
+    if (d < bestDist) {
+      bestDist = d;
+      best = s;
+    }
+  }
+  return best;
+}
+
+function findUnitOnDefenseSlot(slot, excludeUnitId = null) {
+  if (!slot) return null;
+  return state.units.find(
+    (u) =>
+      u.team === 'blue' &&
+      u.hp > 0 &&
+      u.id !== excludeUnitId &&
+      (u.slotId === slot.id || Math.hypot(u.x - slot.x, u.y - slot.y) < 16)
+  ) || null;
+}
+
 function getUnitRefund(u) {
   const def = UNIT_TYPES[u.type];
   if (!def) return 0;
@@ -1049,7 +1106,7 @@ function showUnitActionBar(u) {
   document.getElementById('unitActionBar').classList.remove('hidden');
 }
 
-function moveDeployedUnit(unitId, x, y) {
+function moveDeployedUnit(unitId, x, y, targetSlot = null) {
   if (state.phase !== 'prep') return;
   if (net.role === 'guest') {
     net.sendMove(unitId, x, y);
@@ -1058,8 +1115,35 @@ function moveDeployedUnit(unitId, x, y) {
   const myTeam = getMyTeam();
   const u = state.units.find((unit) => unit.id === unitId && unit.team === myTeam && unit.hp > 0);
   if (!u) return;
+
+  // En Defiende la Torre: encajar en casilla táctica (o intercambiar si está ocupada)
+  if (state.gameMode === 'defense' && targetSlot) {
+    const occupant = findUnitOnDefenseSlot(targetSlot, u.id);
+    if (occupant) {
+      const oldX = u.homeX ?? u.x;
+      const oldY = u.homeY ?? u.y;
+      const oldSlotId = u.slotId || null;
+      occupant.x = oldX;
+      occupant.y = oldY;
+      occupant.homeX = oldX;
+      occupant.homeY = oldY;
+      occupant.slotId = oldSlotId;
+      occupant.onHill = isInsideHill(state.currentMap, oldX, oldY);
+    }
+    u.x = targetSlot.x;
+    u.y = targetSlot.y;
+    u.homeX = targetSlot.x;
+    u.homeY = targetSlot.y;
+    u.slotId = targetSlot.id;
+    u.onHill = isInsideHill(state.currentMap, targetSlot.x, targetSlot.y);
+    Sound.play('spawn');
+    return;
+  }
+
   u.x = x;
   u.y = y;
+  u.homeX = x;
+  u.homeY = y;
   u.onHill = isInsideHill(state.currentMap, x, y);
   Sound.play('spawn');
   sendSnapshotNow();
@@ -1103,7 +1187,27 @@ function tryDeployAt(wx, wy) {
     return;
   }
 
-  if (!isValidDeploySpot(state.currentMap, wx, wy, myTeam)) {
+  let deployX = wx;
+  let deployY = wy;
+  let assignedSlot = null;
+  if (state.gameMode === 'defense') {
+    assignedSlot = findNearestDefenseSlot(wx, wy, 44);
+    if (!assignedSlot) {
+      state.effects.push({ type: 'invalidX', x: wx, y: wy, life: 0.45, maxLife: 0.45 });
+      Sound.play('invalid');
+      showToast('Toca una casilla táctica libre');
+      return;
+    }
+    const existing = findUnitOnDefenseSlot(assignedSlot);
+    if (existing) {
+      state.effects.push({ type: 'invalidX', x: assignedSlot.x, y: assignedSlot.y, life: 0.45, maxLife: 0.45 });
+      Sound.play('invalid');
+      showToast(state.phase === 'prep' ? 'Casilla ocupada · Arrastra para mover' : 'Casilla ocupada · Elige una libre');
+      return;
+    }
+    deployX = assignedSlot.x;
+    deployY = assignedSlot.y;
+  } else if (!isValidDeploySpot(state.currentMap, wx, wy, myTeam)) {
     state.effects.push({ type: 'invalidX', x: wx, y: wy, life: 0.45, maxLife: 0.45 });
     Sound.play('invalid');
     return;
@@ -1122,7 +1226,10 @@ function tryDeployAt(wx, wy) {
   }
   state.blueGold -= def.cost;
 
-  spawnUnit(state, state.selectedUnitType, myTeam, wx, wy);
+  const spawned = spawnUnit(state, state.selectedUnitType, myTeam, deployX, deployY);
+  if (assignedSlot && spawned) {
+    spawned.slotId = assignedSlot.id;
+  }
   Sound.play('spawn');
   recalculateSynergies(state, renderSynergyBadges);
   updateHUD();
@@ -1157,12 +1264,12 @@ function syncSettingsUI() {
   // In-game drawer buttons
   const speedBtn = document.getElementById('speedBtn');
   if (speedBtn) {
-    speedBtn.textContent = `⏩ ${state.gameSpeed}x`;
+    speedBtn.innerHTML = `<img src="./assets/ui/icon_play.png" alt="" class="ui-icon w-3.5 h-3.5"><span>${state.gameSpeed}x</span>`;
     speedBtn.classList.toggle('bg-amber-600', state.gameSpeed === 2);
     speedBtn.classList.toggle('bg-[#8c5a32]', state.gameSpeed === 1);
   }
   const muteBtn = document.getElementById('muteBtn');
-  if (muteBtn) muteBtn.textContent = Sound.muted ? '🔇 Mudo' : '🔊 FX';
+  if (muteBtn) muteBtn.textContent = Sound.muted ? 'FX: Off' : 'FX: On';
   updateMusicButton();
 
   // Home settings modal controls
@@ -1222,7 +1329,7 @@ function toggleSpeed() {
 function togglePause() {
   if (net.role === 'guest' || state.phase === 'ended') return;
   state.isPaused = !state.isPaused;
-  document.getElementById('pauseBtn').textContent = state.isPaused ? '▶️ Seguir' : '⏸️ Pausa';
+  document.getElementById('pauseBtn').textContent = state.isPaused ? 'Seguir' : 'Pausa';
   document.getElementById('pauseOverlay').classList.toggle('hidden', !state.isPaused);
   sendSnapshotNow();
 }
@@ -1306,7 +1413,7 @@ function resetGame() {
   }
   resetMatchState(state);
   lastVictoryPhase = false;
-  document.getElementById('pauseBtn').textContent = '⏸️ Pausa';
+  document.getElementById('pauseBtn').textContent = 'Pausa';
   document.getElementById('pauseOverlay').classList.add('hidden');
   document.getElementById('victoryOverlay').classList.add('hidden');
   document.getElementById('perkModal').classList.add('hidden');
@@ -1618,7 +1725,20 @@ function setupEvents() {
         dragState.curY = pt.y;
         const rect = cachedCanvasRect || canvas.getBoundingClientRect();
         dragState.overTrash = (rect.bottom - e.clientY) < 62;
-        dragState.valid = !dragState.overTrash && isValidDeploySpot(state.currentMap, pt.x, pt.y, getMyTeam());
+        if (state.gameMode === 'defense' && !dragState.overTrash) {
+          const snapSlot = findNearestDefenseSlot(pt.x, pt.y, 48);
+          dragState.targetSlot = snapSlot;
+          dragState.targetSlotId = snapSlot ? snapSlot.id : null;
+          dragState.valid = Boolean(snapSlot);
+          if (snapSlot) {
+            dragState.curX = snapSlot.x;
+            dragState.curY = snapSlot.y;
+          }
+        } else {
+          dragState.targetSlot = null;
+          dragState.targetSlotId = null;
+          dragState.valid = !dragState.overTrash && isValidDeploySpot(state.currentMap, pt.x, pt.y, getMyTeam());
+        }
         const trashEl = document.getElementById('dragTrashZone');
         trashEl.classList.toggle('scale-110', dragState.overTrash);
         trashEl.classList.toggle('bg-rose-500', dragState.overTrash);
@@ -1692,9 +1812,9 @@ function setupEvents() {
       if (ds.overTrash) {
         deleteDeployedUnit(ds.unitId);
       } else if (ds.valid) {
-        moveDeployedUnit(ds.unitId, ds.curX, ds.curY);
+        moveDeployedUnit(ds.unitId, ds.curX, ds.curY, ds.targetSlot || null);
       } else {
-        showToast('Zona no válida para mover');
+        showToast(state.gameMode === 'defense' ? 'Suelta sobre una casilla táctica' : 'Zona no válida para mover');
       }
     } else {
       // Toque corto sobre una tropa propia: mostrar barra rápida para quitarla
@@ -1786,7 +1906,8 @@ function gameLoop(timestamp) {
         x: dragState.curX,
         y: dragState.curY,
         valid: dragState.valid,
-        overTrash: dragState.overTrash
+        overTrash: dragState.overTrash,
+        targetSlotId: dragState.targetSlotId || null
       } : null
     });
   }

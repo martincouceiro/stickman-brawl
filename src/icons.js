@@ -8,12 +8,6 @@ export function getUnitSvg(typeId, team = 'blue') {
   const spec = getUnitSheetSpec(typeId, team);
   if (!spec) return '';
 
-  if (typeId === 'mago') {
-    return `<div class="w-9 h-9 overflow-hidden relative flex items-center justify-center shrink-0">
-      <img src="${spec.idle.src}" alt="Mago" class="w-[62px] h-[62px] max-w-none object-contain" style="image-rendering: pixelated;">
-    </div>`;
-  }
-
   const isLancer = typeId === 'lancero';
   const zoom = isLancer ? 2.55 : 2.15;
   const bgW = `${spec.idle.frames * 100 * zoom}%`;

@@ -172,9 +172,10 @@
         </div>
 
         <!-- Overlay de Pausa -->
-        <div id="pauseOverlay" class="hidden pointer-events-none absolute inset-0 bg-slate-900/40 backdrop-blur-[1px] flex items-center justify-center z-20">
-          <div class="bg-[#262423]/95 text-white font-game text-2xl px-6 py-3 rounded-2xl border-2 border-slate-500 shadow-xl">
-            ⏸️ PAUSA
+        <div id="pauseOverlay" class="hidden pointer-events-none absolute inset-0 bg-[#0e2e33]/45 backdrop-blur-[1px] flex items-center justify-center z-20">
+          <div class="wood-panel text-amber-100 font-game text-2xl px-6 py-3 rounded-2xl flex items-center gap-2.5">
+            <img src="./assets/ui/icon_shield.png" alt="" class="ui-icon w-6 h-6">
+            <span>PAUSA</span>
           </div>
         </div>
       </main>
@@ -200,17 +201,21 @@
           <h2 id="victoryTitle" class="font-game text-2xl text-blue-700 mb-1">¡Victoria!</h2>
           <p id="victorySubtitle" class="text-sm text-[#5c3d24] mb-4">Has derribado el estandarte rival.</p>
           <div class="flex flex-col gap-2">
-            <button id="nextStageBtn" class="hidden btn-game font-game text-base px-5 py-2.5 rounded-2xl bg-gradient-to-b from-amber-400 to-amber-600 text-white border-2 border-amber-900 w-full">
-              ➡️ Siguiente Nivel
+            <button id="nextStageBtn" class="hidden btn-game font-game text-base px-5 py-2.5 rounded-2xl bg-gradient-to-b from-amber-400 to-amber-600 text-white border-2 border-amber-900 w-full flex items-center justify-center gap-2">
+              <img src="./assets/ui/icon_play.png" alt="" class="ui-icon w-4 h-4">
+              <span>Siguiente Nivel</span>
             </button>
-            <button id="newBattleBtn" class="btn-game font-game text-base px-5 py-2.5 rounded-2xl bg-gradient-to-b from-blue-500 to-blue-700 text-white border-2 border-blue-900 w-full">
-              🔄 Nueva Batalla
+            <button id="newBattleBtn" class="btn-game font-game text-base px-5 py-2.5 rounded-2xl bg-gradient-to-b from-blue-500 to-blue-700 text-white border-2 border-blue-900 w-full flex items-center justify-center gap-2">
+              <img src="./assets/ui/icon_sword.png" alt="" class="ui-icon w-4 h-4">
+              <span>Nueva Batalla</span>
             </button>
-            <button id="victoryCampaignBtn" class="hidden btn-game font-game text-xs px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white border-2 border-emerald-900 w-full">
-              🗺️ Mapa de Campaña
+            <button id="victoryCampaignBtn" class="hidden btn-game font-game text-xs px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white border-2 border-emerald-900 w-full flex items-center justify-center gap-1.5">
+              <img src="./assets/ui/map_pradera.png" alt="" class="ui-icon w-4 h-4">
+              <span>Mapa de Campaña</span>
             </button>
-            <button id="victoryHomeBtn" class="btn-game font-game text-xs px-4 py-2 rounded-xl bg-[#e3cba0] hover:bg-[#d7bb89] text-[#3d210e] border-2 border-[#7a4b2a] w-full">
-              🏠 Volver al Menú
+            <button id="victoryHomeBtn" class="btn-game font-game text-xs px-4 py-2 rounded-xl bg-[#e3cba0] hover:bg-[#d7bb89] text-[#3d210e] border-2 border-[#7a4b2a] w-full flex items-center justify-center gap-1.5">
+              <img src="./assets/ui/icon_back.png" alt="" class="ui-icon w-4 h-4">
+              <span>Volver al Menú</span>
             </button>
           </div>
         </div>
@@ -255,33 +260,39 @@
           </div>
 
           <div class="grid grid-cols-2 gap-1.5">
-            <button id="speedBtn" class="btn-game text-xs font-bold py-2 rounded-xl bg-[#8c5a32] hover:bg-[#a16a3d] text-amber-50 border-2 border-[#2b170b]">
-              ⏩ 1x
+            <button id="speedBtn" class="btn-game text-xs font-bold py-2 rounded-xl bg-[#8c5a32] hover:bg-[#a16a3d] text-amber-50 border-2 border-[#2b170b] flex items-center justify-center gap-1">
+              <img src="./assets/ui/icon_play.png" alt="" class="ui-icon w-3.5 h-3.5">
+              <span>1x</span>
             </button>
             <button id="pauseBtn" class="btn-game text-xs font-bold py-2 rounded-xl bg-[#8c5a32] hover:bg-[#a16a3d] text-amber-50 border-2 border-[#2b170b]">
-              ⏸️ Pausa
+              Pausa
             </button>
             <button id="muteBtn" class="btn-game text-xs font-bold py-2 rounded-xl bg-[#8c5a32] hover:bg-[#a16a3d] text-amber-50 border-2 border-[#2b170b]">
-              🔊 FX
+              FX: On
             </button>
-            <button id="musicBtn" class="btn-game text-xs font-bold py-2 rounded-xl bg-[#8c5a32] hover:bg-[#a16a3d] text-amber-50 border-2 border-[#2b170b]">
-              🎵 Música
+            <button id="musicBtn" class="btn-game text-xs font-bold py-2 rounded-xl bg-[#8c5a32] hover:bg-[#a16a3d] text-amber-50 border-2 border-[#2b170b] flex items-center justify-center gap-1">
+              <img src="./assets/ui/icon_music.png" alt="" class="ui-icon w-3.5 h-3.5">
+              <span>Música</span>
             </button>
           </div>
 
           <div class="flex flex-col gap-2 pt-1 border-t border-[#8c5a32]/60">
-            <button id="drawerCampaignBtn" class="hidden btn-game font-game text-xs py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white border-2 border-emerald-950 w-full">
-              🗺️ Mapa de Campaña
+            <button id="drawerCampaignBtn" class="hidden btn-game font-game text-xs py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white border-2 border-emerald-950 w-full flex items-center justify-center gap-1.5">
+              <img src="./assets/ui/map_pradera.png" alt="" class="ui-icon w-4 h-4">
+              <span>Mapa de Campaña</span>
             </button>
-            <button id="mpBtn" class="btn-game font-game text-xs py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white border-2 border-blue-950 w-full">
-              🌐 Sala 1v1 con Amigos
+            <button id="mpBtn" class="btn-game font-game text-xs py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white border-2 border-blue-950 w-full flex items-center justify-center gap-1.5">
+              <img src="./assets/buildings/blue_castle.png" alt="" class="ui-icon w-4 h-4">
+              <span>Sala 1v1 con Amigos</span>
             </button>
             <div class="grid grid-cols-2 gap-1.5">
-              <button id="resetBtn" class="btn-game font-game text-xs py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white border-2 border-amber-950">
-                🔄 Reiniciar
+              <button id="resetBtn" class="btn-game font-game text-xs py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white border-2 border-amber-950 flex items-center justify-center gap-1">
+                <img src="./assets/ui/icon_sword.png" alt="" class="ui-icon w-3.5 h-3.5">
+                <span>Reiniciar</span>
               </button>
-              <button id="homeMenuBtn" class="btn-game font-game text-xs py-2 rounded-xl bg-[#e3cba0] hover:bg-[#d7bb89] text-[#3b200e] border-2 border-[#2b170b]">
-                🏠 Inicio
+              <button id="homeMenuBtn" class="btn-game font-game text-xs py-2 rounded-xl bg-[#e3cba0] hover:bg-[#d7bb89] text-[#3b200e] border-2 border-[#2b170b] flex items-center justify-center gap-1">
+                <img src="./assets/ui/icon_back.png" alt="" class="ui-icon w-3.5 h-3.5">
+                <span>Inicio</span>
               </button>
             </div>
           </div>
@@ -291,7 +302,9 @@
       <!-- Modal de Mejora entre Oleadas (Defiende la Torre — cubre toda la cabina) -->
       <div id="perkModal" class="hidden absolute inset-0 bg-[#0e2e33]/75 backdrop-blur-[2px] flex items-center justify-center p-4 z-50">
         <div class="parchment-card animate-pop rounded-3xl p-5 max-w-xs w-full text-[#2c1a0e] text-center">
-          <div class="text-3xl mb-1">🎉</div>
+          <div class="flex justify-center mb-1.5">
+            <img src="./assets/ui/icon_shield.png" alt="" class="ui-icon w-9 h-9 drop-shadow">
+          </div>
           <h2 id="perkModalTitle" class="font-game text-xl text-amber-800 leading-tight">¡Oleada superada!</h2>
           <p id="perkModalSub" class="text-xs text-[#6e4526] mt-1 mb-3">Tus tropas recuperan +20% vida. Elige 1 mejora:</p>
           <div id="perkChoicesList" class="flex flex-col gap-2 text-left"></div>
@@ -361,7 +374,7 @@
                 <img src="./assets/ui/icon_shield.png" alt="" class="ui-icon w-7 h-7">
                 <div class="min-w-0">
                   <div class="font-game text-base leading-tight">Defiende la Torre</div>
-                  <div class="text-[10px] text-amber-100 leading-tight">Campaña de 10 islas y jefes</div>
+                  <div class="text-[10px] text-amber-100 leading-tight">Campaña de 10 batallas y jefes</div>
                 </div>
               </div>
               <span id="homeBestWaveBadge" class="hidden shrink-0 font-game text-[10px] px-2 py-0.5 rounded-full bg-amber-950/55 text-amber-100 border border-amber-300/40"></span>
@@ -615,50 +628,64 @@
     <!-- =================================================================== -->
     <!-- PANEL LATERAL TÁCTICO PARA PC (MESA DE GUERRA TINY SWORDS)          -->
     <!-- =================================================================== -->
-    <aside class="hidden lg:flex flex-col gap-3.5 w-[335px] h-[94dvh] max-h-[860px] text-[#2c1a0e]">
-      <!-- Ficha de unidad seleccionada en pergamino -->
-      <section class="parchment-card rounded-3xl p-4">
-        <div class="flex items-center justify-between mb-2">
-          <span class="text-[10px] font-bold uppercase tracking-wider text-[#7a4b2a]">Ficha de tropa</span>
-          <span id="sideUnitKey" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#e3cba0] text-[#3d210e] border border-[#8c5a32]">Tecla 1</span>
+    <aside class="hidden lg:flex flex-col w-[345px] h-[94dvh] max-h-[860px] rounded-3xl border-[5px] border-[#3b2110] wood-panel shadow-[0_24px_60px_rgba(0,0,0,0.65)] overflow-hidden text-[#2c1a0e]">
+      <!-- Cabecera de madera tallada a juego con la cabina principal -->
+      <div class="wood-bar px-4 py-2.5 border-b-[3px] border-[#261409] flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <img src="./assets/ui/icon_sword.png" alt="" class="ui-icon w-5 h-5">
+          <span class="font-game text-sm tracking-wide text-amber-200 drop-shadow-[0_1.5px_0_rgba(0,0,0,0.6)]">MESA DE GUERRA</span>
         </div>
-        <div class="flex items-center gap-3">
-          <div id="sideUnitSvg" class="bg-[#e8d3a6] rounded-2xl p-1.5 border-2 border-[#6e4020] shrink-0"></div>
-          <div class="min-w-0">
-            <div class="flex items-center gap-2">
-              <h2 id="sideUnitName" class="font-game text-xl text-[#2c1a0e] leading-none truncate">Espadachín</h2>
-              <span id="sideUnitCost" class="font-game text-xs px-2 py-0.5 rounded-lg bg-amber-600/20 text-amber-950 border border-amber-700/40 shrink-0">1🪙</span>
+        <img src="./assets/ui/icon_shield.png" alt="" class="ui-icon w-5 h-5 opacity-90">
+      </div>
+
+      <div class="flex-1 flex flex-col gap-3 p-3 overflow-y-auto no-scrollbar">
+        <!-- Ficha de unidad seleccionada en pergamino -->
+        <section class="parchment-card rounded-2xl p-3.5">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-[#7a4b2a] flex items-center gap-1">
+              <img src="./assets/ui/icon_info.png" alt="" class="ui-icon w-3.5 h-3.5">
+              <span>Ficha de tropa</span>
+            </span>
+            <span id="sideUnitKey" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#e3cba0] text-[#3d210e] border border-[#8c5a32] shadow-sm">Tecla 1</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <div id="sideUnitSvg" class="bg-[#e8d3a6] rounded-2xl p-1.5 border-2 border-[#6e4020] shadow-inner shrink-0"></div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <h2 id="sideUnitName" class="font-game text-xl text-[#2c1a0e] leading-none truncate">Espadachín</h2>
+                <span id="sideUnitCost" class="inline-flex items-center gap-0.5 font-game text-xs px-2 py-0.5 rounded-lg bg-amber-600/20 text-amber-950 border border-amber-700/40 shrink-0">1<img src="./assets/ui/icon_coin.png" alt="oro" class="ui-icon w-3.5 h-3.5"></span>
+              </div>
+              <p id="sideUnitRole" class="text-xs text-[#6e472b] font-medium mt-1">Cuerpo a cuerpo rápido</p>
             </div>
-            <p id="sideUnitRole" class="text-xs text-[#6e472b] font-medium mt-1">Cuerpo a cuerpo rápido</p>
           </div>
-        </div>
-        <div id="sideUnitStats" class="grid grid-cols-4 gap-1.5 mt-3 text-center text-[11px]"></div>
-        <p id="sideUnitSpecial" class="text-xs text-[#3b200e] mt-3 leading-relaxed bg-[#e9d7b0] rounded-xl p-2.5 border border-[#b89458]"></p>
-        <div class="flex flex-col gap-1 mt-2.5 text-[11px]">
-          <div class="text-emerald-800 font-semibold">▲ Fuerte vs: <span id="sideUnitStrong" class="text-[#2c1a0e] font-bold"></span></div>
-          <div class="text-rose-800 font-semibold">▼ Débil vs: <span id="sideUnitWeak" class="text-[#2c1a0e] font-bold"></span></div>
-        </div>
-      </section>
-
-      <!-- Sinergias y Atajos -->
-      <section class="parchment-card rounded-3xl p-4 flex-1 flex flex-col gap-3 overflow-y-auto no-scrollbar">
-        <div>
-          <span class="text-[10px] font-bold uppercase tracking-wider text-[#7a4b2a] block mb-1.5">Sinergias del mazo</span>
-          <div id="sideSynergyList" class="flex flex-col gap-1.5 text-xs"></div>
-        </div>
-
-        <div class="border-t-2 border-[#c9ad79] pt-3 mt-auto">
-          <span class="text-[10px] font-bold uppercase tracking-wider text-[#7a4b2a] block mb-1.5">Atajos de teclado (PC)</span>
-          <div class="grid grid-cols-2 gap-1.5 text-[11px] text-[#4a2c16] font-medium">
-            <div><kbd class="px-1.5 py-0.5 rounded bg-[#e3cba0] border border-[#8c5a32] text-[#2c1a0e] font-mono text-[10px]">1–7</kbd> Elegir tropa</div>
-            <div><kbd class="px-1.5 py-0.5 rounded bg-[#e3cba0] border border-[#8c5a32] text-[#2c1a0e] font-mono text-[10px]">Espacio</kbd> Pelear / Listo</div>
-            <div><kbd class="px-1.5 py-0.5 rounded bg-[#e3cba0] border border-[#8c5a32] text-[#2c1a0e] font-mono text-[10px]">P</kbd> Pausa</div>
-            <div><kbd class="px-1.5 py-0.5 rounded bg-[#e3cba0] border border-[#8c5a32] text-[#2c1a0e] font-mono text-[10px]">R</kbd> Reiniciar</div>
-            <div><kbd class="px-1.5 py-0.5 rounded bg-[#e3cba0] border border-[#8c5a32] text-[#2c1a0e] font-mono text-[10px]">M</kbd> Silenciar FX</div>
-            <div><kbd class="px-1.5 py-0.5 rounded bg-[#e3cba0] border border-[#8c5a32] text-[#2c1a0e] font-mono text-[10px]">Clic der.</kbd> Quitar tropa</div>
+          <div id="sideUnitStats" class="grid grid-cols-4 gap-1.5 mt-3 text-center text-[11px]"></div>
+          <p id="sideUnitSpecial" class="text-xs text-[#3b200e] mt-3 leading-relaxed bg-[#e9d7b0] rounded-xl p-2.5 border border-[#b89458]"></p>
+          <div class="flex flex-col gap-1 mt-2.5 text-[11px]">
+            <div class="text-emerald-800 font-semibold">▲ Fuerte vs: <span id="sideUnitStrong" class="text-[#2c1a0e] font-bold"></span></div>
+            <div class="text-rose-800 font-semibold">▼ Débil vs: <span id="sideUnitWeak" class="text-[#2c1a0e] font-bold"></span></div>
           </div>
-        </div>
-      </section>
+        </section>
+
+        <!-- Sinergias y Atajos -->
+        <section class="parchment-card rounded-2xl p-3.5 flex-1 flex flex-col gap-3">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-[#7a4b2a] block mb-1.5">Sinergias del mazo</span>
+            <div id="sideSynergyList" class="flex flex-col gap-1.5 text-xs"></div>
+          </div>
+
+          <div class="border-t-2 border-[#c9ad79] pt-2.5 mt-auto">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-[#7a4b2a] block mb-1.5">Atajos de teclado (PC)</span>
+            <div class="grid grid-cols-2 gap-1.5 text-[11px] text-[#4a2c16] font-medium">
+              <div><kbd class="px-1.5 py-0.5 rounded bg-[#7c4c2b] border border-[#2b170b] text-amber-100 font-mono text-[10px] shadow-sm">1–7</kbd> Elegir tropa</div>
+              <div><kbd class="px-1.5 py-0.5 rounded bg-[#7c4c2b] border border-[#2b170b] text-amber-100 font-mono text-[10px] shadow-sm">Espacio</kbd> Pelear</div>
+              <div><kbd class="px-1.5 py-0.5 rounded bg-[#7c4c2b] border border-[#2b170b] text-amber-100 font-mono text-[10px] shadow-sm">P</kbd> Pausa</div>
+              <div><kbd class="px-1.5 py-0.5 rounded bg-[#7c4c2b] border border-[#2b170b] text-amber-100 font-mono text-[10px] shadow-sm">R</kbd> Reiniciar</div>
+              <div><kbd class="px-1.5 py-0.5 rounded bg-[#7c4c2b] border border-[#2b170b] text-amber-100 font-mono text-[10px] shadow-sm">M</kbd> Silenciar FX</div>
+              <div><kbd class="px-1.5 py-0.5 rounded bg-[#7c4c2b] border border-[#2b170b] text-amber-100 font-mono text-[10px] shadow-sm">Clic der.</kbd> Quitar</div>
+            </div>
+          </div>
+        </section>
+      </div>
     </aside>
   </div>
 
