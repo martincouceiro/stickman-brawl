@@ -22,6 +22,13 @@ import {
   serializeSnapshot,
   applySnapshot
 } from './network.js';
+import { getUnitSvg, UNIT_DETAILS } from './icons.js';
+import { preloadAllSprites } from './sprites.js';
+import {
+  DEFENSE_WAVES,
+  buildWaveSpawnQueue,
+  getBestDefenseWave
+} from './defense.js';
 
 const state = createInitialState();
 const viewport = { scale: 1, offsetX: 0, offsetY: 0 };
@@ -47,9 +54,7 @@ const net = new NetworkManager({
 
   onPeerConnected(role, code) {
     state.multiplayer = true;
-    state.sandboxMode = false;
-    document.getElementById('sandboxBtn').classList.replace('bg-purple-600', 'bg-slate-700');
-    document.getElementById('sandboxHint').classList.add('hidden');
+    hideHomeOverlay();
 
     if (role === 'host') {
       resetMatchState(state);
@@ -60,6 +65,8 @@ const net = new NetworkManager({
     const teamLabel = role === 'host' ? '🔵 Equipo Azul (Anfitrión)' : '🔴 Equipo Rojo (Invitado)';
     document.getElementById('mpConnectedInfo').textContent = `Sala ${code} · ${teamLabel}`;
     showMpView('connected');
+    buildUnitButtons();
+    updateUnitInspector();
     updateMpButton();
     updateHUD();
     showToast(`🌐 Conectado a sala ${code}`);
@@ -67,12 +74,8 @@ const net = new NetworkManager({
 
   onMessage(msg) {
     if (!msg || !msg.type) return;
-
-    if (net.role === 'host') {
-      handleHostIncoming(msg);
-    } else if (net.role === 'guest') {
-      handleGuestIncoming(msg);
-    }
+    if (net.role === 'host') handleHostIncoming(msg);
+    else if (net.role === 'guest') handleGuestIncoming(msg);
   },
 
   onPeerLeft(reason) {
@@ -95,7 +98,7 @@ const net = new NetworkManager({
 });
 
 function getMyTeam() {
-  return net.myTeam; // 'blue' in local/host, 'red' in guest
+  return net.myTeam;
 }
 
 function getMyGold() {
@@ -155,12 +158,11 @@ function handleGuestIncoming(msg) {
     applySnapshot(state, msg.data);
 
     if (prevMap !== state.currentMap) {
-      document.getElementById('mapSelect').value = state.currentMap;
-      document.getElementById('mapLegend').textContent = MAPS[state.currentMap].legend;
+      syncMapSelectors(state.currentMap);
     }
 
     document.getElementById('pauseOverlay').classList.toggle('hidden', !state.isPaused);
-    document.getElementById('speedBtn').textContent = `${state.gameSpeed}x`;
+    document.getElementById('speedBtn').textContent = `⏩ ${state.gameSpeed}x`;
 
     if (state.phase === 'ended' && !lastVictoryPhase) {
       lastVictoryPhase = true;
@@ -198,6 +200,8 @@ function leaveMultiplayerToSolo() {
   state.multiplayer = false;
   lastVictoryPhase = false;
   showMpView('setup');
+  buildUnitButtons();
+  updateUnitInspector();
   updateMpButton();
   resetGame();
 }
@@ -230,6 +234,7 @@ function showMpView(view) {
 }
 
 function openMpModal() {
+  closeMenuDrawer();
   document.getElementById('mpModal').classList.remove('hidden');
   if (net.connected) showMpView('connected');
   else if (net.role === 'host') showMpView('hostWait');
@@ -242,16 +247,181 @@ function closeMpModal() {
 
 function updateMpButton() {
   const btn = document.getElementById('mpBtn');
+  const pill = document.getElementById('mpHeaderPill');
   if (net.connected) {
-    btn.textContent = `🟢 ${net.roomCode}`;
-    btn.className = 'btn-game text-[11px] font-bold px-2 py-0.5 rounded-lg bg-emerald-600 text-white border border-emerald-400 shrink-0';
+    btn.textContent = `🟢 Sala ${net.roomCode} (Conectado)`;
+    btn.className = 'btn-game font-game text-xs py-2 px-3 rounded-xl bg-emerald-600 text-white border border-emerald-400 w-full';
+    pill.textContent = `1v1 · ${net.roomCode}`;
+    pill.classList.remove('hidden');
   } else if (net.role === 'host') {
-    btn.textContent = `⏳ ${net.roomCode}`;
-    btn.className = 'btn-game text-[11px] font-bold px-2 py-0.5 rounded-lg bg-amber-600 text-white border border-amber-400 shrink-0';
+    btn.textContent = `⏳ Sala ${net.roomCode} (Esperando...)`;
+    btn.className = 'btn-game font-game text-xs py-2 px-3 rounded-xl bg-amber-600 text-white border border-amber-400 w-full';
+    pill.classList.add('hidden');
   } else {
-    btn.textContent = '🌐 1v1';
-    btn.className = 'btn-game text-[11px] font-bold px-2 py-0.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white border border-indigo-400 shrink-0';
+    btn.textContent = '🌐 Sala 1v1 con Amigos';
+    btn.className = 'btn-game font-game text-xs py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white border border-indigo-400 w-full';
+    pill.classList.add('hidden');
   }
+}
+
+// =========================================================================
+// HOME SCREEN, MENU DRAWER & UNIT INSPECTOR
+// =========================================================================
+function initHomeMascots() {
+  const el = document.getElementById('homeMascots');
+  if (!el) return;
+  el.innerHTML = [
+    getUnitSvg('escudero', 'blue'),
+    getUnitSvg('mago', 'blue'),
+    getUnitSvg('asesino', 'red')
+  ].join('');
+}
+
+function populateMenuDemoUnits() {
+  resetMatchState(state);
+  // Pequeña escuadra ambiental de demostración visible detrás del menú
+  const demo = [
+    { type: 'escudero', team: 'blue', x: 165, y: 540 },
+    { type: 'espadachin', team: 'blue', x: 225, y: 515 },
+    { type: 'mago', team: 'blue', x: 285, y: 545 },
+    { type: 'arquero', team: 'blue', x: 120, y: 585 },
+    { type: 'escudero', team: 'red', x: 285, y: 165 },
+    { type: 'lancero', team: 'red', x: 225, y: 185 },
+    { type: 'arquero', team: 'red', x: 155, y: 160 }
+  ];
+  demo.forEach((d) => spawnUnit(state, d.type, d.team, d.x, d.y));
+}
+
+function showHomeOverlay() {
+  closeMenuDrawer();
+  document.getElementById('victoryOverlay').classList.add('hidden');
+  document.getElementById('perkModal').classList.add('hidden');
+  document.getElementById('unitInfoPopover').classList.add('hidden');
+  const best = getBestDefenseWave();
+  const badge = document.getElementById('homeBestWaveBadge');
+  if (best > 0) {
+    badge.textContent = `Récord ${best}/10`;
+    badge.classList.remove('hidden');
+  } else {
+    badge.classList.add('hidden');
+  }
+  if (!state.multiplayer) {
+    state.gameMode = 'skirmish';
+    populateMenuDemoUnits();
+  }
+  document.getElementById('gameCabinet').classList.add('in-menu');
+  document.getElementById('homeOverlay').classList.remove('hidden');
+  resizeCanvas();
+}
+
+function showPerkModal(clearedWave, rewardGold) {
+  const modal = document.getElementById('perkModal');
+  document.getElementById('perkModalTitle').textContent = `¡Oleada ${clearedWave} superada!`;
+  document.getElementById('perkModalSub').textContent =
+    `+${rewardGold}🪙 recompensa · Supervivientes curados +20%. Elige 1 mejora:`;
+
+  const list = document.getElementById('perkChoicesList');
+  list.innerHTML = '';
+  state.defense.perkChoices.forEach((perk) => {
+    const btn = document.createElement('button');
+    btn.className =
+      'btn-game w-full flex items-center gap-2.5 p-2.5 rounded-2xl bg-white hover:bg-amber-50 border-2 border-amber-300 text-left';
+    btn.innerHTML = `
+      <span class="text-2xl leading-none shrink-0">${perk.icon}</span>
+      <div class="min-w-0">
+        <div class="font-game text-sm text-slate-800 leading-tight">${perk.name}</div>
+        <div class="text-[11px] text-slate-600 leading-snug mt-0.5">${perk.desc}</div>
+      </div>
+    `;
+    btn.addEventListener('click', () => {
+      Sound.play('spawn');
+      perk.apply(state);
+      state.defense.awaitingPerk = false;
+      state.defense.perkChoices = [];
+      modal.classList.add('hidden');
+      updateHUD();
+      showToast(`${perk.icon} ${perk.name} aplicada`);
+    });
+    list.appendChild(btn);
+  });
+
+  modal.classList.remove('hidden');
+}
+
+function hideHomeOverlay() {
+  document.getElementById('homeOverlay').classList.add('hidden');
+  document.getElementById('gameCabinet').classList.remove('in-menu');
+  resizeCanvas();
+}
+
+function openMenuDrawer() {
+  document.getElementById('unitInfoPopover').classList.add('hidden');
+  document.getElementById('menuDrawer').classList.remove('hidden');
+}
+
+function closeMenuDrawer() {
+  document.getElementById('menuDrawer').classList.add('hidden');
+}
+
+function syncMapSelectors(mapKey) {
+  document.getElementById('mapSelect').value = mapKey;
+  document.getElementById('mapLegend').textContent = MAPS[mapKey].legend;
+  const homeDesc = document.getElementById('homeMapDesc');
+  if (homeDesc) homeDesc.textContent = MAPS[mapKey].legend;
+  document.querySelectorAll('.home-map-pill').forEach((btn) => {
+    btn.classList.toggle('map-pill-active', btn.dataset.map === mapKey);
+  });
+}
+
+function updateUnitInspector() {
+  const typeId = state.selectedUnitType;
+  const def = UNIT_TYPES[typeId];
+  const det = UNIT_DETAILS[typeId];
+  if (!def || !det) return;
+
+  const team = getMyTeam();
+  const keyIndex = UNIT_ORDER.indexOf(typeId) + 1;
+  const svgHtml = getUnitSvg(typeId, team);
+  const dmgLabel = typeId === 'curandero' ? 'CURA' : 'DAÑO';
+  const statsHtml = `
+    <div class="bg-[#e8d3a6] rounded-xl py-1.5 border border-[#b08952]">
+      <div class="text-[9px] text-[#6e4526] font-bold">VIDA</div>
+      <div class="font-game text-emerald-800 text-xs">${def.hp}</div>
+    </div>
+    <div class="bg-[#e8d3a6] rounded-xl py-1.5 border border-[#b08952]">
+      <div class="text-[9px] text-[#6e4526] font-bold">${dmgLabel}</div>
+      <div class="font-game text-rose-800 text-xs">${def.dmg}</div>
+    </div>
+    <div class="bg-[#e8d3a6] rounded-xl py-1.5 border border-[#b08952]">
+      <div class="text-[9px] text-[#6e4526] font-bold">ALCANCE</div>
+      <div class="font-game text-blue-800 text-xs">${def.range}</div>
+    </div>
+    <div class="bg-[#e8d3a6] rounded-xl py-1.5 border border-[#b08952]">
+      <div class="text-[9px] text-[#6e4526] font-bold">VEL.</div>
+      <div class="font-game text-amber-800 text-xs">${def.speed}</div>
+    </div>
+  `;
+
+  // Desktop sidebar
+  document.getElementById('sideUnitKey').textContent = `Tecla ${keyIndex}`;
+  document.getElementById('sideUnitSvg').innerHTML = svgHtml;
+  document.getElementById('sideUnitName').textContent = def.name;
+  document.getElementById('sideUnitCost').textContent = `${def.cost}🪙`;
+  document.getElementById('sideUnitRole').textContent = det.role;
+  document.getElementById('sideUnitStats').innerHTML = statsHtml;
+  document.getElementById('sideUnitSpecial').textContent = det.special;
+  document.getElementById('sideUnitStrong').textContent = det.strong;
+  document.getElementById('sideUnitWeak').textContent = det.weak;
+
+  // Mobile popover
+  document.getElementById('popUnitSvg').innerHTML = svgHtml;
+  document.getElementById('popUnitName').textContent = def.name;
+  document.getElementById('popUnitCost').textContent = `${def.cost}🪙`;
+  document.getElementById('popUnitRole').textContent = det.role;
+  document.getElementById('popUnitStats').innerHTML = statsHtml;
+  document.getElementById('popUnitSpecial').textContent = det.special;
+  document.getElementById('popUnitStrong').textContent = det.strong;
+  document.getElementById('popUnitWeak').textContent = det.weak;
 }
 
 // =========================================================================
@@ -270,36 +440,65 @@ function renderSynergyBadges() {
   const myTeam = getMyTeam();
   const mySyn = state.activeSynergies[myTeam] || {};
   const activeKeys = Object.keys(mySyn).filter((k) => mySyn[k]);
+
   if (activeKeys.length === 0) {
     bar.innerHTML =
-      '<span class="text-[11px] text-amber-900/60 italic">Elige unidad abajo y toca tu zona inferior para desplegar.</span>';
-    return;
+      '<span class="text-[11px] text-amber-900/65 italic">Toca tu zona inferior para desplegar tropas.</span>';
+  } else {
+    bar.innerHTML = activeKeys
+      .map((k) => {
+        const info = SYNERGY_INFO[k];
+        return `<span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm ${info.color}">✨ ${info.name}: ${info.desc}</span>`;
+      })
+      .join('');
   }
-  bar.innerHTML = activeKeys
-    .map((k) => {
-      const info = SYNERGY_INFO[k];
-      return `<span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm ${info.color}">✨ ${info.name}: ${info.desc}</span>`;
-    })
-    .join('');
+
+  // Actualizar lista completa de sinergias en el panel lateral PC (estilo pergamino)
+  const sideList = document.getElementById('sideSynergyList');
+  if (sideList) {
+    sideList.innerHTML = Object.entries(SYNERGY_INFO)
+      .map(([key, info]) => {
+        const active = Boolean(mySyn[key]);
+        return `
+          <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border ${
+            active
+              ? 'bg-amber-300/45 border-amber-700 text-[#2c1a0e]'
+              : 'bg-[#ead8b1] border-[#c4a56e] text-[#6e492b]'
+          }">
+            <div class="min-w-0">
+              <div class="font-game text-xs leading-tight ${active ? 'text-[#3b1f0b]' : 'text-[#4a2c16]'}">${
+                active ? '✨ ' : ''
+              }${info.name}</div>
+              <div class="text-[10px] truncate">${info.desc}</div>
+            </div>
+            <span class="text-[10px] font-bold shrink-0 ${active ? 'text-emerald-800' : 'text-[#9c7b52]'}">${
+              active ? 'ACTIVA' : '—'
+            }</span>
+          </div>
+        `;
+      })
+      .join('');
+  }
 }
 
 function updateUnitButtonStyles() {
   const selDef = UNIT_TYPES[state.selectedUnitType];
   const synergyPeers = selDef ? selDef.synergiesWith : [];
   const gold = getMyGold();
+  const selClass = getMyTeam() === 'red' ? 'unit-selected-red' : 'unit-selected';
 
   UNIT_ORDER.forEach((typeId) => {
     const btn = document.getElementById(`btn-unit-${typeId}`);
     if (!btn) return;
-    btn.classList.remove('unit-selected', 'unit-synergy-hint');
+    btn.classList.remove('unit-selected', 'unit-selected-red', 'unit-synergy-hint');
 
     if (typeId === state.selectedUnitType) {
-      btn.classList.add('unit-selected');
+      btn.classList.add(selClass);
     } else if (synergyPeers.includes(typeId)) {
       btn.classList.add('unit-synergy-hint');
     }
 
-    const canAfford = (!state.multiplayer && state.sandboxMode) || gold >= UNIT_TYPES[typeId].cost;
+    const canAfford = gold >= UNIT_TYPES[typeId].cost;
     btn.disabled = !canAfford || state.phase === 'ended';
   });
 }
@@ -309,8 +508,7 @@ function updateHUD() {
   const isGuest = net.role === 'guest';
   const myGold = getMyGold();
 
-  document.getElementById('myGoldDisplay').textContent =
-    !state.multiplayer && state.sandboxMode ? '∞' : Math.floor(myGold);
+  document.getElementById('myGoldDisplay').textContent = Math.floor(myGold);
   document.getElementById('myTeamDot').textContent = myTeam === 'red' ? '🔴' : '🔵';
 
   const myCount = state.units.filter((u) => u.team === myTeam && u.hp > 0).length;
@@ -318,20 +516,33 @@ function updateHUD() {
   capEl.textContent = `${myCount}/${MAX_UNITS_PER_TEAM}`;
   capEl.className = `font-game text-xs leading-none ${myTeam === 'red' ? 'text-rose-300' : 'text-sky-300'}`;
 
-  document.getElementById('blueBannerHp').textContent = Math.ceil(state.banners.blue.hp);
-  document.getElementById('redBannerHp').textContent = Math.ceil(state.banners.red.hp);
+  const blueHp = Math.ceil(state.banners.blue.hp);
+  const redHp = Math.ceil(state.banners.red.hp);
+  const isDefense = state.gameMode === 'defense';
+
+  document.getElementById('skirmishHudCenter').classList.toggle('hidden', isDefense);
+  document.getElementById('defenseHudCenter').classList.toggle('hidden', !isDefense);
+
+  if (isDefense) {
+    document.getElementById('defenseWaveNum').textContent = `${state.defense.wave}/${state.defense.maxWaves}`;
+    document.getElementById('towerHpText').textContent = blueHp;
+    document.getElementById('towerHpBar').style.width = `${Math.max(0, (state.banners.blue.hp / state.banners.blue.maxHp) * 100)}%`;
+  } else {
+    document.getElementById('blueBannerHp').textContent = blueHp;
+    document.getElementById('redBannerHp').textContent = redHp;
+    document.getElementById('blueBannerBar').style.width = `${Math.max(0, (state.banners.blue.hp / state.banners.blue.maxHp) * 100)}%`;
+    document.getElementById('redBannerBar').style.width = `${Math.max(0, (state.banners.red.hp / state.banners.red.maxHp) * 100)}%`;
+  }
 
   const fightBtn = document.getElementById('fightBtn');
   const phaseBadge = document.getElementById('phaseBadge');
   const mapSelect = document.getElementById('mapSelect');
   const mapLegend = document.getElementById('mapLegend');
-  const sandboxBtn = document.getElementById('sandboxBtn');
   const speedBtn = document.getElementById('speedBtn');
   const pauseBtn = document.getElementById('pauseBtn');
   const resetBtn = document.getElementById('resetBtn');
   const mpStatusBanner = document.getElementById('mpStatusBanner');
 
-  sandboxBtn.disabled = state.multiplayer;
   speedBtn.disabled = isGuest;
   pauseBtn.disabled = isGuest;
   resetBtn.disabled = isGuest;
@@ -339,25 +550,35 @@ function updateHUD() {
   if (state.phase === 'prep') {
     fightBtn.classList.remove('hidden');
     phaseBadge.classList.add('hidden');
-    mapSelect.disabled = isGuest;
+    mapSelect.disabled = isGuest || (isDefense && state.defense.wave > 1);
     mapLegend.classList.remove('hidden');
 
-    if (state.multiplayer) {
+    if (isDefense) {
+      const waveDef = DEFENSE_WAVES[Math.min(state.defense.wave - 1, DEFENSE_WAVES.length - 1)];
+      fightBtn.textContent = `🛡️ ¡OLEADA ${state.defense.wave}!`;
+      mapLegend.textContent = `🏰 Oleada ${waveDef.wave} (${waveDef.title}): ${waveDef.preview}`;
+      mpStatusBanner.classList.add('hidden');
+    } else if (state.multiplayer) {
       const amIReady = state.ready[myTeam];
       const isRivalReady = state.ready[myTeam === 'blue' ? 'red' : 'blue'];
       fightBtn.textContent = amIReady ? '⏳ Listo ✓' : '✅ ¡Listo!';
+      mapLegend.textContent = MAPS[state.currentMap].legend;
       mpStatusBanner.classList.remove('hidden');
       mpStatusBanner.textContent = isRivalReady
         ? '🌐 Rival listo · Pulsa ✅ ¡Listo! para empezar'
         : '🌐 1v1 · Preparación a ciegas (tus tropas están ocultas)';
     } else {
       fightBtn.textContent = '⚔️ ¡PELEAR!';
+      mapLegend.textContent = MAPS[state.currentMap].legend;
       mpStatusBanner.classList.add('hidden');
     }
   } else {
     fightBtn.classList.add('hidden');
     phaseBadge.classList.remove('hidden');
-    phaseBadge.textContent = state.phase === 'battle' ? 'Combate' : 'Fin';
+    phaseBadge.textContent =
+      state.phase === 'battle'
+        ? isDefense ? `Oleada ${state.defense.wave}` : 'Combate'
+        : 'Fin';
     mapSelect.disabled = true;
     mapLegend.classList.add('hidden');
     mpStatusBanner.classList.add('hidden');
@@ -372,6 +593,23 @@ function showVictoryBanner(winner) {
   const sub = document.getElementById('victorySubtitle');
   const icon = document.getElementById('victoryIcon');
   const iWon = winner === getMyTeam();
+
+  if (state.gameMode === 'defense') {
+    const best = getBestDefenseWave();
+    if (iWon) {
+      icon.textContent = '🏰';
+      title.textContent = '¡Torre Salvada!';
+      title.className = 'font-game text-2xl text-amber-600 mb-1';
+      sub.textContent = `Has resistido las ${state.defense.maxWaves} oleadas. Récord: ${best}/${state.defense.maxWaves}.`;
+    } else {
+      icon.textContent = '💥';
+      title.textContent = `¡Torre Caída!`;
+      title.className = 'font-game text-2xl text-red-600 mb-1';
+      sub.textContent = `Llegaste a la oleada ${state.defense.wave}/${state.defense.maxWaves} · Mejor récord: ${best}.`;
+    }
+    overlay.classList.remove('hidden');
+    return;
+  }
 
   if (iWon) {
     icon.textContent = '🏆';
@@ -390,20 +628,21 @@ function showVictoryBanner(winner) {
 function buildUnitButtons() {
   const container = document.getElementById('unitButtons');
   container.innerHTML = '';
-  UNIT_ORDER.forEach((typeId) => {
+  const team = getMyTeam();
+
+  UNIT_ORDER.forEach((typeId, index) => {
     const u = UNIT_TYPES[typeId];
     const btn = document.createElement('button');
     btn.id = `btn-unit-${typeId}`;
     btn.addEventListener('click', () => selectUnit(typeId));
     btn.className =
-      'btn-game shrink-0 flex flex-col items-center justify-between bg-[#3b3836] hover:bg-[#4a4643] border-2 border-[#5c5652] rounded-xl px-2 py-1 min-w-[64px] sm:min-w-[76px] text-white';
+      'unit-card shrink-0 flex flex-col items-center justify-between rounded-2xl px-1 pt-1 pb-1 min-w-[58px] flex-1 max-w-[74px]';
     btn.innerHTML = `
-      <div class="flex items-center justify-between w-full gap-1">
-        <span class="text-sm sm:text-base leading-none">${u.icon}</span>
-        <span class="font-game text-[10px] px-1 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/40 leading-none">${u.cost}🪙</span>
-      </div>
-      <span class="font-game text-[10px] sm:text-[11px] leading-tight mt-0.5">${u.name}</span>
-      <span class="text-[8px] text-slate-300 leading-none mt-0.5">${u.desc}</span>
+      <span class="hidden lg:inline-block absolute top-1 left-1.5 text-[9px] font-mono text-[#7a4b2a] font-bold leading-none">${index + 1}</span>
+      <span class="absolute top-0.5 right-0.5 z-10 font-game text-[9px] px-1 py-0.5 rounded-md bg-amber-500/30 text-amber-950 border border-amber-800/40 leading-none">${u.cost}🪙</span>
+      <div class="mt-3 flex items-center justify-center pointer-events-none">${getUnitSvg(typeId, team)}</div>
+      <span class="font-game text-[9.5px] leading-tight mt-0.5 truncate w-full text-center text-[#2c1a0e]">${u.name}</span>
+      <span class="text-[8px] text-[#6e4526] font-medium leading-none truncate w-full text-center">${u.desc}</span>
     `;
     container.appendChild(btn);
   });
@@ -417,12 +656,12 @@ function selectUnit(typeId) {
   Sound.init();
   state.selectedUnitType = typeId;
   updateUnitButtonStyles();
+  updateUnitInspector();
 }
 
 function tryDeployAt(wx, wy) {
   const myTeam = getMyTeam();
 
-  // Si es Invitado en 1v1, enviar orden al Anfitrión
   if (net.role === 'guest') {
     if (!isValidDeploySpot(state.currentMap, wx, wy, 'red')) {
       state.effects.push({ type: 'invalidX', x: wx, y: wy, life: 0.45, maxLife: 0.45 });
@@ -438,34 +677,26 @@ function tryDeployAt(wx, wy) {
     return;
   }
 
-  // Modo Local o Anfitrión (Azul)
-  let team = null;
-  if (isValidDeploySpot(state.currentMap, wx, wy, myTeam)) {
-    team = myTeam;
-  } else if (!state.multiplayer && state.sandboxMode && isValidDeploySpot(state.currentMap, wx, wy, 'red')) {
-    team = 'red';
-  } else {
+  if (!isValidDeploySpot(state.currentMap, wx, wy, myTeam)) {
     state.effects.push({ type: 'invalidX', x: wx, y: wy, life: 0.45, maxLife: 0.45 });
     Sound.play('invalid');
     return;
   }
 
-  const teamCount = state.units.filter((u) => u.team === team && u.hp > 0).length;
+  const teamCount = state.units.filter((u) => u.team === myTeam && u.hp > 0).length;
   if (teamCount >= MAX_UNITS_PER_TEAM) {
     showToast(`Límite de ${MAX_UNITS_PER_TEAM} unidades alcanzado`);
     return;
   }
 
   const def = UNIT_TYPES[state.selectedUnitType];
-  if (state.multiplayer || !state.sandboxMode) {
-    if (state.blueGold < def.cost) {
-      showToast('¡No tienes suficiente oro!');
-      return;
-    }
-    state.blueGold -= def.cost;
+  if (state.blueGold < def.cost) {
+    showToast('¡No tienes suficiente oro!');
+    return;
   }
+  state.blueGold -= def.cost;
 
-  spawnUnit(state, state.selectedUnitType, team, wx, wy);
+  spawnUnit(state, state.selectedUnitType, myTeam, wx, wy);
   Sound.play('spawn');
   recalculateSynergies(state, renderSynergyBadges);
   updateHUD();
@@ -475,12 +706,12 @@ function tryDeployAt(wx, wy) {
 function changeMap(mapKey) {
   if (net.role === 'guest') return;
   if (state.phase !== 'prep') {
-    document.getElementById('mapSelect').value = state.currentMap;
+    syncMapSelectors(state.currentMap);
     showToast('Cambia de mapa en fase de Preparación');
     return;
   }
   state.currentMap = mapKey;
-  document.getElementById('mapLegend').textContent = MAPS[state.currentMap].legend;
+  syncMapSelectors(mapKey);
   resetGame();
 }
 
@@ -488,7 +719,7 @@ function toggleSpeed() {
   if (net.role === 'guest') return;
   state.gameSpeed = state.gameSpeed === 1 ? 2 : 1;
   const btn = document.getElementById('speedBtn');
-  btn.textContent = `${state.gameSpeed}x`;
+  btn.textContent = `⏩ ${state.gameSpeed}x`;
   btn.classList.toggle('bg-amber-600', state.gameSpeed === 2);
   btn.classList.toggle('bg-slate-700', state.gameSpeed === 1);
   sendSnapshotNow();
@@ -497,35 +728,32 @@ function toggleSpeed() {
 function togglePause() {
   if (net.role === 'guest' || state.phase === 'ended') return;
   state.isPaused = !state.isPaused;
-  document.getElementById('pauseBtn').textContent = state.isPaused ? '▶️' : '⏸️';
+  document.getElementById('pauseBtn').textContent = state.isPaused ? '▶️ Seguir' : '⏸️ Pausa';
   document.getElementById('pauseOverlay').classList.toggle('hidden', !state.isPaused);
   sendSnapshotNow();
 }
 
 function toggleMute() {
   Sound.muted = !Sound.muted;
-  document.getElementById('muteBtn').textContent = Sound.muted ? '🔇' : '🔊';
-}
-
-function toggleSandbox() {
-  if (state.multiplayer) return;
-  state.sandboxMode = !state.sandboxMode;
-  const btn = document.getElementById('sandboxBtn');
-  const hint = document.getElementById('sandboxHint');
-  if (state.sandboxMode) {
-    btn.classList.replace('bg-slate-700', 'bg-purple-600');
-    hint.classList.remove('hidden');
-    showToast('Modo Pruebas ON: Oro infinito');
-  } else {
-    btn.classList.replace('bg-purple-600', 'bg-slate-700');
-    hint.classList.add('hidden');
-  }
-  updateHUD();
+  document.getElementById('muteBtn').textContent = Sound.muted ? '🔇 Mudo' : '🔊 Voz';
 }
 
 function startBattleOrReady() {
   if (state.phase !== 'prep') return;
+  if (state.gameMode === 'defense' && state.defense.awaitingPerk) return;
   Sound.init();
+  document.getElementById('unitInfoPopover').classList.add('hidden');
+
+  if (state.gameMode === 'defense') {
+    state.defense.waveTime = 0;
+    state.defense.spawnQueue = buildWaveSpawnQueue(state.defense.wave);
+    state.phase = 'battle';
+    recalculateSynergies(state, renderSynergyBadges);
+    updateHUD();
+    const waveDef = DEFENSE_WAVES[Math.min(state.defense.wave - 1, DEFENSE_WAVES.length - 1)];
+    showToast(`🏰 ¡Oleada ${waveDef.wave}: ${waveDef.title}!`);
+    return;
+  }
 
   if (state.multiplayer) {
     if (net.role === 'guest') {
@@ -568,9 +796,10 @@ function resetGame() {
   }
   resetMatchState(state);
   lastVictoryPhase = false;
-  document.getElementById('pauseBtn').textContent = '⏸️';
+  document.getElementById('pauseBtn').textContent = '⏸️ Pausa';
   document.getElementById('pauseOverlay').classList.add('hidden');
   document.getElementById('victoryOverlay').classList.add('hidden');
+  document.getElementById('perkModal').classList.add('hidden');
   recalculateSynergies(state, renderSynergyBadges);
   updateHUD();
   sendSnapshotNow();
@@ -598,7 +827,6 @@ function clientToWorld(clientX, clientY) {
   const rect = canvas.getBoundingClientRect();
   const sx = (clientX - rect.left - viewport.offsetX) / viewport.scale;
   const sy = (clientY - rect.top - viewport.offsetY) / viewport.scale;
-  // Si somos Invitado (Rojo), la cámara está girada 180°, así que invertimos al mundo real
   if (getMyTeam() === 'red') {
     return { x: WORLD_W - sx, y: WORLD_H - sy };
   }
@@ -606,14 +834,66 @@ function clientToWorld(clientX, clientY) {
 }
 
 function setupEvents() {
+  // Pantalla de inicio
+  document.querySelectorAll('.home-map-pill').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      Sound.init();
+      state.currentMap = btn.dataset.map;
+      syncMapSelectors(state.currentMap);
+    });
+  });
+
+  document.getElementById('homePlayDefenseBtn').addEventListener('click', () => {
+    Sound.init();
+    if (state.multiplayer) leaveMultiplayerToSolo();
+    state.gameMode = 'defense';
+    hideHomeOverlay();
+    resetGame();
+  });
+
+  document.getElementById('homePlayAiBtn').addEventListener('click', () => {
+    Sound.init();
+    if (state.multiplayer) leaveMultiplayerToSolo();
+    state.gameMode = 'skirmish';
+    hideHomeOverlay();
+    resetGame();
+  });
+
+  document.getElementById('homePlayMpBtn').addEventListener('click', () => {
+    Sound.init();
+    state.gameMode = 'skirmish';
+    hideHomeOverlay();
+    openMpModal();
+  });
+
+  // HUD & Menú de ajustes
   document.getElementById('fightBtn').addEventListener('click', startBattleOrReady);
+  document.getElementById('menuBtn').addEventListener('click', openMenuDrawer);
+  document.getElementById('closeMenuBtn').addEventListener('click', closeMenuDrawer);
+  document.getElementById('menuDrawer').addEventListener('click', (e) => {
+    if (e.target.id === 'menuDrawer') closeMenuDrawer();
+  });
+
   document.getElementById('mapSelect').addEventListener('change', (e) => changeMap(e.target.value));
-  document.getElementById('sandboxBtn').addEventListener('click', toggleSandbox);
   document.getElementById('speedBtn').addEventListener('click', toggleSpeed);
   document.getElementById('pauseBtn').addEventListener('click', togglePause);
   document.getElementById('muteBtn').addEventListener('click', toggleMute);
-  document.getElementById('resetBtn').addEventListener('click', resetGame);
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    resetGame();
+    closeMenuDrawer();
+  });
+  document.getElementById('homeMenuBtn').addEventListener('click', showHomeOverlay);
   document.getElementById('newBattleBtn').addEventListener('click', resetGame);
+  document.getElementById('victoryHomeBtn').addEventListener('click', showHomeOverlay);
+
+  // Popover de ficha de unidad (móvil)
+  document.getElementById('mobileInfoBtn').addEventListener('click', () => {
+    updateUnitInspector();
+    document.getElementById('unitInfoPopover').classList.toggle('hidden');
+  });
+  document.getElementById('closeUnitInfoBtn').addEventListener('click', () => {
+    document.getElementById('unitInfoPopover').classList.add('hidden');
+  });
 
   // Modal Multijugador 1v1
   document.getElementById('mpBtn').addEventListener('click', openMpModal);
@@ -652,6 +932,36 @@ function setupEvents() {
     closeMpModal();
   });
 
+  // Atajos de teclado para PC
+  window.addEventListener('keydown', (e) => {
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
+    const homeVisible = !document.getElementById('homeOverlay').classList.contains('hidden');
+    const mpVisible = !document.getElementById('mpModal').classList.contains('hidden');
+
+    if (e.key === 'Escape') {
+      closeMenuDrawer();
+      closeMpModal();
+      document.getElementById('unitInfoPopover').classList.add('hidden');
+      return;
+    }
+    if (homeVisible || mpVisible) return;
+
+    if (e.key >= '1' && e.key <= '7') {
+      const idx = Number(e.key) - 1;
+      if (UNIT_ORDER[idx]) selectUnit(UNIT_ORDER[idx]);
+    } else if (e.code === 'Space') {
+      e.preventDefault();
+      if (state.phase === 'prep') startBattleOrReady();
+    } else if (e.key.toLowerCase() === 'p') {
+      togglePause();
+    } else if (e.key.toLowerCase() === 'r') {
+      resetGame();
+    } else if (e.key.toLowerCase() === 'm') {
+      toggleMute();
+    }
+  });
+
+  // Eventos táctiles y de ratón sobre el Canvas
   canvas.addEventListener('pointermove', (e) => {
     const pt = clientToWorld(e.clientX, e.clientY);
     state.pointerWorld.x = pt.x;
@@ -666,6 +976,7 @@ function setupEvents() {
   canvas.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     Sound.init();
+    document.getElementById('unitInfoPopover').classList.add('hidden');
     if (state.phase === 'ended' || state.isPaused) return;
 
     const pt = clientToWorld(e.clientX, e.clientY);
@@ -685,6 +996,9 @@ function setupEvents() {
 const simCallbacks = {
   onHudChange: updateHUD,
   onSynergiesChange: renderSynergyBadges,
+  onWaveCleared: (clearedWave, rewardGold) => {
+    showPerkModal(clearedWave, rewardGold);
+  },
   onVictory: (winner) => {
     showVictoryBanner(winner);
     sendSnapshotNow();
@@ -701,7 +1015,6 @@ function gameLoop(timestamp) {
   const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
   lastTime = timestamp;
 
-  // Solo el Anfitrión (o modo Solo) ejecuta la simulación
   if (net.role !== 'guest') {
     updateSimulation(state, dt, simCallbacks);
 
@@ -712,6 +1025,8 @@ function gameLoop(timestamp) {
         sendSnapshotNow();
       }
     }
+  } else {
+    state.animTime = (state.animTime || 0) + dt;
   }
 
   renderGame(ctx, canvas, viewport, state, {
@@ -728,18 +1043,30 @@ function checkAutoJoinFromUrl() {
   if (room && room.trim().length === 4) {
     const cleanCode = room.trim().toUpperCase();
     document.getElementById('joinCodeInput').value = cleanCode;
+    hideHomeOverlay();
     openMpModal();
     net.joinRoom(cleanCode);
   }
 }
 
 window.addEventListener('DOMContentLoaded', () => {
+  preloadAllSprites();
   canvas = document.getElementById('gameCanvas');
   ctx = canvas.getContext('2d');
+  initHomeMascots();
   buildUnitButtons();
+  updateUnitInspector();
+  renderSynergyBadges();
   resizeCanvas();
   setupEvents();
   updateHUD();
+  const best = getBestDefenseWave();
+  if (best > 0) {
+    const badge = document.getElementById('homeBestWaveBadge');
+    badge.textContent = `Récord ${best}/10`;
+    badge.classList.remove('hidden');
+  }
+  populateMenuDemoUnits();
   checkAutoJoinFromUrl();
   requestAnimationFrame(gameLoop);
 });

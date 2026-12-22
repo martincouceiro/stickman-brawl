@@ -4,15 +4,39 @@
   user-select: none;
 }
 
+@keyframes oceanDrift {
+  0% { background-position: 0% 0%, 0% 50%; }
+  50% { background-position: 100% 60%, 100% 50%; }
+  100% { background-position: 0% 0%, 0% 50%; }
+}
+
 html, body {
   margin: 0;
   padding: 0;
   width: 100%;
   height: 100dvh;
   overflow: hidden;
-  background-color: #ebe3cf;
   font-family: 'Inter', sans-serif;
   touch-action: manipulation;
+  background-color: #144349;
+  background-image:
+    radial-gradient(circle at 25% 20%, rgba(92, 204, 198, 0.28) 0%, transparent 45%),
+    radial-gradient(circle at 80% 78%, rgba(56, 178, 172, 0.24) 0%, transparent 50%),
+    linear-gradient(135deg, #257175 0%, #16494f 55%, #0d2c31 100%);
+  background-size: 160% 160%, 140% 140%, 100% 100%;
+  animation: oceanDrift 16s ease-in-out infinite;
+}
+
+.home-backdrop {
+  background: radial-gradient(circle at 50% 45%, rgba(12, 42, 47, 0.22) 0%, rgba(10, 34, 38, 0.62) 100%);
+  backdrop-filter: blur(1.5px);
+}
+
+#gameCabinet.in-menu > header,
+#gameCabinet.in-menu > .synergy-strip,
+#gameCabinet.in-menu > footer,
+#gameCabinet.in-menu #mapLegend {
+  display: none !important;
 }
 
 .font-game {
@@ -26,32 +50,90 @@ canvas {
   touch-action: none;
 }
 
+/* Paneles de madera tallada estilo Tiny Swords */
+.wood-bar {
+  background: linear-gradient(180deg, #7c4c2b 0%, #5e361c 55%, #4a2914 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 222, 168, 0.22), inset 0 -2px 0 rgba(20, 10, 4, 0.45);
+}
+
+.wood-panel {
+  background: linear-gradient(180deg, #683e22 0%, #4d2c17 100%);
+  border: 3px solid #2b170b;
+  box-shadow: inset 0 2px 0 rgba(255, 222, 168, 0.18), 0 10px 26px rgba(0, 0, 0, 0.42);
+}
+
+.parchment-card {
+  background: linear-gradient(180deg, #fcf3dc 0%, #f1e0b8 100%);
+  border: 3px solid #4a2a14;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.65), 0 12px 30px rgba(0, 0, 0, 0.45);
+}
+
 .btn-game {
   transition: transform 0.08s ease, box-shadow 0.08s ease, border-color 0.15s ease, background-color 0.15s ease;
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.28);
+  box-shadow: 0 3px 0 #24140b, inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 
 .btn-game:active:not(:disabled) {
   transform: translateY(2px);
-  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.28);
+  box-shadow: 0 1px 0 #24140b, inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
 .btn-game:disabled {
-  opacity: 0.42;
+  opacity: 0.45;
   filter: grayscale(0.45);
   cursor: not-allowed;
 }
 
+/* Cartas de tropa estilo pergamino + marco de madera */
+.unit-card {
+  position: relative;
+  background: linear-gradient(180deg, #f9eed2 0%, #e7d2a5 100%);
+  border: 2.5px solid #472814;
+  color: #2c1a0e;
+  transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+  box-shadow: 0 3px 0 #24140b, inset 0 1.5px 0 rgba(255, 255, 255, 0.7);
+}
+
+.unit-card:hover:not(:disabled) {
+  background: linear-gradient(180deg, #fff6e0 0%, #eedbb2 100%);
+}
+
+.unit-card:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.unit-card:disabled {
+  opacity: 0.46;
+  filter: grayscale(0.55);
+  cursor: not-allowed;
+}
+
 .unit-selected {
-  border-color: #38bdf8 !important;
-  background-color: #1e3a5f !important;
-  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.55), 0 3px 0 rgba(0, 0, 0, 0.3) !important;
-  transform: translateY(-2px);
+  border-color: #2563eb !important;
+  background: linear-gradient(180deg, #eff8ff 0%, #bfdbfe 100%) !important;
+  box-shadow: 0 0 0 2.5px rgba(56, 189, 248, 0.8), 0 4px 12px rgba(37, 99, 235, 0.45), 0 3px 0 #1e3a8a !important;
+  transform: translateY(-3px);
+}
+
+.unit-selected-red {
+  border-color: #dc2626 !important;
+  background: linear-gradient(180deg, #fff1f2 0%, #fecdd3 100%) !important;
+  box-shadow: 0 0 0 2.5px rgba(251, 113, 133, 0.8), 0 4px 12px rgba(220, 38, 38, 0.45), 0 3px 0 #7f1d1d !important;
+  transform: translateY(-3px);
+}
+
+@keyframes synergyPulse {
+  0%, 100% { box-shadow: 0 0 6px rgba(251, 191, 36, 0.65), 0 3px 0 #24140b; }
+  50% { box-shadow: 0 0 15px rgba(251, 191, 36, 0.95), 0 3px 0 #24140b; }
 }
 
 .unit-synergy-hint {
-  border-color: #fbbf24 !important;
-  box-shadow: 0 0 10px rgba(251, 191, 36, 0.65), 0 3px 0 rgba(0, 0, 0, 0.3) !important;
+  border-color: #f59e0b !important;
+  animation: synergyPulse 1.8s ease-in-out infinite;
+}
+
+.hp-bar-fill {
+  transition: width 0.2s ease-out;
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -64,10 +146,17 @@ canvas {
 }
 
 @keyframes popIn {
-  0% { transform: scale(0.82); opacity: 0; }
+  0% { transform: scale(0.88); opacity: 0; }
   100% { transform: scale(1); opacity: 1; }
 }
 
 .animate-pop {
-  animation: popIn 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+  animation: popIn 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+}
+
+.map-pill-active {
+  background-color: #2f855a !important;
+  border-color: #22543d !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 0 #1c4532;
 }

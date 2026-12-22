@@ -5,207 +5,427 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="robots" content="noindex, nofollow">
   <title>Stickman Brawl — Monigotes Cápsula</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='11' y='10' width='26' height='32' rx='13' fill='%232563eb' stroke='%231e1b18' stroke-width='3'/%3E%3Cellipse cx='24' cy='21' rx='8' ry='5' fill='%23fde6c4' stroke='%231e1b18' stroke-width='1.5'/%3E%3Ccircle cx='21.5' cy='21' r='1.6' fill='%231e1b18'/%3E%3Ccircle cx='26.5' cy='21' r='1.6' fill='%231e1b18'/%3E%3Crect x='12' y='13' width='24' height='4.5' fill='%2360a5fa' stroke='%231e1b18' stroke-width='1.5'/%3E%3C/svg%3E">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css">
 </head>
-<body class="flex flex-col bg-[#f3ecd8] text-slate-800">
+<body class="w-full h-[100dvh] overflow-hidden flex items-center justify-center md:p-3 lg:p-5 text-slate-800">
 
   <!-- =================================================================== -->
-  <!-- HUD SUPERIOR COMPACTO (VERTICAL MÓVIL)                              -->
+  <!-- CONTENEDOR PRINCIPAL RESPONSIVE (MÓVIL FULLSCREEN / PC CABINA)      -->
   <!-- =================================================================== -->
-  <header class="w-full bg-[#262423] text-white px-2 py-1.5 flex flex-col gap-1.5 shadow-md z-20 border-b-4 border-[#171615]">
-    <!-- Fila 1: Oro, Cap, Vida de Estandartes y Botón Pelear / Listo -->
-    <div class="flex items-center justify-between gap-1.5">
-      <div class="flex items-center gap-1.5">
-        <div class="flex items-center gap-1 bg-amber-500/20 border border-amber-400/50 rounded-xl px-2 py-0.5">
-          <span class="text-sm leading-none">🪙</span>
-          <span id="myGoldDisplay" class="font-game text-base text-amber-300 leading-none">14</span>
-        </div>
-        <div id="myCapBadge" class="flex items-center gap-1 bg-sky-500/20 border border-sky-400/40 rounded-xl px-1.5 py-0.5" title="Tus unidades vivas">
-          <span id="myTeamDot" class="text-[11px] leading-none">🔵</span>
-          <span id="myCapDisplay" class="font-game text-xs text-sky-300 leading-none">0/25</span>
-        </div>
-        <!-- Vida de ambos estandartes -->
-        <div class="flex items-center gap-1 bg-slate-800/90 border border-slate-600 rounded-xl px-2 py-0.5 text-[11px] font-game">
-          <span class="text-sky-400" title="Estandarte Azul">🏳️<span id="blueBannerHp">300</span></span>
-          <span class="text-slate-500">|</span>
-          <span class="text-rose-400" title="Estandarte Rojo">🚩<span id="redBannerHp">300</span></span>
-        </div>
-      </div>
+  <div class="w-full h-full flex items-center justify-center lg:gap-5 max-w-[920px]">
 
-      <div class="flex items-center gap-1">
-        <button id="fightBtn" class="btn-game font-game text-xs sm:text-sm px-3 py-1 rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-600 text-white border border-emerald-300">
-          ⚔️ ¡PELEAR!
-        </button>
-        <div id="phaseBadge" class="hidden font-game text-[11px] px-2 py-1 rounded-xl bg-rose-600 text-white uppercase tracking-wide animate-pulse">
-          Combate
-        </div>
-      </div>
-    </div>
+    <!-- CABINA DE JUEGO (100% en móvil, centrada y enmarcada en madera en PC) -->
+    <div id="gameCabinet" class="in-menu w-full h-full md:max-w-[490px] md:h-[94dvh] md:max-h-[860px] flex flex-col bg-[#47aba9] md:rounded-3xl md:border-[5px] md:border-[#3b2110] md:shadow-[0_24px_60px_rgba(0,0,0,0.65)] overflow-hidden relative">
 
-    <!-- Fila 2: Selector de mapas, 1v1, pruebas, velocidad, pausa, sonido y reinicio -->
-    <div class="flex items-center justify-between gap-1">
-      <div class="flex items-center gap-1 min-w-0">
-        <select id="mapSelect" class="btn-game text-[11px] font-bold px-1.5 py-0.5 rounded-lg bg-emerald-700 text-emerald-50 border border-emerald-500 outline-none max-w-[126px] truncate">
-          <option value="pradera">🌿 Pradera</option>
-          <option value="puentes">🌉 Dos Puentes</option>
-          <option value="bosque">🌲 Bosque Emboscada</option>
-          <option value="colina">⛰️ Colina Central</option>
-          <option value="ruinas">🏛️ Ruinas Partidas</option>
-        </select>
-        <button id="mpBtn" class="btn-game text-[11px] font-bold px-2 py-0.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white border border-indigo-400 shrink-0">
-          🌐 1v1
-        </button>
-        <button id="sandboxBtn" class="btn-game text-[11px] font-bold px-1.5 py-0.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 border border-slate-500 shrink-0" title="Modo Pruebas">
-          🧪
-        </button>
-      </div>
-      <div class="flex items-center gap-1 shrink-0">
-        <button id="speedBtn" class="btn-game text-[11px] font-bold px-2 py-0.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 border border-slate-500">
-          1x
-        </button>
-        <button id="pauseBtn" class="btn-game text-[11px] font-bold px-1.5 py-0.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 border border-slate-500" title="Pausar">
-          ⏸️
-        </button>
-        <button id="muteBtn" class="btn-game text-[11px] font-bold px-1.5 py-0.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 border border-slate-500" title="Sonido">
-          🔊
-        </button>
-        <button id="resetBtn" class="btn-game text-[11px] font-bold px-1.5 py-0.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white border border-amber-400" title="Reiniciar">
-          🔄
-        </button>
-      </div>
-    </div>
-  </header>
-
-  <!-- =================================================================== -->
-  <!-- BARRA DE SINERGIAS ACTIVAS                                          -->
-  <!-- =================================================================== -->
-  <div class="w-full bg-[#e5dcc5] border-b border-[#cfc3a6] px-2 py-1 flex items-center gap-1.5 overflow-x-auto no-scrollbar z-10 min-h-[28px]">
-    <span class="text-[10px] font-bold uppercase tracking-wider text-amber-900/70 shrink-0">Sinergias:</span>
-    <div id="synergyBar" class="flex items-center gap-1.5">
-      <span class="text-[11px] text-amber-900/60 italic">Elige unidad abajo y toca tu zona para desplegar.</span>
-    </div>
-  </div>
-
-  <!-- =================================================================== -->
-  <!-- ARENA VERTICAL 2.5D (CANVAS RESPONSIVE)                             -->
-  <!-- =================================================================== -->
-  <main class="flex-1 relative w-full overflow-hidden flex items-center justify-center" id="arenaContainer">
-    <canvas id="gameCanvas"></canvas>
-
-    <!-- Leyenda táctica del mapa activo durante la preparación -->
-    <div id="mapLegend" class="pointer-events-none absolute top-2 left-1/2 -translate-x-1/2 bg-[#262423]/85 backdrop-blur-sm text-amber-100 text-[10px] sm:text-[11px] font-medium px-3 py-1 rounded-full shadow border border-amber-400/30 z-20 max-w-[92%] truncate">
-      🌿 Pradera: Campo abierto sin obstáculos.
-    </div>
-
-    <!-- Aviso de Modo Pruebas -->
-    <div id="sandboxHint" class="hidden pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 bg-purple-900/90 text-purple-100 text-[11px] font-semibold px-3 py-1 rounded-full shadow border border-purple-400/50 z-20 whitespace-nowrap">
-      🧪 Pruebas: Toca arriba (Rojo) o abajo (Azul)
-    </div>
-
-    <!-- Aviso de estado 1v1 (Preparación a ciegas) -->
-    <div id="mpStatusBanner" class="hidden pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 bg-indigo-950/90 text-indigo-100 text-[11px] font-semibold px-3 py-1 rounded-full shadow border border-indigo-400/50 z-20 whitespace-nowrap">
-      🌐 Sala 1v1 · Preparación a ciegas
-    </div>
-
-    <!-- Mensaje flotante temporal (sin alert) -->
-    <div id="toastMsg" class="hidden pointer-events-none absolute top-10 left-1/2 -translate-x-1/2 bg-slate-900/90 text-amber-300 font-game text-xs px-3.5 py-1.5 rounded-full shadow-lg z-30 whitespace-nowrap">
-    </div>
-
-    <!-- Overlay de Pausa -->
-    <div id="pauseOverlay" class="hidden pointer-events-none absolute inset-0 bg-slate-900/35 flex items-center justify-center z-20">
-      <div class="bg-[#262423]/95 text-white font-game text-2xl px-6 py-3 rounded-2xl border-2 border-slate-500 shadow-xl">
-        ⏸️ PAUSA
-      </div>
-    </div>
-
-    <!-- Overlay de Victoria / Derrota -->
-    <div id="victoryOverlay" class="hidden absolute inset-0 bg-slate-900/60 backdrop-blur-[2px] flex items-center justify-center p-4 z-30">
-      <div class="animate-pop bg-[#faf5e8] border-4 border-[#3a352f] rounded-3xl p-6 max-w-xs w-full text-center shadow-2xl">
-        <div id="victoryIcon" class="text-5xl mb-2">🏆</div>
-        <h2 id="victoryTitle" class="font-game text-2xl text-blue-600 mb-1">¡Victoria!</h2>
-        <p id="victorySubtitle" class="text-sm text-slate-600 mb-5">Has derribado el estandarte rival.</p>
-        <button id="newBattleBtn" class="btn-game font-game text-base px-5 py-2.5 rounded-2xl bg-gradient-to-b from-blue-500 to-blue-700 text-white border border-blue-400 w-full">
-          🔄 Nueva Batalla
-        </button>
-      </div>
-    </div>
-
-    <!-- Modal Multijugador 1v1 (PeerJS) -->
-    <div id="mpModal" class="hidden absolute inset-0 bg-slate-900/70 backdrop-blur-[2px] flex items-center justify-center p-4 z-40">
-      <div class="animate-pop bg-[#faf5e8] border-4 border-[#3a352f] rounded-3xl p-5 max-w-xs w-full shadow-2xl text-slate-800">
-        <div class="flex items-center justify-between mb-3">
-          <h2 class="font-game text-xl text-indigo-700">🌐 Multijugador 1v1</h2>
-          <button id="closeMpModalBtn" class="text-slate-500 hover:text-slate-800 font-bold text-lg leading-none px-2 py-1">✕</button>
+      <!-- =============================================================== -->
+      <!-- HUD SUPERIOR DE MADERA TALLADA (ESTILO TINY SWORDS)             -->
+      <!-- =============================================================== -->
+      <header class="wood-bar w-full text-amber-50 px-2.5 py-2 flex items-center justify-between gap-2 shadow-md z-20 border-b-[3px] border-[#261409]">
+        <!-- Izquierda: Oro y Límite de unidades -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <div class="flex items-center gap-1 bg-[#3a200f]/85 border-2 border-[#c88d3a] rounded-xl px-2 py-1 shadow-inner">
+            <span class="text-sm leading-none">🪙</span>
+            <span id="myGoldDisplay" class="font-game text-base text-amber-300 leading-none min-w-[18px] text-center">14</span>
+          </div>
+          <div id="myCapBadge" class="flex items-center gap-1 bg-[#3a200f]/75 border-2 border-[#8c5a32] rounded-xl px-1.5 py-1" title="Tus unidades vivas">
+            <span id="myTeamDot" class="text-[11px] leading-none">🔵</span>
+            <span id="myCapDisplay" class="font-game text-xs text-sky-200 leading-none">0/25</span>
+          </div>
         </div>
 
-        <!-- Vista: Sin sala -->
-        <div id="mpSetupView" class="flex flex-col gap-3">
-          <button id="createRoomBtn" class="btn-game font-game text-sm px-4 py-2.5 rounded-2xl bg-gradient-to-b from-blue-500 to-blue-700 text-white border border-blue-400 w-full">
-            👑 Crear Sala (Equipo Azul)
+        <!-- Centro: Barras animadas de vida de ambos Estandartes (Skirmish / 1v1) -->
+        <div id="skirmishHudCenter" class="flex-1 max-w-[165px] flex flex-col gap-1 min-w-0">
+          <div class="flex items-center justify-between gap-1 text-[10px] font-game leading-none px-0.5 whitespace-nowrap">
+            <span class="text-sky-200 whitespace-nowrap">🏰<span id="blueBannerHp">300</span></span>
+            <span id="mpHeaderPill" class="hidden text-[9px] px-1.5 py-0.5 rounded-full bg-emerald-600 text-white border border-emerald-300">1v1</span>
+            <span class="text-rose-200 whitespace-nowrap"><span id="redBannerHp">300</span>🚩</span>
+          </div>
+          <div class="w-full h-2.5 bg-[#261409] rounded-full overflow-hidden flex border border-[#8c5a32]">
+            <div class="w-1/2 h-full bg-[#3a200f] flex justify-end border-r border-[#261409]">
+              <div id="blueBannerBar" class="hp-bar-fill h-full bg-gradient-to-r from-blue-600 to-sky-400" style="width: 100%"></div>
+            </div>
+            <div class="w-1/2 h-full bg-[#3a200f] flex justify-start">
+              <div id="redBannerBar" class="hp-bar-fill h-full bg-gradient-to-r from-rose-400 to-red-600" style="width: 100%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Centro alternativo: Modo Defiende la Torre -->
+        <div id="defenseHudCenter" class="hidden flex-1 max-w-[165px] flex flex-col gap-1 min-w-0">
+          <div class="flex items-center justify-between gap-1 text-[10px] font-game leading-none px-0.5 whitespace-nowrap">
+            <span class="text-amber-200 whitespace-nowrap">🏰<span id="defenseWaveNum">1/10</span></span>
+            <span class="text-sky-200 whitespace-nowrap">❤️<span id="towerHpText">350</span></span>
+          </div>
+          <div class="w-full h-2.5 bg-[#261409] rounded-full overflow-hidden border border-[#8c5a32]">
+            <div id="towerHpBar" class="hp-bar-fill h-full bg-gradient-to-r from-blue-600 to-cyan-400" style="width: 100%"></div>
+          </div>
+        </div>
+
+        <!-- Derecha: Botón principal + Menú compacto -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="fightBtn" class="btn-game font-game text-xs sm:text-sm px-3 py-1.5 rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-600 text-white border-2 border-emerald-800 leading-none">
+            ⚔️ ¡PELEAR!
           </button>
+          <div id="phaseBadge" class="hidden font-game text-[11px] px-2.5 py-1.5 rounded-xl bg-rose-600 text-white border border-rose-300 uppercase tracking-wide animate-pulse leading-none">
+            Combate
+          </div>
+          <button id="menuBtn" class="btn-game text-sm px-2 py-1.5 rounded-xl bg-[#8c5a32] hover:bg-[#a16a3d] text-amber-50 border-2 border-[#3a200f] leading-none" title="Menú y ajustes">
+            ⚙️
+          </button>
+        </div>
+      </header>
 
-          <div class="flex items-center gap-2 text-xs text-slate-400">
-            <div class="flex-1 h-px bg-slate-300"></div>
-            <span>o únete con código</span>
-            <div class="flex-1 h-px bg-slate-300"></div>
+      <!-- =============================================================== -->
+      <!-- FRANJA DE PERGAMINO DE SINERGIAS + BOTÓN INFO (MÓVIL)           -->
+      <!-- =============================================================== -->
+      <div class="synergy-strip w-full bg-[#f4e6c4] border-b-2 border-[#7a4b2a] px-2.5 py-1 flex items-center justify-between gap-2 z-10 min-h-[30px]">
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar min-w-0">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-[#6e4020] shrink-0">Sinergias:</span>
+          <div id="synergyBar" class="flex items-center gap-1.5">
+            <span class="text-[11px] text-[#7a4d2b]/80 italic">Toca tu zona inferior para desplegar tropas.</span>
+          </div>
+        </div>
+        <button id="mobileInfoBtn" class="lg:hidden shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#e4cca0] hover:bg-[#d8bc89] text-[#3d210e] border border-[#8c5a32]" title="Info de la unidad seleccionada">
+          ⓘ Ficha
+        </button>
+      </div>
+
+      <!-- =============================================================== -->
+      <!-- ARENA VERTICAL 2.5D (CANVAS RESPONSIVE)                         -->
+      <!-- =============================================================== -->
+      <main class="flex-1 relative w-full overflow-hidden flex items-center justify-center" id="arenaContainer">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Leyenda táctica del mapa activo durante la preparación -->
+        <div id="mapLegend" class="pointer-events-none absolute top-[48%] left-1/2 -translate-x-1/2 -translate-y-1/2 bg-[#3d2312]/90 backdrop-blur-sm text-amber-100 text-[10px] sm:text-[11px] font-medium px-3.5 py-1 rounded-full shadow-lg border-2 border-[#c88d3a]/70 z-20 max-w-[92%] truncate">
+          🌿 Pradera: Campo abierto sin obstáculos.
+        </div>
+
+        <!-- Aviso de estado 1v1 -->
+        <div id="mpStatusBanner" class="hidden pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 bg-indigo-950/90 text-indigo-100 text-[11px] font-semibold px-3 py-1 rounded-full shadow border border-indigo-400/50 z-20 whitespace-nowrap">
+          🌐 Sala 1v1 · Preparación a ciegas
+        </div>
+
+        <!-- Popover de Ficha de Unidad (para móvil — estilo pergamino) -->
+        <div id="unitInfoPopover" class="hidden parchment-card absolute bottom-2 left-2 right-2 text-[#2c1a0e] rounded-2xl p-3 z-30 animate-pop">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <div id="popUnitSvg" class="bg-[#e8d3a6] rounded-xl p-1 border-2 border-[#6e4020] shrink-0"></div>
+              <div>
+                <div class="flex items-center gap-1.5">
+                  <h3 id="popUnitName" class="font-game text-base leading-none text-[#3d210e]">Espadachín</h3>
+                  <span id="popUnitCost" class="font-game text-[11px] px-1.5 py-0.5 rounded bg-amber-600/20 text-amber-900 border border-amber-700/40">1🪙</span>
+                </div>
+                <p id="popUnitRole" class="text-[11px] text-[#6e472b] mt-0.5">Cuerpo a cuerpo rápido</p>
+              </div>
+            </div>
+            <button id="closeUnitInfoBtn" class="text-[#6e4020] hover:text-[#2c1a0e] font-bold text-sm px-1.5 py-0.5">✕</button>
+          </div>
+          <div id="popUnitStats" class="grid grid-cols-4 gap-1.5 mt-2.5 text-center text-[10px]"></div>
+          <p id="popUnitSpecial" class="text-[11px] text-[#3d2312] mt-2 leading-snug"></p>
+          <div class="flex flex-wrap gap-x-3 gap-y-0.5 mt-1.5 text-[10px]">
+            <span class="text-emerald-800 font-semibold">▲ Fuerte: <strong id="popUnitStrong" class="font-bold text-[#2c1a0e]"></strong></span>
+            <span class="text-rose-800 font-semibold">▼ Débil: <strong id="popUnitWeak" class="font-bold text-[#2c1a0e]"></strong></span>
+          </div>
+        </div>
+
+        <!-- Mensaje flotante temporal -->
+        <div id="toastMsg" class="hidden pointer-events-none absolute top-11 left-1/2 -translate-x-1/2 bg-slate-900/92 text-amber-300 font-game text-xs px-3.5 py-1.5 rounded-full shadow-lg border border-amber-400/30 z-30 whitespace-nowrap">
+        </div>
+
+        <!-- Overlay de Pausa -->
+        <div id="pauseOverlay" class="hidden pointer-events-none absolute inset-0 bg-slate-900/40 backdrop-blur-[1px] flex items-center justify-center z-20">
+          <div class="bg-[#262423]/95 text-white font-game text-2xl px-6 py-3 rounded-2xl border-2 border-slate-500 shadow-xl">
+            ⏸️ PAUSA
+          </div>
+        </div>
+
+        <!-- Overlay de Victoria / Derrota -->
+        <div id="victoryOverlay" class="hidden absolute inset-0 bg-[#0e2e33]/75 backdrop-blur-[2px] flex items-center justify-center p-4 z-30">
+          <div class="parchment-card animate-pop rounded-3xl p-6 max-w-xs w-full text-center">
+            <div id="victoryIcon" class="text-5xl mb-2">🏆</div>
+            <h2 id="victoryTitle" class="font-game text-2xl text-blue-700 mb-1">¡Victoria!</h2>
+            <p id="victorySubtitle" class="text-sm text-[#5c3d24] mb-5">Has derribado el estandarte rival.</p>
+            <div class="flex flex-col gap-2">
+              <button id="newBattleBtn" class="btn-game font-game text-base px-5 py-2.5 rounded-2xl bg-gradient-to-b from-blue-500 to-blue-700 text-white border-2 border-blue-900 w-full">
+                🔄 Nueva Batalla
+              </button>
+              <button id="victoryHomeBtn" class="btn-game font-game text-xs px-4 py-2 rounded-xl bg-[#e3cba0] hover:bg-[#d7bb89] text-[#3d210e] border-2 border-[#7a4b2a] w-full">
+                🏠 Volver al Menú
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============================================================= -->
+        <!-- MENÚ COMPACTO DE AJUSTES / PARTIDA (MADERA TALLADA)           -->
+        <!-- ============================================================= -->
+        <div id="menuDrawer" class="hidden absolute inset-0 bg-[#0e2e33]/65 backdrop-blur-[2px] flex items-start justify-end p-3 z-40">
+          <div class="wood-panel animate-pop text-amber-50 rounded-2xl p-4 w-64 flex flex-col gap-3">
+            <div class="flex items-center justify-between border-b border-[#8c5a32]/60 pb-2">
+              <span class="font-game text-base text-amber-200">⚙️ Ajustes de partida</span>
+              <button id="closeMenuBtn" class="text-amber-200/70 hover:text-white font-bold px-1.5">✕</button>
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <label for="mapSelect" class="text-[10px] font-bold uppercase tracking-wider text-amber-200/80">Mapa (solo en preparación)</label>
+              <select id="mapSelect" class="text-xs font-bold px-2.5 py-2 rounded-xl bg-[#f4e6c4] text-[#3b200e] border-2 border-[#2b170b] outline-none">
+                <option value="pradera">🌿 Pradera</option>
+                <option value="puentes">🌉 Dos Puentes</option>
+                <option value="bosque">🌲 Bosque Emboscada</option>
+                <option value="colina">⛰️ Colina Central</option>
+                <option value="ruinas">🏛️ Ruinas Partidas</option>
+              </select>
+            </div>
+
+            <div class="grid grid-cols-3 gap-1.5">
+              <button id="speedBtn" class="btn-game text-xs font-bold py-2 rounded-xl bg-[#8c5a32] hover:bg-[#a16a3d] text-amber-50 border-2 border-[#2b170b]">
+                ⏩ 1x
+              </button>
+              <button id="pauseBtn" class="btn-game text-xs font-bold py-2 rounded-xl bg-[#8c5a32] hover:bg-[#a16a3d] text-amber-50 border-2 border-[#2b170b]">
+                ⏸️ Pausa
+              </button>
+              <button id="muteBtn" class="btn-game text-xs font-bold py-2 rounded-xl bg-[#8c5a32] hover:bg-[#a16a3d] text-amber-50 border-2 border-[#2b170b]">
+                🔊 Voz
+              </button>
+            </div>
+
+            <div class="flex flex-col gap-2 pt-1 border-t border-[#8c5a32]/60">
+              <button id="mpBtn" class="btn-game font-game text-xs py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white border-2 border-blue-950 w-full">
+                🌐 Sala 1v1 con Amigos
+              </button>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button id="resetBtn" class="btn-game font-game text-xs py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white border-2 border-amber-950">
+                  🔄 Reiniciar
+                </button>
+                <button id="homeMenuBtn" class="btn-game font-game text-xs py-2 rounded-xl bg-[#e3cba0] hover:bg-[#d7bb89] text-[#3b200e] border-2 border-[#2b170b]">
+                  🏠 Inicio
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Modal de Mejora entre Oleadas (Defiende la Torre) -->
+        <div id="perkModal" class="hidden absolute inset-0 bg-[#0e2e33]/75 backdrop-blur-[2px] flex items-center justify-center p-4 z-50">
+          <div class="parchment-card animate-pop rounded-3xl p-5 max-w-xs w-full text-[#2c1a0e] text-center">
+            <div class="text-3xl mb-1">🎉</div>
+            <h2 id="perkModalTitle" class="font-game text-xl text-amber-800 leading-tight">¡Oleada superada!</h2>
+            <p id="perkModalSub" class="text-xs text-[#6e4526] mt-1 mb-3">Tus tropas recuperan +20% vida. Elige 1 mejora:</p>
+            <div id="perkChoicesList" class="flex flex-col gap-2 text-left"></div>
+          </div>
+        </div>
+      </main>
+
+      <!-- =============================================================== -->
+      <!-- MAZO INFERIOR DE MADERA + CARTAS PERGAMINO TINY SWORDS          -->
+      <!-- =============================================================== -->
+      <footer class="wood-bar w-full border-t-[3px] border-[#261409] px-1.5 py-0.5 z-20">
+        <div id="unitButtons" class="flex items-stretch justify-start sm:justify-center gap-1.5 overflow-x-auto no-scrollbar pt-2 pb-1.5 px-1">
+          <!-- Generado por JS -->
+        </div>
+      </footer>
+
+      <!-- =============================================================== -->
+      <!-- PANTALLA PRINCIPAL / MENÚ DE INICIO (FONDO VIVO ANIMADO)        -->
+      <!-- =============================================================== -->
+      <div id="homeOverlay" class="home-backdrop absolute inset-0 z-40 flex flex-col justify-between p-4 sm:p-5 overflow-y-auto no-scrollbar">
+        <!-- Cabecera: Escena Tiny Swords + Cinta heráldica -->
+        <div class="flex flex-col items-center pt-2 sm:pt-4">
+          <div class="relative flex items-end justify-center gap-1 mb-2">
+            <img src="./assets/buildings/blue_castle.png" alt="Castillo" class="w-24 h-20 object-contain drop-shadow-[0_6px_8px_rgba(0,0,0,0.35)]" style="image-rendering: pixelated;">
+            <div id="homeMascots" class="flex items-end -ml-3 gap-0.5 drop-shadow-[0_4px_4px_rgba(0,0,0,0.35)]"></div>
           </div>
 
-          <div class="flex items-center gap-2">
-            <input id="joinCodeInput" type="text" maxlength="4" placeholder="ABCD" autocomplete="off"
-              class="flex-1 uppercase font-game text-center text-lg tracking-widest px-3 py-2 rounded-xl border-2 border-slate-300 bg-white focus:border-indigo-500 outline-none" />
-            <button id="joinRoomBtn" class="btn-game font-game text-sm px-4 py-2.5 rounded-xl bg-gradient-to-b from-rose-500 to-rose-700 text-white border border-rose-400 shrink-0">
-              Unirse
+          <!-- Cinta de título -->
+          <div class="wood-bar px-6 py-2.5 rounded-2xl border-[3px] border-[#261409] shadow-xl text-center">
+            <h1 class="font-game text-2xl sm:text-3xl text-amber-200 tracking-wide leading-none drop-shadow-[0_2px_0_rgba(0,0,0,0.6)]">
+              STICKMAN BRAWL
+            </h1>
+          </div>
+        </div>
+
+        <!-- Tarjeta central de selección de mapa y modo -->
+        <div class="parchment-card animate-pop rounded-3xl p-4 w-full max-w-[380px] mx-auto my-3 flex flex-col gap-3.5">
+          <!-- Selector de isla -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5 px-0.5">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-[#6e4526]">🗺️ Isla de combate</span>
+              <span class="text-[10px] font-semibold text-[#8c5a32]">Simetría táctica</span>
+            </div>
+            <div id="homeMapPills" class="grid grid-cols-5 gap-1">
+              <button data-map="pradera" class="home-map-pill map-pill-active text-[10px] font-bold py-1.5 px-1 rounded-xl bg-[#e6d1a4] text-[#3d210e] border-2 border-[#8c5a32] truncate">🌿 Pradera</button>
+              <button data-map="puentes" class="home-map-pill text-[10px] font-bold py-1.5 px-1 rounded-xl bg-[#e6d1a4] text-[#3d210e] border-2 border-[#8c5a32] truncate">🌉 Puentes</button>
+              <button data-map="bosque" class="home-map-pill text-[10px] font-bold py-1.5 px-1 rounded-xl bg-[#e6d1a4] text-[#3d210e] border-2 border-[#8c5a32] truncate">🌲 Bosque</button>
+              <button data-map="colina" class="home-map-pill text-[10px] font-bold py-1.5 px-1 rounded-xl bg-[#e6d1a4] text-[#3d210e] border-2 border-[#8c5a32] truncate">⛰️ Colina</button>
+              <button data-map="ruinas" class="home-map-pill text-[10px] font-bold py-1.5 px-1 rounded-xl bg-[#e6d1a4] text-[#3d210e] border-2 border-[#8c5a32] truncate">🏛️ Ruinas</button>
+            </div>
+            <p id="homeMapDesc" class="h-[42px] flex items-center justify-center text-[11px] text-[#5c391d] bg-[#e9d7b0] border border-[#c4a56e] rounded-xl px-2.5 mt-2 text-center leading-snug overflow-hidden">
+              🌿 Pradera: Campo abierto sin obstáculos.
+            </p>
+          </div>
+
+          <!-- Modos de juego -->
+          <div class="flex flex-col gap-2">
+            <button id="homePlayDefenseBtn" class="btn-game text-left px-3.5 py-2.5 rounded-2xl bg-gradient-to-b from-amber-400 to-amber-600 text-white border-2 border-amber-900 w-full flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="text-2xl leading-none">🏰</span>
+                <div class="min-w-0">
+                  <div class="font-game text-base leading-tight">Defiende la Torre</div>
+                  <div class="text-[10px] text-amber-100 leading-tight">10 oleadas, jefes y mejoras</div>
+                </div>
+              </div>
+              <span id="homeBestWaveBadge" class="hidden shrink-0 font-game text-[10px] px-2 py-0.5 rounded-full bg-amber-950/55 text-amber-100 border border-amber-300/40"></span>
+            </button>
+
+            <button id="homePlayAiBtn" class="btn-game text-left px-3.5 py-2.5 rounded-2xl bg-gradient-to-b from-emerald-500 to-emerald-700 text-white border-2 border-emerald-900 w-full flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <span class="text-2xl leading-none">⚔️</span>
+                <div>
+                  <div class="font-game text-base leading-tight">Escaramuza vs IA</div>
+                  <div class="text-[10px] text-emerald-100 leading-tight">Derriba el castillo enemigo</div>
+                </div>
+              </div>
+              <span class="font-game text-xs opacity-90">▶</span>
+            </button>
+
+            <button id="homePlayMpBtn" class="btn-game text-left px-3.5 py-2.5 rounded-2xl bg-gradient-to-b from-blue-500 to-blue-700 text-white border-2 border-blue-900 w-full flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <span class="text-2xl leading-none">🌐</span>
+                <div>
+                  <div class="font-game text-base leading-tight">1v1 con Amigos</div>
+                  <div class="text-[10px] text-blue-100 leading-tight">Sala privada por código o QR</div>
+                </div>
+              </div>
+              <span class="font-game text-xs opacity-90">▶</span>
             </button>
           </div>
-          <p id="mpErrorMsg" class="hidden text-xs text-rose-600 font-semibold text-center"></p>
         </div>
 
-        <!-- Vista: Esperando rival (Host) -->
-        <div id="mpHostWaitView" class="hidden flex flex-col items-center gap-2.5 text-center">
-          <p class="text-xs text-slate-600">Comparte este código o escanea el QR con el otro móvil:</p>
-          <div id="roomCodeDisplay" class="font-game text-3xl tracking-[0.22em] text-indigo-700 bg-indigo-50 border-2 border-indigo-200 rounded-2xl px-5 py-1.5">
-            ----
-          </div>
-          <div id="qrContainer" class="bg-white p-2 rounded-2xl border-2 border-slate-200 shadow-inner"></div>
-          <button id="copyInviteBtn" class="btn-game font-game text-xs px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-400 w-full">
-            📋 Copiar enlace de invitación
-          </button>
-          <p class="text-xs text-amber-700 font-semibold animate-pulse">⏳ Esperando a que se una tu rival...</p>
-          <button id="cancelHostBtn" class="text-xs text-slate-500 underline mt-1">Cancelar y volver a Solo</button>
+        <!-- Pie sutil -->
+        <div class="text-center text-[10px] text-teal-50/80 font-medium pb-1">
+          Toca una tropa y despliega en tu zona · Juega en móvil o PC
         </div>
+      </div>
 
-        <!-- Vista: Conectado -->
-        <div id="mpConnectedView" class="hidden flex flex-col items-center gap-3 text-center">
-          <div class="w-full bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-3">
-            <p class="font-game text-emerald-700 text-base">✅ ¡Conectados!</p>
-            <p id="mpConnectedInfo" class="text-xs text-slate-600 mt-1">Sala ---- · Eres Equipo Azul</p>
+      <!-- =============================================================== -->
+      <!-- MODAL MULTIJUGADOR 1V1 (PEERJS — CUBRE TODA LA CABINA)          -->
+      <!-- =============================================================== -->
+      <div id="mpModal" class="hidden absolute inset-0 bg-[#0e2e33]/80 backdrop-blur-sm flex items-center justify-center p-4 z-50 overflow-y-auto">
+        <div class="parchment-card animate-pop rounded-3xl p-5 max-w-[330px] w-full text-[#2c1a0e] my-auto">
+          <div class="flex items-center justify-between mb-3 border-b-2 border-[#d4b882] pb-2">
+            <h2 class="font-game text-xl text-[#3b200e]">🌐 Multijugador 1v1</h2>
+            <button id="closeMpModalBtn" class="text-[#6e4526] hover:text-[#2c1a0e] font-bold text-lg leading-none px-2 py-1">✕</button>
           </div>
-          <p class="text-xs text-slate-600">
-            Ambos preparáis vuestras tropas en secreto y pulsáis <strong>✅ ¡Listo!</strong> para empezar.
-          </p>
-          <button id="playMpBtn" class="btn-game font-game text-sm px-4 py-2.5 rounded-2xl bg-gradient-to-b from-emerald-500 to-emerald-700 text-white border border-emerald-400 w-full">
-            ⚔️ Ir al campo de batalla
-          </button>
-          <button id="leaveRoomBtn" class="btn-game font-game text-xs px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 border border-slate-300 w-full">
-            🚪 Salir de la sala (volver a Solo)
-          </button>
+
+          <!-- Vista: Sin sala -->
+          <div id="mpSetupView" class="flex flex-col gap-3">
+            <button id="createRoomBtn" class="btn-game font-game text-sm px-4 py-3 rounded-2xl bg-gradient-to-b from-blue-500 to-blue-700 text-white border-2 border-blue-900 w-full">
+              👑 Crear Sala (Equipo Azul)
+            </button>
+
+            <div class="flex items-center gap-2 text-xs text-[#7a4b2a] font-semibold">
+              <div class="flex-1 h-px bg-[#c4a56e]"></div>
+              <span>o únete con código</span>
+              <div class="flex-1 h-px bg-[#c4a56e]"></div>
+            </div>
+
+            <div class="flex items-center gap-2 w-full">
+              <input id="joinCodeInput" type="text" maxlength="4" placeholder="ABCD" autocomplete="off"
+                class="min-w-0 flex-1 uppercase font-game text-center text-lg tracking-widest px-2.5 py-2 rounded-xl border-2 border-[#8c5a32] bg-white text-[#2c1a0e] focus:border-blue-600 outline-none" />
+              <button id="joinRoomBtn" class="btn-game font-game text-sm px-4 py-2.5 rounded-xl bg-gradient-to-b from-rose-500 to-rose-700 text-white border-2 border-rose-900 shrink-0">
+                Unirse
+              </button>
+            </div>
+            <p id="mpErrorMsg" class="hidden text-xs text-rose-700 font-semibold text-center"></p>
+          </div>
+
+          <!-- Vista: Esperando rival (Host) -->
+          <div id="mpHostWaitView" class="hidden flex flex-col items-center gap-2.5 text-center">
+            <p class="text-xs text-[#5c391d] font-medium">Comparte este código o escanea el QR con el otro móvil:</p>
+            <div id="roomCodeDisplay" class="font-game text-3xl tracking-[0.22em] text-blue-900 bg-white border-2 border-[#8c5a32] rounded-2xl px-5 py-1.5 shadow-inner">
+              ----
+            </div>
+            <div id="qrContainer" class="bg-white p-2 rounded-2xl border-2 border-[#8c5a32] shadow-inner flex items-center justify-center"></div>
+            <button id="copyInviteBtn" class="btn-game font-game text-xs px-4 py-2.5 rounded-xl bg-gradient-to-b from-emerald-500 to-emerald-700 text-white border-2 border-emerald-900 w-full">
+              📋 Copiar enlace de invitación
+            </button>
+            <p class="text-xs text-amber-800 font-semibold animate-pulse">⏳ Esperando a que se una tu rival...</p>
+            <button id="cancelHostBtn" class="text-xs text-[#6e4526] underline font-medium mt-0.5">Cancelar y volver</button>
+          </div>
+
+          <!-- Vista: Conectado -->
+          <div id="mpConnectedView" class="hidden flex flex-col items-center gap-3 text-center">
+            <div class="w-full bg-emerald-100 border-2 border-emerald-700 rounded-2xl p-3">
+              <p class="font-game text-emerald-800 text-base">✅ ¡Conectados!</p>
+              <p id="mpConnectedInfo" class="text-xs text-emerald-950 font-medium mt-1">Sala ---- · Eres Equipo Azul</p>
+            </div>
+            <p class="text-xs text-[#5c391d]">
+              Ambos preparáis vuestras tropas en secreto y pulsáis <strong>✅ ¡Listo!</strong> para empezar.
+            </p>
+            <button id="playMpBtn" class="btn-game font-game text-sm px-4 py-2.5 rounded-2xl bg-gradient-to-b from-emerald-500 to-emerald-700 text-white border-2 border-emerald-900 w-full">
+              ⚔️ Ir al campo de batalla
+            </button>
+            <button id="leaveRoomBtn" class="btn-game font-game text-xs px-4 py-2 rounded-xl bg-[#e3cba0] hover:bg-[#d7bb89] text-[#3b200e] border-2 border-[#7a4b2a] w-full">
+              🚪 Salir de la sala (volver a Solo)
+            </button>
+          </div>
         </div>
       </div>
     </div>
-  </main>
 
-  <!-- =================================================================== -->
-  <!-- PANEL INFERIOR DE SELECCIÓN DE LOS 7 MONIGOTES                      -->
-  <!-- =================================================================== -->
-  <footer class="w-full bg-[#262423] border-t-4 border-[#171615] px-1.5 py-1.5 z-20">
-    <div id="unitButtons" class="flex items-stretch justify-start sm:justify-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-      <!-- Generado por JS -->
-    </div>
-  </footer>
+    <!-- =================================================================== -->
+    <!-- PANEL LATERAL TÁCTICO PARA PC (MESA DE GUERRA TINY SWORDS)          -->
+    <!-- =================================================================== -->
+    <aside class="hidden lg:flex flex-col gap-3.5 w-[335px] h-[94dvh] max-h-[860px] text-[#2c1a0e]">
+      <!-- Ficha de unidad seleccionada en pergamino -->
+      <section class="parchment-card rounded-3xl p-4">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-[#7a4b2a]">Ficha de tropa</span>
+          <span id="sideUnitKey" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#e3cba0] text-[#3d210e] border border-[#8c5a32]">Tecla 1</span>
+        </div>
+        <div class="flex items-center gap-3">
+          <div id="sideUnitSvg" class="bg-[#e8d3a6] rounded-2xl p-1.5 border-2 border-[#6e4020] shrink-0"></div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h2 id="sideUnitName" class="font-game text-xl text-[#2c1a0e] leading-none truncate">Espadachín</h2>
+              <span id="sideUnitCost" class="font-game text-xs px-2 py-0.5 rounded-lg bg-amber-600/20 text-amber-950 border border-amber-700/40 shrink-0">1🪙</span>
+            </div>
+            <p id="sideUnitRole" class="text-xs text-[#6e472b] font-medium mt-1">Cuerpo a cuerpo rápido</p>
+          </div>
+        </div>
+        <div id="sideUnitStats" class="grid grid-cols-4 gap-1.5 mt-3 text-center text-[11px]"></div>
+        <p id="sideUnitSpecial" class="text-xs text-[#3b200e] mt-3 leading-relaxed bg-[#e9d7b0] rounded-xl p-2.5 border border-[#b89458]"></p>
+        <div class="flex flex-col gap-1 mt-2.5 text-[11px]">
+          <div class="text-emerald-800 font-semibold">▲ Fuerte vs: <span id="sideUnitStrong" class="text-[#2c1a0e] font-bold"></span></div>
+          <div class="text-rose-800 font-semibold">▼ Débil vs: <span id="sideUnitWeak" class="text-[#2c1a0e] font-bold"></span></div>
+        </div>
+      </section>
+
+      <!-- Sinergias y Atajos -->
+      <section class="parchment-card rounded-3xl p-4 flex-1 flex flex-col gap-3 overflow-y-auto no-scrollbar">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-[#7a4b2a] block mb-1.5">Sinergias del mazo</span>
+          <div id="sideSynergyList" class="flex flex-col gap-1.5 text-xs"></div>
+        </div>
+
+        <div class="border-t-2 border-[#c9ad79] pt-3 mt-auto">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-[#7a4b2a] block mb-1.5">Atajos de teclado (PC)</span>
+          <div class="grid grid-cols-2 gap-1.5 text-[11px] text-[#4a2c16] font-medium">
+            <div><kbd class="px-1.5 py-0.5 rounded bg-[#e3cba0] border border-[#8c5a32] text-[#2c1a0e] font-mono text-[10px]">1–7</kbd> Elegir tropa</div>
+            <div><kbd class="px-1.5 py-0.5 rounded bg-[#e3cba0] border border-[#8c5a32] text-[#2c1a0e] font-mono text-[10px]">Espacio</kbd> Pelear / Listo</div>
+            <div><kbd class="px-1.5 py-0.5 rounded bg-[#e3cba0] border border-[#8c5a32] text-[#2c1a0e] font-mono text-[10px]">P</kbd> Pausa</div>
+            <div><kbd class="px-1.5 py-0.5 rounded bg-[#e3cba0] border border-[#8c5a32] text-[#2c1a0e] font-mono text-[10px]">R</kbd> Reiniciar</div>
+          </div>
+        </div>
+      </section>
+    </aside>
+  </div>
 
   <script type="module" src="./src/main.js"></script>
 </body>

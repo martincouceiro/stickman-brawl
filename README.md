@@ -12,7 +12,8 @@ Mobile-first 2.5D vertical squad auto-battler built with Vanilla JavaScript ES M
   - `Bosque Emboscada` — Stealth bushes + arrow-blocking rocks
   - `Colina Central` — Elevated plateau (+20% range) with two side ramps (-30% speed)
   - `Ruinas Partidas` — Broken stone walls + mud patches (-50% speed)
-- **Synthesized Web Audio SFX**, 1x/2x speed, pause, and Sandbox (`Pruebas`) mode.
+- **3 Game Modes:** **🏰 Defiende la Torre** (10 waves, bosses & between-wave upgrades), **⚔️ Escaramuza vs IA**, and **🌐 1v1 con Amigos** (PeerJS WebRTC room code / QR).
+- **Tiny Swords Pixel Art + Synthesized Web Audio SFX**, 1x/2x speed, pause, and responsive Phone + PC war-table UI.
 
 ## Project Structure
 ```

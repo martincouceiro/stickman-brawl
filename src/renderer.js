@@ -10,6 +10,77 @@ import {
   UNIT_TYPES
 } from './config.js';
 import { getDeployBounds, isValidDeploySpot } from './terrain.js';
+import {
+  BUILDING_SPRITES,
+  TERRAIN_SPRITES,
+  FX_SPRITES,
+  getSprite,
+  getUnitSheetSpec,
+  drawSpriteFrame
+} from './sprites.js';
+
+const MAP_PALETTES = {
+  pradera: {
+    waterBg: '#47aba9',
+    waterDeep: '#3d9997',
+    grassMain: '#70b848',
+    grassPatch: '#63a83e',
+    grassLight: '#85cc54',
+    cliffFace: '#8c6244',
+    cliffDark: '#69462f',
+    outline: '#27201c',
+    pathMain: '#d9b97e',
+    pathEdge: '#b89458'
+  },
+  puentes: {
+    waterBg: '#47aba9',
+    waterDeep: '#3d9997',
+    grassMain: '#6cb547',
+    grassPatch: '#5fa43c',
+    grassLight: '#82c956',
+    cliffFace: '#8c6244',
+    cliffDark: '#69462f',
+    outline: '#27201c',
+    pathMain: '#d6b478',
+    pathEdge: '#b59054'
+  },
+  bosque: {
+    waterBg: '#3d8f8e',
+    waterDeep: '#347d7c',
+    grassMain: '#529640',
+    grassPatch: '#468436',
+    grassLight: '#68ad4d',
+    cliffFace: '#735038',
+    cliffDark: '#543927',
+    outline: '#1e1b18',
+    pathMain: '#b89f6b',
+    pathEdge: '#947c4c'
+  },
+  colina: {
+    waterBg: '#47aba9',
+    waterDeep: '#3d9997',
+    grassMain: '#6eb346',
+    grassPatch: '#60a23c',
+    grassLight: '#8bd158',
+    cliffFace: '#946a49',
+    cliffDark: '#6e4c33',
+    outline: '#27201c',
+    pathMain: '#d4b882',
+    pathEdge: '#b0915b'
+  },
+  ruinas: {
+    waterBg: '#458f8c',
+    waterDeep: '#3a7c7a',
+    grassMain: '#98a653',
+    grassPatch: '#889648',
+    grassLight: '#aebc62',
+    cliffFace: '#78716c',
+    cliffDark: '#57534e',
+    outline: '#22201e',
+    pathMain: '#c2b992',
+    pathEdge: '#9c936d'
+  }
+};
 
 function vx(x, flipped) {
   return flipped ? WORLD_W - x : x;
@@ -33,118 +104,344 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-function drawArenaGround(ctx, state, viewerTeam, flipped) {
-  const { currentMap, grassTufts, phase, sandboxMode } = state;
+function drawBattlePaths(ctx, currentMap, palette) {
+  const drawStroke = (width, color) => {
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
 
-  // Base de pradera
-  ctx.fillStyle = currentMap === 'ruinas' ? '#c9c79b' : '#c5d694';
-  roundRect(ctx, 12, 14, WORLD_W - 24, WORLD_H - 28, 22);
-  ctx.fill();
-  ctx.lineWidth = 4;
-  ctx.strokeStyle = '#9aa86f';
-  ctx.stroke();
-
-  // Briznas de hierba
-  ctx.strokeStyle = '#a8bc75';
-  ctx.lineWidth = 2;
-  grassTufts.forEach((g) => {
-    const gx = vx(g.x, flipped);
-    const gy = vy(g.y, flipped);
-    if (currentMap === 'puentes' && gy > RIVER_TOP - 10 && gy < RIVER_BOTTOM + 10) return;
-    ctx.beginPath();
-    ctx.moveTo(gx, gy); ctx.lineTo(gx - 3, gy - g.size);
-    ctx.moveTo(gx, gy); ctx.lineTo(gx + 3, gy - g.size * 0.85);
-    ctx.stroke();
-  });
-
-  // Charcos de barro (Ruinas Partidas)
-  MAPS[currentMap].muds.forEach((m) => {
-    const mx = vx(m.x, flipped);
-    const my = vy(m.y, flipped);
-    ctx.fillStyle = '#854d0e';
-    ctx.beginPath();
-    ctx.ellipse(mx, my, m.rx, m.ry, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#a16207';
-    ctx.beginPath();
-    ctx.ellipse(mx - 4, my - 3, m.rx * 0.78, m.ry * 0.72, 0, 0, Math.PI * 2);
-    ctx.fill();
-  });
-
-  // Mapa "Dos Puentes"
-  if (currentMap === 'puentes') {
-    ctx.fillStyle = '#38bdf8';
-    ctx.fillRect(14, RIVER_TOP, WORLD_W - 28, RIVER_BOTTOM - RIVER_TOP);
-    ctx.strokeStyle = '#0284c7';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(14, RIVER_TOP); ctx.lineTo(WORLD_W - 14, RIVER_TOP);
-    ctx.moveTo(14, RIVER_BOTTOM); ctx.lineTo(WORLD_W - 14, RIVER_BOTTOM);
-    ctx.stroke();
-
-    ctx.strokeStyle = 'rgba(255,255,255,0.45)';
-    ctx.lineWidth = 2;
-    for (let wx = 35; wx < WORLD_W - 35; wx += 42) {
+    if (currentMap === 'puentes') {
+      BRIDGES.forEach((b) => {
+        ctx.beginPath();
+        ctx.moveTo(WORLD_W / 2, 74);
+        ctx.quadraticCurveTo(b.xCenter, 190, b.xCenter, RIVER_TOP);
+        ctx.moveTo(WORLD_W / 2, WORLD_H - 64);
+        ctx.quadraticCurveTo(b.xCenter, WORLD_H - 180, b.xCenter, RIVER_BOTTOM);
+        ctx.stroke();
+      });
+    } else if (currentMap === 'colina') {
       ctx.beginPath();
-      ctx.moveTo(wx, RIVER_CENTER);
-      ctx.quadraticCurveTo(wx + 10, RIVER_CENTER - 5, wx + 20, RIVER_CENTER);
+      ctx.moveTo(WORLD_W / 2, 74);
+      ctx.quadraticCurveTo(372, 175, 366, 304);
+      ctx.moveTo(WORLD_W / 2, WORLD_H - 64);
+      ctx.quadraticCurveTo(78, WORLD_H - 170, 84, 396);
+      ctx.stroke();
+    } else if (currentMap === 'pradera') {
+      ctx.beginPath();
+      ctx.moveTo(WORLD_W / 2, 72);
+      ctx.bezierCurveTo(WORLD_W / 2 - 22, 240, WORLD_W / 2 + 22, 460, WORLD_W / 2, WORLD_H - 60);
+      ctx.stroke();
+    } else if (currentMap === 'bosque') {
+      ctx.beginPath();
+      ctx.moveTo(WORLD_W / 2, 74);
+      ctx.quadraticCurveTo(320, 210, 320, 350);
+      ctx.quadraticCurveTo(315, 510, WORLD_W / 2, WORLD_H - 60);
+      ctx.moveTo(WORLD_W / 2, 74);
+      ctx.quadraticCurveTo(130, 190, 130, 350);
+      ctx.quadraticCurveTo(135, 500, WORLD_W / 2, WORLD_H - 60);
       ctx.stroke();
     }
+    ctx.restore();
+  };
 
-    BRIDGES.forEach((b) => {
-      ctx.fillStyle = '#a16207';
-      ctx.strokeStyle = '#451a03';
-      ctx.lineWidth = 3;
-      roundRect(ctx, b.xMin, RIVER_TOP - 9, b.xMax - b.xMin, (RIVER_BOTTOM - RIVER_TOP) + 18, 6);
-      ctx.fill(); ctx.stroke();
+  const baseW = currentMap === 'pradera' ? 36 : currentMap === 'puentes' ? 30 : 24;
+  // Borde de arena oscuro + interior cálido (estilo camino Tiny Swords)
+  drawStroke(baseW + 6, palette.pathEdge);
+  drawStroke(baseW, palette.pathMain);
+}
 
-      ctx.strokeStyle = '#713f12';
-      ctx.lineWidth = 2;
-      for (let py = RIVER_TOP - 1; py < RIVER_BOTTOM + 6; py += 11) {
-        ctx.beginPath();
-        ctx.moveTo(b.xMin + 2, py); ctx.lineTo(b.xMax - 2, py);
-        ctx.stroke();
+function drawArenaGround(ctx, state, viewerTeam, flipped) {
+  const { currentMap, grassTufts, mapDecor, phase } = state;
+  const t = state.animTime || 0;
+  const palette = MAP_PALETTES[currentMap] || MAP_PALETTES.pradera;
+
+  // Espuma blanca animada alrededor de la isla sobre el agua turquesa (estilo Tiny Swords)
+  const foamPulse = Math.sin(t * 2.8) * 2.2;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(235, 252, 250, 0.72)';
+  ctx.lineWidth = 4;
+  roundRect(
+    ctx,
+    8 - foamPulse * 0.5,
+    12 - foamPulse * 0.5,
+    WORLD_W - 16 + foamPulse,
+    WORLD_H - 12 + foamPulse,
+    24
+  );
+  ctx.stroke();
+  ctx.restore();
+
+  // Labio inferior de acantilado terroso de la isla (efecto 2.5D Tiny Swords)
+  ctx.fillStyle = palette.cliffDark;
+  ctx.strokeStyle = palette.outline;
+  ctx.lineWidth = 3;
+  roundRect(ctx, 12, 24, WORLD_W - 24, WORLD_H - 30, 20);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = palette.cliffFace;
+  roundRect(ctx, 14, 22, WORLD_W - 28, WORLD_H - 36, 18);
+  ctx.fill();
+
+  // Base de césped verde vibrante Tiny Swords
+  ctx.fillStyle = palette.grassMain;
+  roundRect(ctx, 12, 12, WORLD_W - 24, WORLD_H - 34, 20);
+  ctx.fill();
+
+  // Recortar detalles dentro de la isla
+  ctx.save();
+  roundRect(ctx, 12, 12, WORLD_W - 24, WORLD_H - 34, 20);
+  ctx.clip();
+
+  // Parches sutiles de cuadrícula pixel-art (32×32) para dar textura de tilemap
+  ctx.fillStyle = palette.grassPatch;
+  for (let row = 0; row < 22; row++) {
+    for (let col = 0; col < 15; col++) {
+      if ((row + col) % 2 === 0) {
+        ctx.fillRect(12 + col * 32, 12 + row * 32, 32, 32);
       }
+    }
+  }
+
+  // Borde superior iluminado de la isla
+  ctx.fillStyle = palette.grassLight;
+  ctx.fillRect(12, 12, WORLD_W - 24, 10);
+
+  // Caminos de tierra estilo Tiny Swords
+  drawBattlePaths(ctx, currentMap, palette);
+
+  // Baldosas de piedra agrietada en Ruinas Partidas
+  if (currentMap === 'ruinas' && mapDecor) {
+    mapDecor.tiles.forEach((tile) => {
+      const tx = vx(tile.x, flipped);
+      const ty = vy(tile.y, flipped);
+      ctx.save();
+      ctx.translate(tx, ty);
+      ctx.rotate(tile.rot);
+      ctx.fillStyle = '#aeb8bf';
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1.6;
+      roundRect(ctx, -tile.w / 2, -tile.h / 2, tile.w, tile.h, 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
     });
   }
 
-  // Mapa "Colina Central" (Meseta 2.5D con acantilado y 2 rampas)
+  // Guijarros pixel-art
+  if (mapDecor) {
+    ctx.fillStyle = currentMap === 'ruinas' ? '#64748b' : 'rgba(63, 47, 36, 0.28)';
+    mapDecor.pebbles.forEach((p) => {
+      const px = vx(p.x, flipped);
+      const py = vy(p.y, flipped);
+      if (currentMap === 'puentes' && py > RIVER_TOP - 8 && py < RIVER_BOTTOM + 8) return;
+      ctx.fillRect(Math.round(px), Math.round(py), Math.round(p.r * 2), Math.round(p.r * 1.4));
+    });
+  }
+
+  // Matas de hierba y florecitas pixel-art
+  grassTufts.forEach((g) => {
+    const gx = Math.round(vx(g.x, flipped));
+    const gy = Math.round(vy(g.y, flipped));
+    if (currentMap === 'puentes' && gy > RIVER_TOP - 12 && gy < RIVER_BOTTOM + 12) return;
+    ctx.fillStyle = palette.grassLight;
+    ctx.fillRect(gx - 3, gy - 4, 2, 4);
+    ctx.fillRect(gx + 1, gy - 5, 2, 5);
+
+    if (g.hasFlower && currentMap !== 'ruinas') {
+      ctx.fillStyle = g.flowerColor;
+      ctx.fillRect(gx + 4, gy - 4, 3, 3);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(gx + 5, gy - 3, 1, 1);
+    }
+  });
+
+  // Charcos de barro estilo pixel-art con contorno oscuro (Ruinas Partidas)
+  MAPS[currentMap].muds.forEach((m, idx) => {
+    const mx = vx(m.x, flipped);
+    const my = vy(m.y, flipped);
+
+    ctx.fillStyle = '#5c3416';
+    ctx.strokeStyle = palette.outline;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.ellipse(mx, my, m.rx, m.ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#7c471e';
+    ctx.beginPath();
+    ctx.ellipse(mx - 3, my - 2, m.rx * 0.78, m.ry * 0.72, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(254, 240, 138, 0.25)';
+    ctx.beginPath();
+    ctx.ellipse(mx - m.rx * 0.28, my - m.ry * 0.24, m.rx * 0.3, m.ry * 0.14, -0.25, 0, Math.PI * 2);
+    ctx.fill();
+
+    const bubblePhase = (t * 0.9 + idx * 1.7) % 1;
+    const br = 2 + Math.sin(bubblePhase * Math.PI) * 2.4;
+    ctx.strokeStyle = `rgba(217, 119, 6, ${0.65 * Math.sin(bubblePhase * Math.PI)})`;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(mx + m.rx * 0.22, my + m.ry * 0.15, br, 0, Math.PI * 2);
+    ctx.stroke();
+  });
+
+  // Mapa "Dos Puentes": Río turquesa Tiny Swords con espuma y puentes de madera con contorno oscuro
+  if (currentMap === 'puentes') {
+    // Talud de tierra de la orilla superior (profundidad 2.5D)
+    ctx.fillStyle = palette.cliffFace;
+    ctx.fillRect(12, RIVER_TOP - 4, WORLD_W - 24, 12);
+
+    // Agua turquesa Tiny Swords
+    ctx.fillStyle = palette.waterBg;
+    ctx.fillRect(12, RIVER_TOP + 5, WORLD_W - 24, RIVER_BOTTOM - RIVER_TOP - 5);
+
+    ctx.fillStyle = palette.waterDeep;
+    ctx.fillRect(12, RIVER_CENTER - 6, WORLD_W - 24, 12);
+
+    // Contornos oscuros de las orillas
+    ctx.strokeStyle = palette.outline;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(12, RIVER_TOP - 4); ctx.lineTo(WORLD_W - 12, RIVER_TOP - 4);
+    ctx.moveTo(12, RIVER_BOTTOM); ctx.lineTo(WORLD_W - 12, RIVER_BOTTOM);
+    ctx.stroke();
+
+    // Espuma animada pixel-art en las orillas
+    const foamShift = Math.sin(t * 3.2) * 2;
+    ctx.strokeStyle = 'rgba(235, 252, 250, 0.85)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(12, RIVER_TOP + 7 + foamShift * 0.4);
+    ctx.lineTo(WORLD_W - 12, RIVER_TOP + 7 + foamShift * 0.4);
+    ctx.moveTo(12, RIVER_BOTTOM - 3 - foamShift * 0.4);
+    ctx.lineTo(WORLD_W - 12, RIVER_BOTTOM - 3 - foamShift * 0.4);
+    ctx.stroke();
+
+    // Ondas blancas desplazándose
+    const flow = (t * 26) % 48;
+    ctx.fillStyle = 'rgba(235, 252, 250, 0.55)';
+    for (let wx = -24 + flow; wx < WORLD_W + 24; wx += 48) {
+      ctx.fillRect(Math.round(wx), RIVER_CENTER - 9, 14, 3);
+      ctx.fillRect(Math.round(wx + 22), RIVER_CENTER + 7, 12, 3);
+    }
+
+    // Puentes de madera chunky Tiny Swords
+    BRIDGES.forEach((b) => {
+      const bw = b.xMax - b.xMin;
+      const bh = (RIVER_BOTTOM - RIVER_TOP) + 22;
+
+      // Sombra en el agua
+      ctx.fillStyle = 'rgba(15, 65, 68, 0.38)';
+      roundRect(ctx, b.xMin + 5, RIVER_TOP - 1, bw, bh - 4, 5);
+      ctx.fill();
+
+      // Tablero de madera
+      ctx.fillStyle = '#c48342';
+      ctx.strokeStyle = palette.outline;
+      ctx.lineWidth = 3;
+      roundRect(ctx, b.xMin, RIVER_TOP - 11, bw, bh, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      // Tablones horizontales
+      for (let py = RIVER_TOP - 3; py < RIVER_BOTTOM + 7; py += 10) {
+        ctx.fillStyle = py % 20 === 0 ? '#d49552' : '#b37134';
+        ctx.fillRect(b.xMin + 4, py, bw - 8, 8);
+        ctx.strokeStyle = '#5c3416';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(b.xMin + 3, py); ctx.lineTo(b.xMax - 3, py);
+        ctx.stroke();
+      }
+
+      // Barandillas + postes gruesos
+      ctx.fillStyle = '#824b22';
+      ctx.strokeStyle = palette.outline;
+      ctx.lineWidth = 2;
+      ctx.fillRect(b.xMin - 2, RIVER_TOP - 11, 6, bh);
+      ctx.strokeRect(b.xMin - 2, RIVER_TOP - 11, 6, bh);
+      ctx.fillRect(b.xMax - 4, RIVER_TOP - 11, 6, bh);
+      ctx.strokeRect(b.xMax - 4, RIVER_TOP - 11, 6, bh);
+
+      [RIVER_TOP - 10, RIVER_CENTER, RIVER_BOTTOM + 10].forEach((postY) => {
+        ctx.fillStyle = '#a46434';
+        ctx.beginPath();
+        ctx.arc(b.xMin + 1, postY, 4.8, 0, Math.PI * 2);
+        ctx.arc(b.xMax - 1, postY, 4.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+    });
+  }
+
+  // Mapa "Colina Central" (Meseta elevada estilo Tiny Swords con acantilado marrón y borde de césped)
   if (currentMap === 'colina') {
     const w = HILL.xMax - HILL.xMin;
     const h = HILL.yMax - HILL.yMin;
 
-    ctx.fillStyle = 'rgba(0,0,0,0.22)';
-    roundRect(ctx, HILL.xMin - 4, HILL.yMin + 14, w + 8, h + 6, 18);
+    // Sombra proyectada
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+    roundRect(ctx, HILL.xMin - 5, HILL.yMin + 18, w + 10, h + 8, 16);
     ctx.fill();
 
-    ctx.fillStyle = '#78716c';
-    ctx.strokeStyle = '#44403c';
+    // Pared vertical de roca/tierra Tiny Swords
+    ctx.fillStyle = palette.cliffFace;
+    ctx.strokeStyle = palette.outline;
     ctx.lineWidth = 3;
-    roundRect(ctx, HILL.xMin, HILL.yMin + 10, w, h, 16);
-    ctx.fill(); ctx.stroke();
+    roundRect(ctx, HILL.xMin, HILL.yMin + 14, w, h, 14);
+    ctx.fill();
+    ctx.stroke();
 
-    ctx.fillStyle = '#d9e89e';
-    ctx.strokeStyle = '#84a955';
+    // Bloques/estrías oscuras en la pared del acantilado
+    ctx.fillStyle = palette.cliffDark;
+    for (let cx = HILL.xMin + 16; cx < HILL.xMax - 18; cx += 28) {
+      ctx.fillRect(cx, HILL.yMax + 2, 14, 10);
+    }
+
+    // Superficie elevada de césped brillante Tiny Swords
+    ctx.fillStyle = '#84cc52';
+    ctx.strokeStyle = palette.outline;
     ctx.lineWidth = 3;
-    roundRect(ctx, HILL.xMin, HILL.yMin, w, h, 16);
-    ctx.fill(); ctx.stroke();
+    roundRect(ctx, HILL.xMin, HILL.yMin, w, h, 14);
+    ctx.fill();
+    ctx.stroke();
 
+    // Borde luminoso interior
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.lineWidth = 2.5;
+    roundRect(ctx, HILL.xMin + 6, HILL.yMin + 6, w - 12, h - 12, 10);
+    ctx.stroke();
+
+    // Dos rampas laterales de piedra/escalera estilo Tiny Swords
     HILL.ramps.forEach((r) => {
-      ctx.fillStyle = '#c8ba8e';
-      ctx.strokeStyle = '#78716c';
-      ctx.lineWidth = 2.5;
-      roundRect(ctx, r.xMin, r.yMin, r.xMax - r.xMin, r.yMax - r.yMin, 6);
-      ctx.fill(); ctx.stroke();
-      ctx.strokeStyle = 'rgba(120,113,108,0.5)';
-      ctx.lineWidth = 2;
-      for (let rx = r.xMin + 10; rx < r.xMax - 4; rx += 10) {
+      const rw = r.xMax - r.xMin;
+      const rh = r.yMax - r.yMin;
+      ctx.fillStyle = 'rgba(0,0,0,0.22)';
+      roundRect(ctx, r.xMin, r.yMin + 6, rw, rh, 5);
+      ctx.fill();
+
+      ctx.fillStyle = '#d9b97e';
+      ctx.strokeStyle = palette.outline;
+      ctx.lineWidth = 2.6;
+      roundRect(ctx, r.xMin, r.yMin, rw, rh, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = '#8c6244';
+      ctx.lineWidth = 2.2;
+      for (let rx = r.xMin + 9; rx < r.xMax - 4; rx += 9) {
         ctx.beginPath();
         ctx.moveTo(rx, r.yMin + 4); ctx.lineTo(rx, r.yMax - 4);
         ctx.stroke();
       }
     });
 
-    ctx.fillStyle = 'rgba(63, 98, 18, 0.35)';
+    ctx.fillStyle = 'rgba(26, 62, 14, 0.55)';
     ctx.font = 'bold 11px Fredoka, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('▲ +20% ALCANCE ▲', WORLD_W / 2, WORLD_H / 2 + 4);
@@ -153,8 +450,8 @@ function drawArenaGround(ctx, state, viewerTeam, flipped) {
   // Línea divisoria central si no hay río
   if (currentMap !== 'puentes') {
     ctx.save();
-    ctx.setLineDash([10, 10]);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+    ctx.setLineDash([8, 8]);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.moveTo(26, WORLD_H / 2); ctx.lineTo(WORLD_W - 26, WORLD_H / 2);
@@ -162,98 +459,215 @@ function drawArenaGround(ctx, state, viewerTeam, flipped) {
     ctx.restore();
   }
 
-  // Zona de despliegue propia (siempre abajo para el jugador activo)
+  // Zona de despliegue propia
   const myBounds = getDeployBounds(currentMap, 'blue');
   const isRedViewer = viewerTeam === 'red';
-  ctx.fillStyle = isRedViewer ? 'rgba(220, 38, 38, 0.07)' : 'rgba(37, 99, 235, 0.07)';
-  ctx.strokeStyle = isRedViewer ? 'rgba(220, 38, 38, 0.28)' : 'rgba(37, 99, 235, 0.25)';
-  ctx.lineWidth = 2;
+  ctx.fillStyle = isRedViewer ? 'rgba(220, 38, 38, 0.11)' : 'rgba(37, 99, 235, 0.11)';
+  ctx.strokeStyle = isRedViewer ? 'rgba(254, 202, 202, 0.65)' : 'rgba(191, 219, 254, 0.65)';
+  ctx.lineWidth = 2.2;
   roundRect(
     ctx,
     myBounds.xMin,
     myBounds.yMin,
     myBounds.xMax - myBounds.xMin,
     myBounds.yMax - myBounds.yMin,
-    14
+    12
   );
   ctx.fill();
   if (phase === 'prep') ctx.stroke();
 
-  if (sandboxMode && !state.multiplayer) {
-    const redB = getDeployBounds(currentMap, 'red');
-    ctx.fillStyle = 'rgba(220, 38, 38, 0.07)';
-    ctx.strokeStyle = 'rgba(220, 38, 38, 0.25)';
-    roundRect(ctx, redB.xMin, redB.yMin, redB.xMax - redB.xMin, redB.yMax - redB.yMin, 14);
-    ctx.fill(); ctx.stroke();
-  }
+  // Fin del recorte interior
+  ctx.restore();
+
+  // Contorno oscuro grueso de la isla (firma visual de Tiny Swords)
+  ctx.lineWidth = 3.2;
+  ctx.strokeStyle = palette.outline;
+  roundRect(ctx, 12, 12, WORLD_W - 24, WORLD_H - 34, 20);
+  ctx.stroke();
 }
 
 function drawRock(ctx, rk, currentMap, flipped) {
   const rx = vx(rk.x, flipped);
   const ry = vy(rk.y, flipped);
+  const r = rk.r;
 
-  ctx.fillStyle = 'rgba(0,0,0,0.22)';
+  // Sombra en el suelo
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
   ctx.beginPath();
-  ctx.ellipse(rx, ry + rk.r * 0.45, rk.r * 1.05, rk.r * 0.55, 0, 0, Math.PI * 2);
+  ctx.ellipse(rx + 2, ry + r * 0.45, r * 1.08, r * 0.56, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.fillStyle = currentMap === 'ruinas' ? '#94a3b8' : '#78716c';
+  if (currentMap === 'ruinas') {
+    // Ruinas de mampostería desgastada estilo castillo Tiny Swords
+    const w = r * 1.95;
+    const h = r * 1.45;
+    const x0 = rx - w / 2;
+    const y0 = ry - h * 0.65;
+
+    // Base de piedra oscura
+    ctx.fillStyle = '#52606d';
+    ctx.strokeStyle = '#1f2933';
+    ctx.lineWidth = 2.4;
+    roundRect(ctx, x0, y0 + 5, w, h, 5);
+    ctx.fill();
+    ctx.stroke();
+
+    // Cara superior de sillares claros
+    ctx.fillStyle = '#9aa5b1';
+    roundRect(ctx, x0 + 1, y0, w - 2, h * 0.68, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    // Juntas de ladrillo
+    ctx.strokeStyle = '#3e4c59';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(rx, y0); ctx.lineTo(rx, y0 + h * 0.68);
+    ctx.moveTo(x0 + 2, y0 + h * 0.36); ctx.lineTo(x0 + w - 2, y0 + h * 0.36);
+    ctx.stroke();
+
+    // Borde superior iluminado + parche de musgo
+    ctx.fillStyle = '#cbd2d9';
+    ctx.fillRect(x0 + 4, y0 + 2, w - 8, 3);
+
+    ctx.fillStyle = '#5fa43c';
+    ctx.beginPath();
+    ctx.arc(x0 + w * 0.72, y0 + h * 0.22, r * 0.26, 0, Math.PI * 2);
+    ctx.arc(x0 + w * 0.82, y0 + h * 0.32, r * 0.18, 0, Math.PI * 2);
+    ctx.fill();
+    return;
+  }
+
+  // Roca orgánica (Tiny Swords sprite en Bosque Emboscada, con fallback procedural)
+  const rockIdx = Math.abs(Math.round(rk.x + rk.y)) % TERRAIN_SPRITES.rocks.length;
+  const rockImg = getSprite(TERRAIN_SPRITES.rocks[rockIdx]);
+  if (rockImg) {
+    const size = r * 2.55;
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(rockImg, rx - size / 2, ry - size / 2 - 2, size, size);
+    ctx.restore();
+    return;
+  }
+
+  // Fallback procedural
+  ctx.fillStyle = '#57534e';
   ctx.strokeStyle = '#292524';
   ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.arc(rx, ry - 4, rk.r, 0, Math.PI * 2);
-  ctx.fill(); ctx.stroke();
+  const sides = 7;
+  for (let i = 0; i < sides; i++) {
+    const a = (i / sides) * Math.PI * 2 + 0.25;
+    const rad = r * (i % 2 === 0 ? 1.02 : 0.88);
+    const px = rx + Math.cos(a) * rad;
+    const py = ry - 4 + Math.sin(a) * rad * 0.92;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
 
-  ctx.fillStyle = currentMap === 'ruinas' ? '#cbd5e1' : '#a8a29e';
+  // Faceta superior iluminada
+  ctx.fillStyle = '#a8a29e';
   ctx.beginPath();
-  ctx.ellipse(rx - rk.r * 0.2, ry - rk.r * 0.35, rk.r * 0.55, rk.r * 0.38, -0.3, 0, Math.PI * 2);
+  ctx.ellipse(rx - r * 0.16, ry - r * 0.32, r * 0.58, r * 0.38, -0.35, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Parche de musgo verde bosque
+  ctx.fillStyle = '#4d7c0f';
+  ctx.beginPath();
+  ctx.ellipse(rx + r * 0.28, ry - r * 0.45, r * 0.34, r * 0.2, 0.4, 0, Math.PI * 2);
   ctx.fill();
 }
 
-function drawBush(ctx, b, flipped) {
+function drawBush(ctx, b, flipped, t) {
   const bx = vx(b.x, flipped);
   const by = vy(b.y, flipped);
+  const r = b.r;
+
+  // Arbusto animado de Tiny Swords (8 frames de 128x128)
+  const bushSrc = Math.round(b.x) % 2 === 0 ? TERRAIN_SPRITES.bush1 : TERRAIN_SPRITES.bush2;
+  const bushImg = getSprite(bushSrc);
+  if (bushImg) {
+    const frame = Math.floor(t * 7 + b.x * 0.1) % 8;
+    const size = r * 3.1;
+    ctx.save();
+    ctx.globalAlpha = 0.94;
+    drawSpriteFrame(ctx, bushImg, frame, 128, bx, by - 4, size, size, false);
+    ctx.restore();
+    return;
+  }
+
+  const sway = Math.sin(t * 2.1 + b.x * 0.05) * 1.4;
 
   ctx.save();
-  ctx.globalAlpha = 0.88;
-  ctx.fillStyle = '#15803d';
-  ctx.strokeStyle = '#14532d';
-  ctx.lineWidth = 2.2;
+  // Sombra suave bajo el arbusto
+  ctx.fillStyle = 'rgba(20, 83, 45, 0.26)';
   ctx.beginPath();
-  ctx.arc(bx, by, b.r, 0, Math.PI * 2);
-  ctx.fill(); ctx.stroke();
+  ctx.ellipse(bx, by + r * 0.36, r * 1.04, r * 0.58, 0, 0, Math.PI * 2);
+  ctx.fill();
 
+  ctx.globalAlpha = 0.9;
+  // Copa base oscura (multi-lóbulo orgánico)
+  ctx.fillStyle = '#14532d';
+  ctx.strokeStyle = '#052e16';
+  ctx.lineWidth = 2;
+  const lobes = [
+    { ox: -r * 0.42, oy: r * 0.1, rr: r * 0.56 },
+    { ox: r * 0.42, oy: r * 0.08, rr: r * 0.54 },
+    { ox: 0, oy: -r * 0.25, rr: r * 0.68 },
+    { ox: 0, oy: r * 0.16, rr: r * 0.62 }
+  ];
+  lobes.forEach((l) => {
+    ctx.beginPath();
+    ctx.arc(bx + l.ox + sway * 0.4, by + l.oy, l.rr, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  });
+
+  // Copa media verde vivo
+  ctx.fillStyle = '#15803d';
+  lobes.forEach((l) => {
+    ctx.beginPath();
+    ctx.arc(bx + l.ox * 0.82 + sway * 0.7, by + l.oy - 2, l.rr * 0.84, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Hojas iluminadas arriba
   ctx.fillStyle = '#22c55e';
   ctx.beginPath();
-  ctx.arc(bx - b.r * 0.28, by - b.r * 0.22, b.r * 0.55, 0, Math.PI * 2);
-  ctx.arc(bx + b.r * 0.25, by - b.r * 0.15, b.r * 0.48, 0, Math.PI * 2);
+  ctx.arc(bx - r * 0.25 + sway, by - r * 0.26, r * 0.42, 0, Math.PI * 2);
+  ctx.arc(bx + r * 0.22 + sway, by - r * 0.18, r * 0.36, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Pequeñas bayas decorativas
+  ctx.fillStyle = '#fb7185';
+  ctx.beginPath();
+  ctx.arc(bx - r * 0.22 + sway, by - r * 0.06, 2.2, 0, Math.PI * 2);
+  ctx.arc(bx + r * 0.28 + sway, by + r * 0.06, 2, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 }
 
 function drawGhostPreview(ctx, state, viewerTeam, flipped) {
-  const { pointerWorld, phase, currentMap, sandboxMode, selectedUnitType } = state;
+  const { pointerWorld, phase, currentMap, selectedUnitType } = state;
   if (!pointerWorld.active || phase === 'ended') return;
 
-  let team = null;
-  if (isValidDeploySpot(currentMap, pointerWorld.x, pointerWorld.y, viewerTeam)) {
-    team = viewerTeam;
-  } else if (!state.multiplayer && sandboxMode && isValidDeploySpot(currentMap, pointerWorld.x, pointerWorld.y, 'red')) {
-    team = 'red';
-  }
-  if (!team) return;
+  if (!isValidDeploySpot(currentMap, pointerWorld.x, pointerWorld.y, viewerTeam)) return;
+  const team = viewerTeam;
 
   const px = vx(pointerWorld.x, flipped);
   const py = vy(pointerWorld.y, flipped);
   const def = UNIT_TYPES[selectedUnitType];
 
   ctx.save();
-  ctx.globalAlpha = 0.45;
+  ctx.globalAlpha = 0.48;
   ctx.strokeStyle = team === 'blue' ? '#2563eb' : '#dc2626';
-  ctx.fillStyle = team === 'blue' ? 'rgba(37, 99, 235, 0.22)' : 'rgba(220, 38, 38, 0.22)';
+  ctx.fillStyle = team === 'blue' ? 'rgba(37, 99, 235, 0.24)' : 'rgba(220, 38, 38, 0.24)';
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.ellipse(px, py, def.w * 0.75, 8, 0, 0, Math.PI * 2);
+  ctx.ellipse(px, py, def.w * 0.78, 8, 0, 0, Math.PI * 2);
   ctx.fill(); ctx.stroke();
 
   roundRect(ctx, px - def.w / 2, py - def.h, def.w, def.h, def.w / 2);
@@ -261,45 +675,215 @@ function drawGhostPreview(ctx, state, viewerTeam, flipped) {
   ctx.restore();
 }
 
-function drawBanner(ctx, banner, team, viewerTeam, flipped) {
+function drawDefenseTower(ctx, banner, state, t) {
+  const x = banner.x;
+  const y = banner.y;
+  const isHit = banner.hitFlash > 0.2;
+
+  // Anillo sutil de alcance de la torre durante la preparación
+  if (state.phase === 'prep') {
+    ctx.save();
+    ctx.setLineDash([7, 7]);
+    ctx.strokeStyle = 'rgba(37, 99, 235, 0.28)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(x, y, state.defense.towerRange, Math.PI, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Sombra
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+  ctx.beginPath();
+  ctx.ellipse(x, y + 6, 36, 12, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const towerImg = getSprite(BUILDING_SPRITES.blue_tower);
+  if (towerImg) {
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    if (isHit) ctx.filter = 'brightness(1.85)';
+    ctx.drawImage(towerImg, x - 34, y - 92, 68, 108);
+    ctx.restore();
+  } else {
+    // Fallback procedural
+    ctx.fillStyle = isHit ? '#ffffff' : '#64748b';
+    ctx.strokeStyle = '#1e1b18';
+    ctx.lineWidth = 2.6;
+    roundRect(ctx, x - 28, y - 34, 56, 40, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = isHit ? '#ffffff' : '#94a3b8';
+    [-28, -8, 12].forEach((ox) => {
+      roundRect(ctx, x + ox, y - 42, 16, 11, 2);
+      ctx.fill();
+      ctx.stroke();
+    });
+
+    ctx.fillStyle = '#78350f';
+    roundRect(ctx, x - 9, y - 16, 18, 22, 8);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Barra de vida de la Torre
+  const bw = 78;
+  const bh = 8;
+  const bx = x - bw / 2;
+  const by = y + 13;
+  ctx.fillStyle = 'rgba(0,0,0,0.7)';
+  roundRect(ctx, bx - 1.5, by - 1.5, bw + 3, bh + 3, 3);
+  ctx.fill();
+  ctx.fillStyle = '#38bdf8';
+  roundRect(ctx, bx, by, bw * Math.max(0, banner.hp / banner.maxHp), bh, 2);
+  ctx.fill();
+}
+
+function drawEnemyPortal(ctx, banner, t) {
+  const x = banner.x;
+  const y = banner.y - 12;
+
+  const darkCastle = getSprite(BUILDING_SPRITES.black_castle);
+  if (darkCastle) {
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(darkCastle, x - 56, y - 54, 112, 88);
+    ctx.restore();
+    return;
+  }
+
+  const pulse = 0.85 + Math.sin(t * 4) * 0.15;
+
+  // Sombra
+  ctx.fillStyle = 'rgba(0,0,0,0.28)';
+  ctx.beginPath();
+  ctx.ellipse(x, y + 14, 38, 10, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Arco de piedra oscura
+  ctx.fillStyle = '#334155';
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.arc(x, y + 10, 30, Math.PI, 0);
+  ctx.lineTo(x + 30, y + 14);
+  ctx.lineTo(x - 30, y + 14);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Vórtice carmesí pulsante
+  ctx.fillStyle = `rgba(220, 38, 38, ${0.75 * pulse})`;
+  ctx.beginPath();
+  ctx.arc(x, y + 10, 20, Math.PI, 0);
+  ctx.lineTo(x + 20, y + 14);
+  ctx.lineTo(x - 20, y + 14);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = `rgba(251, 146, 60, ${0.65 * pulse})`;
+  ctx.beginPath();
+  ctx.arc(x, y + 10, 11 * pulse, Math.PI, 0);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawBanner(ctx, banner, team, viewerTeam, flipped, t) {
   const isBlue = team === 'blue';
   const isBottom = team === viewerTeam;
   const bxCenter = vx(banner.x, flipped);
   const byCenter = vy(banner.y, flipped);
-  const color = banner.hitFlash > 0.2 ? '#ffffff' : (isBlue ? '#2563eb' : '#dc2626');
+  const isHit = banner.hitFlash > 0.2;
 
-  ctx.fillStyle = 'rgba(0,0,0,0.24)';
+  const castleImg = getSprite(isBlue ? BUILDING_SPRITES.blue_castle : BUILDING_SPRITES.red_castle);
+  if (castleImg) {
+    ctx.fillStyle = 'rgba(0,0,0,0.24)';
+    ctx.beginPath();
+    ctx.ellipse(bxCenter, byCenter + 6, 44, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    if (isHit) ctx.filter = 'brightness(1.85)';
+    ctx.drawImage(castleImg, bxCenter - 48, byCenter - 66, 96, 77);
+    ctx.restore();
+
+    const bw = 68;
+    const bh = 7;
+    const bx = bxCenter - bw / 2;
+    const by = byCenter + 13;
+    ctx.fillStyle = 'rgba(0,0,0,0.68)';
+    roundRect(ctx, bx - 1.5, by - 1.5, bw + 3, bh + 3, 3);
+    ctx.fill();
+    ctx.fillStyle = isBlue ? '#3b82f6' : '#ef4444';
+    roundRect(ctx, bx, by, bw * Math.max(0, banner.hp / banner.maxHp), bh, 2);
+    ctx.fill();
+    return;
+  }
+
+  const color = isHit ? '#ffffff' : (isBlue ? '#2563eb' : '#dc2626');
+  const trimColor = isBlue ? '#93c5fd' : '#fca5a5';
+  const wave = Math.sin(t * 4.2 + (isBlue ? 0 : 1.8)) * 3.5;
+
+  // Sombra
+  ctx.fillStyle = 'rgba(0,0,0,0.26)';
   ctx.beginPath();
-  ctx.ellipse(bxCenter, byCenter + 3, 22, 8, 0, 0, Math.PI * 2);
+  ctx.ellipse(bxCenter, byCenter + 4, 24, 9, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.fillStyle = '#64748b';
+  // Pedestal de piedra en dos niveles
+  ctx.fillStyle = '#475569';
   ctx.strokeStyle = '#1e1b18';
-  ctx.lineWidth = 2.5;
-  roundRect(ctx, bxCenter - 16, byCenter - 10, 32, 12, 4);
+  ctx.lineWidth = 2.4;
+  roundRect(ctx, bxCenter - 19, byCenter - 9, 38, 12, 4);
   ctx.fill(); ctx.stroke();
 
+  ctx.fillStyle = '#94a3b8';
+  roundRect(ctx, bxCenter - 13, byCenter - 15, 26, 8, 3);
+  ctx.fill(); ctx.stroke();
+
+  // Mástil con punta dorada
   ctx.strokeStyle = '#78350f';
   ctx.lineWidth = 5;
   ctx.beginPath();
-  ctx.moveTo(bxCenter, byCenter - 10); ctx.lineTo(bxCenter, byCenter - 58);
+  ctx.moveTo(bxCenter, byCenter - 14); ctx.lineTo(bxCenter, byCenter - 60);
   ctx.stroke();
 
-  ctx.fillStyle = color;
+  ctx.fillStyle = '#fbbf24';
   ctx.strokeStyle = '#1e1b18';
-  ctx.lineWidth = 2.5;
+  ctx.lineWidth = 1.6;
   ctx.beginPath();
-  ctx.moveTo(bxCenter, byCenter - 56);
-  ctx.lineTo(bxCenter + 30, byCenter - 46);
-  ctx.lineTo(bxCenter, byCenter - 32);
-  ctx.closePath();
+  ctx.arc(bxCenter, byCenter - 62, 4, 0, Math.PI * 2);
   ctx.fill(); ctx.stroke();
 
-  const bw = 62;
+  // Estandarte ondeando al viento
+  ctx.fillStyle = color;
+  ctx.strokeStyle = '#1e1b18';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(bxCenter, byCenter - 58);
+  ctx.quadraticCurveTo(bxCenter + 16, byCenter - 55 + wave * 0.5, bxCenter + 33, byCenter - 47 + wave);
+  ctx.lineTo(bxCenter + 26, byCenter - 42 + wave * 0.7);
+  ctx.quadraticCurveTo(bxCenter + 14, byCenter - 36 + wave * 0.3, bxCenter, byCenter - 33);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Franja heráldica
+  ctx.strokeStyle = trimColor;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(bxCenter + 4, byCenter - 45);
+  ctx.lineTo(bxCenter + 21, byCenter - 45 + wave * 0.6);
+  ctx.stroke();
+
+  // Barra de vida sobre el estandarte
+  const bw = 64;
   const bh = 7;
   const bx = bxCenter - bw / 2;
-  const by = isBottom ? byCenter + 12 : byCenter - 72;
-  ctx.fillStyle = 'rgba(0,0,0,0.65)';
+  const by = isBottom ? byCenter + 13 : byCenter - 76;
+  ctx.fillStyle = 'rgba(0,0,0,0.68)';
   roundRect(ctx, bx - 1.5, by - 1.5, bw + 3, bh + 3, 3);
   ctx.fill();
   ctx.fillStyle = isBlue ? '#3b82f6' : '#ef4444';
@@ -444,7 +1028,7 @@ function drawFloatingWeapon(ctx, u, w, h, accent, facing, lookX, lookY) {
   ctx.restore();
 }
 
-function drawCapsuleUnit(ctx, u, viewerTeam, isMultiplayer, flipped) {
+function drawCapsuleUnit(ctx, u, viewerTeam, isMultiplayer, flipped, t = 0) {
   const def = UNIT_TYPES[u.type];
   const isBlue = u.team === 'blue';
   const isFriendly = u.team === viewerTeam;
@@ -455,7 +1039,6 @@ function drawCapsuleUnit(ctx, u, viewerTeam, isMultiplayer, flipped) {
   const hillY = u.onHill ? 10 : 0;
 
   const isStealthed = u.inBush && u.revealTimer <= 0;
-  // En multijugador, las unidades rivales en arbusto son completamente invisibles hasta revelarse
   if (isMultiplayer && !isFriendly && isStealthed) return;
 
   const ux = vx(u.x, flipped);
@@ -469,12 +1052,185 @@ function drawCapsuleUnit(ctx, u, viewerTeam, isMultiplayer, flipped) {
     ctx.globalAlpha = isFriendly ? 0.55 : 0.35;
   }
 
+  const unitScale = u.isBoss ? 1.48 : 1;
+
   // 1. Sombra ovalada en el suelo
-  const shadowScale = Math.max(0.45, 1 - u.z / 160);
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+  const shadowScale = Math.max(0.45, 1 - u.z / 160) * unitScale;
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.26)';
   ctx.beginPath();
-  ctx.ellipse(ux, uy + 2 - hillY, (def.w * 0.62) * shadowScale, 5.5 * shadowScale, 0, 0, Math.PI * 2);
+  ctx.ellipse(ux, uy + 2 - hillY, (def.w * 0.68) * shadowScale, 5.8 * shadowScale, 0, 0, Math.PI * 2);
   ctx.fill();
+
+  // Aro sutil de equipo bajo el Mago morado (o Jefes) para distinguir bando al instante
+  if (u.type === 'mago' || u.isBoss) {
+    ctx.strokeStyle = isBlue ? 'rgba(56, 189, 248, 0.85)' : 'rgba(248, 113, 113, 0.85)';
+    ctx.lineWidth = u.isBoss ? 2.5 : 1.8;
+    ctx.beginPath();
+    ctx.ellipse(ux, uy + 2 - hillY, 15 * unitScale, 6.2 * unitScale, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Aura cian de Círculo Arcano
+  if (u.shield > 0) {
+    ctx.strokeStyle = 'rgba(6, 182, 212, 0.85)';
+    ctx.fillStyle = 'rgba(6, 182, 212, 0.20)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(ux, uy - hillY - u.z - 16 * unitScale, 20 * unitScale, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+  }
+
+  // Intentar renderizar sprite animado de Tiny Swords
+  const spec = getUnitSheetSpec(u.type, u.team);
+  let anim = spec ? spec.idle : null;
+  let frameIdx = 0;
+  if (spec) {
+    if (u.attackAnim > 0.05) {
+      anim = spec.attack;
+      frameIdx = Math.min(anim.frames - 1, Math.floor((1 - u.attackAnim) * anim.frames));
+    } else if (u.isMoving) {
+      anim = spec.run;
+      frameIdx = Math.floor(Math.abs(u.walkPhase * 1.4)) % anim.frames;
+    } else {
+      anim = spec.idle;
+      frameIdx = Math.floor(t * 8 + u.id * 1.7) % anim.frames;
+    }
+  }
+  const spriteImg = anim ? getSprite(anim.src) : null;
+
+  if (spriteImg && spec) {
+    const drawSize = spec.drawSize * unitScale;
+    const lunge = Math.sin(u.attackAnim * Math.PI) * 5;
+    const drawX = ux + lookX * lunge;
+    const drawY = uy - hillY - u.z - 14 * unitScale + lookY * lunge;
+
+    ctx.save();
+    if (u.hitFlash > 0.2 || u.shieldFlash > 0.2) {
+      ctx.filter = 'brightness(2.1)';
+    }
+    drawSpriteFrame(ctx, spriteImg, frameIdx, spec.frameSize, drawX, drawY, drawSize, drawSize, facing < 0);
+    ctx.restore();
+
+    // Sombrero de pico + bastón arcano brillante para diferenciar al Mago del Curandero
+    if (u.type === 'mago') {
+      const f = facing < 0 ? -1 : 1;
+      const bob = u.isMoving ? Math.sin(u.walkPhase * 2) * 1.4 : Math.sin(t * 5 + u.id) * 0.8;
+      const castGlow = u.attackAnim > 0.1 ? 1 + u.attackAnim * 0.6 : 1;
+
+      ctx.save();
+      ctx.translate(drawX, drawY + bob);
+      ctx.scale(unitScale, unitScale);
+
+      // Bastón arcano flotante a un lado
+      const staffX = f * 13;
+      const staffY = -2;
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(staffX, staffY + 13);
+      ctx.lineTo(staffX + f * 2, staffY - 12);
+      ctx.stroke();
+
+      // Halo + cristal arcano en la punta del bastón
+      const orbX = staffX + f * 2.5;
+      const orbY = staffY - 15;
+      ctx.fillStyle = 'rgba(192, 132, 252, 0.35)';
+      ctx.beginPath();
+      ctx.arc(orbX, orbY, 7.5 * castGlow, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#e879f9';
+      ctx.strokeStyle = '#1e1b18';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(orbX, orbY, 4.2 * castGlow, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(orbX - 1.2, orbY - 1.2, 1.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Sombrero de mago puntiagudo estilo Tiny Swords
+      const hatY = -14;
+      // Ala del sombrero
+      ctx.fillStyle = '#5b21b6';
+      ctx.strokeStyle = '#1e1b18';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(0, hatY, 13, 4.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Cono inclinado hacia atrás
+      ctx.fillStyle = '#7c3aed';
+      ctx.beginPath();
+      ctx.moveTo(-8.5, hatY - 1);
+      ctx.lineTo(-f * 4, hatY - 16);
+      ctx.lineTo(8.5, hatY - 1);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Cinta del color del equipo (azul o rojo) + hebilla dorada
+      ctx.fillStyle = isBlue ? '#38bdf8' : '#fb7185';
+      ctx.fillRect(-7, hatY - 4.5, 14, 3.2);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(-2, hatY - 5, 4, 4);
+
+      ctx.restore();
+    }
+
+    // Corona dorada para Jefes
+    if (u.isBoss) {
+      const cy = uy - hillY - u.z - 42 * unitScale;
+      ctx.fillStyle = '#fbbf24';
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(ux - 10, cy + 6);
+      ctx.lineTo(ux - 11, cy - 4);
+      ctx.lineTo(ux - 4, cy + 1);
+      ctx.lineTo(ux, cy - 7);
+      ctx.lineTo(ux + 4, cy + 1);
+      ctx.lineTo(ux + 11, cy - 4);
+      ctx.lineTo(ux + 10, cy + 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    const barYOffset = 34 * unitScale + (u.isBoss ? 14 : 4);
+    if (u.onHill) {
+      ctx.fillStyle = '#65a30d';
+      ctx.font = 'bold 10px Fredoka, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('▲', ux, uy - hillY - u.z - barYOffset - 4);
+    } else if (isStealthed) {
+      ctx.fillStyle = '#14532d';
+      ctx.font = '10px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('🌿', ux, uy - u.z - barYOffset - 4);
+    }
+
+    if (u.isBoss || u.hp < u.maxHp) {
+      const bw = u.isBoss ? 44 : 26;
+      const bh = u.isBoss ? 6 : 4;
+      const bx = ux - bw / 2;
+      const by = uy - hillY - u.z - barYOffset;
+      ctx.fillStyle = 'rgba(0,0,0,0.65)';
+      roundRect(ctx, bx - 1, by - 1, bw + 2, bh + 2, 2);
+      ctx.fill();
+      ctx.fillStyle = u.isBoss ? '#f59e0b' : (isBlue ? '#38bdf8' : '#fb7185');
+      roundRect(ctx, bx, by, bw * Math.max(0, u.hp / u.maxHp), bh, 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+    return;
+  }
 
   const wobble = u.isMoving ? Math.sin(u.walkPhase) * 0.14 : Math.sin(u.walkPhase * 0.5) * 0.03;
   const bounce = u.isMoving ? Math.abs(Math.sin(u.walkPhase)) * 4.5 : 0;
@@ -482,6 +1238,7 @@ function drawCapsuleUnit(ctx, u, viewerTeam, isMultiplayer, flipped) {
 
   ctx.save();
   ctx.translate(ux + lookX * lunge, uy - hillY - u.z - bounce + lookY * lunge);
+  ctx.scale(unitScale, unitScale);
   ctx.rotate(wobble);
 
   // Aura cian de Círculo Arcano
@@ -530,31 +1287,50 @@ function drawCapsuleUnit(ctx, u, viewerTeam, isMultiplayer, flipped) {
   // 4. Arma flotante
   drawFloatingWeapon(ctx, u, w, h, accentColor, facing, lookX, lookY);
 
+  // Corona dorada para Jefes
+  if (u.isBoss) {
+    ctx.fillStyle = '#fbbf24';
+    ctx.strokeStyle = '#78350f';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-8, -h - 7);
+    ctx.lineTo(-9, -h - 15);
+    ctx.lineTo(-3, -h - 11);
+    ctx.lineTo(0, -h - 17);
+    ctx.lineTo(3, -h - 11);
+    ctx.lineTo(9, -h - 15);
+    ctx.lineTo(8, -h - 7);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
   ctx.restore();
 
   // Insignia de terreno elevado o sigilo
+  const barYOffset = h * unitScale + (u.isBoss ? 22 : 14);
   if (u.onHill) {
     ctx.fillStyle = '#65a30d';
     ctx.font = 'bold 10px Fredoka, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('▲', ux, uy - hillY - u.z - h - 18);
+    ctx.fillText('▲', ux, uy - hillY - u.z - barYOffset - 4);
   } else if (isStealthed) {
     ctx.fillStyle = '#14532d';
     ctx.font = '10px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('🌿', ux, uy - u.z - h - 18);
+    ctx.fillText('🌿', ux, uy - u.z - barYOffset - 4);
   }
 
-  // Barra de vida fina solo si está herido
-  if (u.hp < u.maxHp) {
-    const bw = 24;
-    const bh = 4;
+  // Barra de vida (siempre visible para Jefes, o cuando está herido)
+  if (u.isBoss || u.hp < u.maxHp) {
+    const bw = u.isBoss ? 44 : 24;
+    const bh = u.isBoss ? 6 : 4;
     const bx = ux - bw / 2;
-    const by = uy - hillY - u.z - h - 14;
-    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    const by = uy - hillY - u.z - barYOffset;
+    ctx.fillStyle = 'rgba(0,0,0,0.62)';
     roundRect(ctx, bx - 1, by - 1, bw + 2, bh + 2, 2);
     ctx.fill();
-    ctx.fillStyle = isBlue ? '#38bdf8' : '#fb7185';
+    ctx.fillStyle = u.isBoss ? '#f59e0b' : (isBlue ? '#38bdf8' : '#fb7185');
     roundRect(ctx, bx, by, bw * Math.max(0, u.hp / u.maxHp), bh, 2);
     ctx.fill();
   }
@@ -563,16 +1339,22 @@ function drawCapsuleUnit(ctx, u, viewerTeam, isMultiplayer, flipped) {
 }
 
 function drawProjectiles(ctx, projectiles, flipped) {
+  const arrowImg = getSprite(FX_SPRITES.arrow);
   projectiles.forEach((p) => {
     ctx.save();
     ctx.translate(vx(p.x, flipped), vy(p.y, flipped));
     if (p.type === 'arrow') {
       ctx.rotate((p.angle || 0) + (flipped ? Math.PI : 0));
-      ctx.strokeStyle = '#fef08a';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(-8, 0); ctx.lineTo(8, 0);
-      ctx.stroke();
+      if (arrowImg) {
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(arrowImg, -14, -14, 28, 28);
+      } else {
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-8, 0); ctx.lineTo(8, 0);
+        ctx.stroke();
+      }
     } else if (p.type === 'orb') {
       ctx.fillStyle = '#c084fc';
       ctx.shadowColor = '#a855f7';
@@ -586,8 +1368,11 @@ function drawProjectiles(ctx, projectiles, flipped) {
 }
 
 function drawEffects(ctx, effects, flipped) {
+  const explosionImg = getSprite(FX_SPRITES.explosion);
+  const healImg = getSprite(FX_SPRITES.healEffect);
   effects.forEach((e) => {
     const alpha = e.life / e.maxLife;
+    const progress = 1 - alpha;
     const ex = vx(e.x, flipped);
     const ey = vy(e.y, flipped);
     ctx.save();
@@ -599,18 +1384,28 @@ function drawEffects(ctx, effects, flipped) {
       ctx.arc(ex, ey, 16, ang - 0.9, ang + 0.9);
       ctx.stroke();
     } else if (e.type === 'aoe') {
-      const r = e.radius * (1 - alpha * 0.45);
-      ctx.strokeStyle = `rgba(168, 85, 247, ${alpha})`;
-      ctx.fillStyle = `rgba(168, 85, 247, ${alpha * 0.25})`;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(ex, ey, r, 0, Math.PI * 2);
-      ctx.fill(); ctx.stroke();
+      if (explosionImg) {
+        const frame = Math.min(7, Math.floor(progress * 8));
+        drawSpriteFrame(ctx, explosionImg, frame, 192, ex, ey - 10, e.radius * 2.1, e.radius * 2.1, false);
+      } else {
+        const r = e.radius * (1 - alpha * 0.45);
+        ctx.strokeStyle = `rgba(168, 85, 247, ${alpha})`;
+        ctx.fillStyle = `rgba(168, 85, 247, ${alpha * 0.25})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(ex, ey, r, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+      }
     } else if (e.type === 'heal') {
-      ctx.fillStyle = `rgba(34, 197, 94, ${alpha})`;
-      ctx.font = 'bold 18px Fredoka, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('+', ex, ey - (1 - alpha) * 18);
+      if (healImg) {
+        const frame = Math.min(10, Math.floor(progress * 11));
+        drawSpriteFrame(ctx, healImg, frame, 192, ex, ey - 8, 68, 68, false);
+      } else {
+        ctx.fillStyle = `rgba(34, 197, 94, ${alpha})`;
+        ctx.font = 'bold 18px Fredoka, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('+', ex, ey - (1 - alpha) * 18);
+      }
     } else if (e.type === 'invalidX') {
       ctx.strokeStyle = `rgba(220, 38, 38, ${alpha})`;
       ctx.lineWidth = 4;
@@ -654,10 +1449,12 @@ export function renderGame(ctx, canvas, viewport, state, options = {}) {
   const viewerTeam = options.viewerTeam || 'blue';
   const isMultiplayer = Boolean(options.isMultiplayer);
   const flipped = viewerTeam === 'red';
+  const t = state.animTime || 0;
+  const palette = MAP_PALETTES[state.currentMap] || MAP_PALETTES.pradera;
 
   const rect = canvas.getBoundingClientRect();
   ctx.clearRect(0, 0, rect.width, rect.height);
-  ctx.fillStyle = '#d8cfb4';
+  ctx.fillStyle = palette.waterBg;
   ctx.fillRect(0, 0, rect.width, rect.height);
 
   const shakeX = state.screenShake > 0 ? (Math.random() - 0.5) * state.screenShake * 2 : 0;
@@ -670,13 +1467,11 @@ export function renderGame(ctx, canvas, viewport, state, options = {}) {
   drawArenaGround(ctx, state, viewerTeam, flipped);
   drawGhostPreview(ctx, state, viewerTeam, flipped);
 
-  // Preparación a ciegas en multijugador: ocultar tropas del rival hasta empezar combate
   const visibleUnits =
     isMultiplayer && state.phase === 'prep'
       ? state.units.filter((u) => u.team === viewerTeam)
       : state.units;
 
-  // Ordenar estandartes, rocas, arbustos y unidades por Y en pantalla (Y-sorting 2.5D)
   const mapData = MAPS[state.currentMap];
   const renderables = [
     { kind: 'banner', team: 'red', y: vy(state.banners.red.y, flipped), obj: state.banners.red },
@@ -687,10 +1482,20 @@ export function renderGame(ctx, canvas, viewport, state, options = {}) {
   ].sort((a, b) => a.y - b.y);
 
   renderables.forEach((item) => {
-    if (item.kind === 'banner') drawBanner(ctx, item.obj, item.team, viewerTeam, flipped);
-    else if (item.kind === 'rock') drawRock(ctx, item.obj, state.currentMap, flipped);
-    else if (item.kind === 'bush') drawBush(ctx, item.obj, flipped);
-    else drawCapsuleUnit(ctx, item.obj, viewerTeam, isMultiplayer, flipped);
+    if (item.kind === 'banner') {
+      if (state.gameMode === 'defense') {
+        if (item.team === 'blue') drawDefenseTower(ctx, item.obj, state, t);
+        else drawEnemyPortal(ctx, item.obj, t);
+      } else {
+        drawBanner(ctx, item.obj, item.team, viewerTeam, flipped, t);
+      }
+    } else if (item.kind === 'rock') {
+      drawRock(ctx, item.obj, state.currentMap, flipped);
+    } else if (item.kind === 'bush') {
+      drawBush(ctx, item.obj, flipped, t);
+    } else {
+      drawCapsuleUnit(ctx, item.obj, viewerTeam, isMultiplayer, flipped, t);
+    }
   });
 
   drawProjectiles(ctx, state.projectiles, flipped);

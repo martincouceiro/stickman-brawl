@@ -24,6 +24,11 @@ import {
   getNearestBridge,
   getNearestRamp
 } from './terrain.js';
+import {
+  DEFENSE_WAVES,
+  pickRandomPerks,
+  saveBestDefenseWave
+} from './defense.js';
 
 export function spawnParticles(state, x, y, color, count) {
   for (let i = 0; i < count; i++) {
@@ -53,17 +58,27 @@ export function spawnFloatingText(state, x, y, text, color) {
   });
 }
 
-export function spawnUnit(state, typeId, team, x, y) {
+export function spawnUnit(state, typeId, team, x, y, options = {}) {
   const def = UNIT_TYPES[typeId];
+  const isBoss = Boolean(options.isBoss);
+  let hp = def.hp;
+  if (state.gameMode === 'defense') {
+    if (team === 'blue') hp = Math.round(hp * state.defense.troopHpMult);
+    if (team === 'red') {
+      const waveScale = state.defense.wave >= 3 ? 1 + (state.defense.wave - 2) * 0.12 : 1;
+      hp = Math.round(hp * waveScale * (isBoss ? 4.2 : 1));
+    }
+  }
   const unit = {
     id: state.nextUnitId++,
     type: typeId,
     team,
+    isBoss,
     x,
     y,
     z: 0,
-    hp: def.hp,
-    maxHp: def.hp,
+    hp,
+    maxHp: hp,
     shield: 0,
     lookX: 0,
     lookY: team === 'blue' ? -1 : 1,
@@ -347,6 +362,16 @@ function applyDamage(state, target, amount, isArrow, isCrit = false, callbacks =
 
 function performAttack(state, u, target, def, syn, isBanner, callbacks) {
   const hillOffset = u.onHill ? 10 : 0;
+  let dmgMult = 1;
+  if (state.gameMode === 'defense') {
+    if (u.team === 'blue') dmgMult = state.defense.troopDmgMult;
+    else {
+      const waveDmgScale = state.defense.wave >= 4 ? 1 + (state.defense.wave - 3) * 0.08 : 1;
+      dmgMult = waveDmgScale * (u.isBoss ? 1.8 : 1);
+    }
+  }
+  const scaledDmg = Math.round(def.dmg * dmgMult);
+
   if (u.type === 'arquero') {
     playSfx('arrow', callbacks);
     state.projectiles.push({
@@ -358,7 +383,7 @@ function performAttack(state, u, target, def, syn, isBanner, callbacks) {
       ty: isBanner ? target.y - 24 : target.y - 14,
       targetId: isBanner ? null : target.id,
       isBanner,
-      dmg: def.dmg,
+      dmg: scaledDmg,
       speed: 390
     });
   } else if (u.type === 'mago') {
@@ -371,12 +396,12 @@ function performAttack(state, u, target, def, syn, isBanner, callbacks) {
       ty: isBanner ? target.y - 20 : target.y - 12,
       targetId: isBanner ? null : target.id,
       isBanner,
-      dmg: def.dmg,
+      dmg: scaledDmg,
       speed: 265,
       radius: 60
     });
   } else {
-    let dmg = def.dmg;
+    let dmg = scaledDmg;
     let isCrit = false;
     if (!isBanner && u.type === 'lancero' && UNIT_TYPES[target.type].speed > 85) {
       dmg *= 2;
@@ -485,7 +510,9 @@ function updateUnit(state, u, dt, callbacks) {
         u.cooldown = 1 / def.rate;
         u.attackAnim = 1;
         u.revealTimer = 1.5;
-        let healAmt = def.dmg;
+        let healAmt = state.gameMode === 'defense' && u.team === 'blue'
+          ? Math.round(def.dmg * state.defense.troopDmgMult)
+          : def.dmg;
         if (syn.muro && target.type === 'escudero') healAmt = Math.round(healAmt * 1.3);
         target.hp = Math.min(target.maxHp, target.hp + healAmt);
         playSfx('heal', callbacks);
@@ -537,10 +564,20 @@ function updateUnit(state, u, dt, callbacks) {
 
   let target = findNearest(u, visibleEnemies);
   let targetingBanner = false;
+  const isDefenseBlue = state.gameMode === 'defense' && u.team === 'blue';
+
+  if (isDefenseBlue) {
+    // En Defiende la Torre, los defensores azules solo atacan enemigos (no hay estandarte rojo)
+    if (!target) {
+      u.isMoving = false;
+      return;
+    }
+  }
+
   const distToBanner = Math.hypot(enemyBanner.x - u.x, enemyBanner.y - u.y);
   const distToEnemy = target ? Math.hypot(target.x - u.x, target.y - u.y) : Infinity;
 
-  if (!target || distToBanner + 25 < distToEnemy) {
+  if (!isDefenseBlue && (!target || distToBanner + 25 < distToEnemy)) {
     target = enemyBanner;
     targetingBanner = true;
   }
@@ -659,6 +696,7 @@ function updateEffectsAndParticles(state, dt) {
 }
 
 export function updateSimulation(state, dt, callbacks = {}) {
+  state.animTime = (state.animTime || 0) + dt;
   if (state.isPaused) return;
   const stepDt = dt * state.gameSpeed;
 
@@ -675,16 +713,18 @@ export function updateSimulation(state, dt, callbacks = {}) {
   }
 
   if (state.phase === 'battle') {
-    // Economía: +0.5 oro/segundo
-    const prevBlueInt = Math.floor(state.blueGold);
-    state.blueGold = Math.min(25, state.blueGold + 0.5 * stepDt);
-    state.redGold = Math.min(25, state.redGold + 0.5 * stepDt);
-    if (Math.floor(state.blueGold) !== prevBlueInt && callbacks.onHudChange) {
-      callbacks.onHudChange();
+    // Economía: +0.5 oro/segundo en Escaramuza/1v1 (en Defiende la Torre solo bajas + fin de oleada)
+    if (state.gameMode !== 'defense') {
+      const prevBlueInt = Math.floor(state.blueGold);
+      state.blueGold = Math.min(25, state.blueGold + 0.5 * stepDt);
+      state.redGold = Math.min(25, state.redGold + 0.5 * stepDt);
+      if (Math.floor(state.blueGold) !== prevBlueInt && callbacks.onHudChange) {
+        callbacks.onHudChange();
+      }
     }
 
-    // Refuerzos de la IA Roja (desactivados en Pruebas y Multijugador 1v1)
-    if (!state.sandboxMode && !state.multiplayer) {
+    // Refuerzos de la IA Roja (solo en Escaramuza vs IA)
+    if (!state.multiplayer && state.gameMode === 'skirmish') {
       state.aiSpawnTimer -= stepDt;
       const redCount = state.units.filter((u) => u.team === 'red' && u.hp > 0).length;
       if (state.aiSpawnTimer <= 0 && state.redGold >= 2 && redCount < MAX_UNITS_PER_TEAM) {
@@ -697,6 +737,51 @@ export function updateSimulation(state, dt, callbacks = {}) {
           spawnUnit(state, pick, 'red', pos.x, pos.y);
           recalculateSynergies(state, callbacks.onSynergiesChange);
           state.aiSpawnTimer = 2.3 + Math.random() * 1.7;
+        }
+      }
+    }
+
+    // Modo Defiende la Torre: Oleadas desde el portal superior + Torre defensiva activa
+    if (state.gameMode === 'defense') {
+      const def = state.defense;
+      def.waveTime += stepDt;
+
+      // 1. Invocar enemigos programados de la oleada
+      while (def.spawnQueue.length > 0 && def.waveTime >= def.spawnQueue[0].spawnAt) {
+        const next = def.spawnQueue.shift();
+        const sx = ARENA_LEFT + 60 + Math.random() * (ARENA_RIGHT - ARENA_LEFT - 120);
+        const sy = ARENA_TOP + 34 + Math.random() * 24;
+        spawnUnit(state, next.type, 'red', sx, sy, { isBoss: next.isBoss });
+        recalculateSynergies(state, callbacks.onSynergiesChange);
+      }
+
+      // 2. Disparo automático de flechas desde la Torre Azul
+      def.towerCooldown -= stepDt;
+      if (def.towerCooldown <= 0) {
+        const tower = state.banners.blue;
+        const enemiesInRange = state.units.filter(
+          (e) =>
+            e.team === 'red' &&
+            e.hp > 0 &&
+            !(e.inBush && e.revealTimer <= 0) &&
+            Math.hypot(e.x - tower.x, e.y - tower.y) <= def.towerRange
+        );
+        if (enemiesInRange.length > 0) {
+          const nearest = findNearest(tower, enemiesInRange);
+          def.towerCooldown = 1 / def.towerRate;
+          playSfx('arrow', callbacks);
+          state.projectiles.push({
+            type: 'arrow',
+            team: 'blue',
+            x: tower.x,
+            y: tower.y - 44,
+            tx: nearest.x,
+            ty: nearest.y - 14,
+            targetId: nearest.id,
+            isBanner: false,
+            dmg: def.towerDmg,
+            speed: 440
+          });
         }
       }
     }
@@ -776,8 +861,46 @@ export function updateSimulation(state, dt, callbacks = {}) {
       if (callbacks.onHudChange) callbacks.onHudChange();
     }
 
-    // Victoria por destrucción de Estandarte
-    if (state.banners.red.hp <= 0 || state.banners.blue.hp <= 0) {
+    // Condición de victoria / fin de oleada
+    if (state.gameMode === 'defense') {
+      if (state.banners.blue.hp <= 0) {
+        state.phase = 'ended';
+        saveBestDefenseWave(Math.max(0, state.defense.wave - 1));
+        Sound.play('lose');
+        if (callbacks.onHudChange) callbacks.onHudChange();
+        if (callbacks.onVictory) callbacks.onVictory('red');
+      } else {
+        const redAlive = state.units.some((u) => u.team === 'red' && u.hp > 0);
+        if (state.defense.spawnQueue.length === 0 && !redAlive) {
+          const clearedWave = state.defense.wave;
+          saveBestDefenseWave(clearedWave);
+          if (clearedWave >= state.defense.maxWaves) {
+            state.phase = 'ended';
+            Sound.play('win');
+            if (callbacks.onHudChange) callbacks.onHudChange();
+            if (callbacks.onVictory) callbacks.onVictory('blue');
+          } else {
+            // Oleada superada: curar 20% a los supervivientes, dar recompensa y ofrecer 3 mejoras
+            const waveDef = DEFENSE_WAVES[clearedWave - 1];
+            state.blueGold = Math.min(35, state.blueGold + waveDef.reward);
+            state.units.forEach((u) => {
+              if (u.team === 'blue' && u.hp > 0) {
+                u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * 0.2));
+              }
+            });
+            state.phase = 'prep';
+            state.defense.wave = clearedWave + 1;
+            state.defense.waveTime = 0;
+            state.defense.awaitingPerk = true;
+            state.defense.perkChoices = pickRandomPerks(state, 3);
+            Sound.play('win');
+            recalculateSynergies(state, callbacks.onSynergiesChange);
+            if (callbacks.onHudChange) callbacks.onHudChange();
+            if (callbacks.onWaveCleared) callbacks.onWaveCleared(clearedWave, waveDef.reward);
+          }
+        }
+      }
+    } else if (state.banners.red.hp <= 0 || state.banners.blue.hp <= 0) {
       state.phase = 'ended';
       const winner = state.banners.red.hp <= 0 ? 'blue' : 'red';
       Sound.play(winner === 'blue' ? 'win' : 'lose');
