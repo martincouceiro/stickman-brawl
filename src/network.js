@@ -31,7 +31,7 @@ export function serializeSnapshot(state) {
     currentMap: state.currentMap,
     isPaused: state.isPaused,
     gameSpeed: state.gameSpeed,
-    blueGold: Number(state.blueGold.toFixed(2)),
+    blueGold: state.phase === 'prep' ? 14 : Number(state.blueGold.toFixed(2)),
     redGold: Number(state.redGold.toFixed(2)),
     ready: { ...state.ready },
     activeSynergies: state.phase === 'prep'
@@ -70,15 +70,17 @@ export function serializeSnapshot(state) {
       y: Math.round(p.y * 10) / 10,
       angle: Math.round((p.angle || 0) * 100) / 100
     })),
-    effects: state.effects.map((e) => ({
-      type: e.type,
-      x: Math.round(e.x),
-      y: Math.round(e.y),
-      angle: e.angle,
-      radius: e.radius,
-      life: Math.round(e.life * 100) / 100,
-      maxLife: e.maxLife
-    })),
+    effects: state.phase === 'prep'
+      ? []
+      : state.effects.map((e) => ({
+          type: e.type,
+          x: Math.round(e.x),
+          y: Math.round(e.y),
+          angle: e.angle,
+          radius: e.radius,
+          life: Math.round(e.life * 100) / 100,
+          maxLife: e.maxLife
+        })),
     floatingTexts: state.floatingTexts.map((t) => ({
       x: Math.round(t.x),
       y: Math.round(t.y),
@@ -179,8 +181,8 @@ export class NetworkManager {
     });
 
     peer.on('connection', (conn) => {
-      // Bloquear la sala si ya hay un invitado conectado
-      if (this.conn && this.conn.open) {
+      // Bloquear la sala si ya hay un invitado conectado o en negociación
+      if (this.conn) {
         conn.on('open', () => {
           conn.send({ type: 'room_full' });
           setTimeout(() => conn.close(), 150);
@@ -306,5 +308,13 @@ export class NetworkManager {
     if (this.conn && this.conn.open) {
       this.conn.send(payload);
     }
+  }
+
+  sendMove(unitId, x, y) {
+    this.send({ type: 'move', unitId, x, y });
+  }
+
+  sendDelete(unitId) {
+    this.send({ type: 'delete', unitId });
   }
 }

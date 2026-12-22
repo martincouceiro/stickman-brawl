@@ -387,11 +387,13 @@ export function loadCampaignProgress() {
     const raw = localStorage.getItem(CAMPAIGN_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      return {
-        unlockedStage: safeInt(parsed.unlockedStage, 1, CAMPAIGN_STAGES.length, 1),
-        stars: parsed.stars && typeof parsed.stars === 'object' ? parsed.stars : {},
-        buildings: parsed.buildings && typeof parsed.buildings === 'object' ? parsed.buildings : {}
-      };
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        return {
+          unlockedStage: safeInt(parsed.unlockedStage, 1, CAMPAIGN_STAGES.length, 1),
+          stars: parsed.stars && typeof parsed.stars === 'object' && !Array.isArray(parsed.stars) ? parsed.stars : {},
+          buildings: parsed.buildings && typeof parsed.buildings === 'object' && !Array.isArray(parsed.buildings) ? parsed.buildings : {}
+        };
+      }
     }
   } catch (_) {}
   return { unlockedStage: 1, stars: {}, buildings: {} };
@@ -415,7 +417,7 @@ export function saveCampaignStageResult(stageId, earnedStars) {
 
 export function getTotalCampaignStars() {
   const prog = loadCampaignProgress();
-  return Object.values(prog.stars).reduce((acc, s) => acc + safeInt(s, 0, 3, 0), 0);
+  return CAMPAIGN_STAGES.reduce((acc, st) => acc + safeInt(prog.stars[st.id], 0, 3, 0), 0);
 }
 
 export function getSpentStars() {
@@ -443,7 +445,7 @@ export function upgradeCampaignBuilding(buildingId) {
   if (!isBuildingPlotUnlocked(def, prog)) {
     return { ok: false, reason: `Completa el Nivel ${def.unlockAfterStage} para desbloquear esta parcela.` };
   }
-  const curLvl = Math.min(3, Math.max(0, Number(prog.buildings[buildingId] || 0)));
+  const curLvl = safeInt(prog.buildings[buildingId], 0, 3, 0);
   if (curLvl >= 3) return { ok: false, reason: 'Nivel máximo alcanzado' };
   const cost = def.costs[curLvl];
   const avail = getAvailableStars();
@@ -457,20 +459,14 @@ export function upgradeCampaignBuilding(buildingId) {
   return { ok: true, newLevel: curLvl + 1, def };
 }
 
-function clampBuildingLevel(val) {
-  const n = Math.floor(Number(val));
-  if (!Number.isFinite(n)) return 0;
-  return Math.max(0, Math.min(3, n));
-}
-
 export function getKingdomBonuses() {
   const prog = loadCampaignProgress();
   const b = prog.buildings || {};
-  const aldea = clampBuildingLevel(b.aldea);
-  const cuartel = clampBuildingLevel(b.cuartel);
-  const galeria = clampBuildingLevel(b.galeria);
-  const monasterio = clampBuildingLevel(b.monasterio);
-  const bastion = clampBuildingLevel(b.bastion);
+  const aldea = safeInt(b.aldea, 0, 3, 0);
+  const cuartel = safeInt(b.cuartel, 0, 3, 0);
+  const galeria = safeInt(b.galeria, 0, 3, 0);
+  const monasterio = safeInt(b.monasterio, 0, 3, 0);
+  const bastion = safeInt(b.bastion, 0, 3, 0);
 
   return {
     startGoldBonus: [0, 2, 4, 6][aldea],

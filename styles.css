@@ -34,6 +34,11 @@ html, body {
 
 #gameCabinet.in-menu > header,
 #gameCabinet.in-menu > footer,
+#gameCabinet.in-menu #arenaBackBtn,
+#gameCabinet.in-menu #mpStatusBanner,
+#gameCabinet.in-menu #pauseOverlay,
+#gameCabinet.in-menu #dragTrashZone,
+#gameCabinet.in-menu #unitActionBar,
 #gameCabinet.in-menu #mapLegend,
 #gameCabinet.in-menu #synergyBar {
   display: none !important;

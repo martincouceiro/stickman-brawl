@@ -8,7 +8,7 @@ import {
   SYNERGY_INFO
 } from './config.js';
 import { Sound } from './sound.js';
-import { isValidDeploySpot } from './terrain.js';
+import { isValidDeploySpot, isInsideHill } from './terrain.js';
 import { createInitialState, resetMatchState } from './state.js';
 import {
   spawnUnit,
@@ -132,6 +132,8 @@ function handleHostIncoming(msg) {
   if (msg.type === 'deploy') {
     if (state.phase === 'ended' || state.isPaused) return;
     const { unitType, x, y } = msg;
+    if (!UNIT_ORDER.includes(unitType)) return;
+    if (typeof x !== 'number' || typeof y !== 'number' || !Number.isFinite(x) || !Number.isFinite(y)) return;
     const def = UNIT_TYPES[unitType];
     if (!def) return;
     if (!isValidDeploySpot(state.currentMap, x, y, 'red')) {
@@ -151,6 +153,30 @@ function handleHostIncoming(msg) {
     spawnUnit(state, unitType, 'red', x, y);
     recalculateSynergies(state, renderSynergyBadges);
     net.send({ type: 'sfx', sound: 'spawn' });
+    updateHUD();
+    sendSnapshotNow();
+  } else if (msg.type === 'move') {
+    if (state.phase !== 'prep' || state.isPaused) return;
+    const { unitId, x, y } = msg;
+    if (typeof x !== 'number' || typeof y !== 'number' || !Number.isFinite(x) || !Number.isFinite(y)) return;
+    const u = state.units.find((unit) => unit.id === unitId && unit.team === 'red' && unit.hp > 0);
+    if (!u) return;
+    if (!isValidDeploySpot(state.currentMap, x, y, 'red')) return;
+    u.x = x;
+    u.y = y;
+    u.onHill = isInsideHill(state.currentMap, x, y);
+    net.send({ type: 'sfx', sound: 'spawn' });
+    sendSnapshotNow();
+  } else if (msg.type === 'delete') {
+    if (state.phase !== 'prep' || state.isPaused) return;
+    const idx = state.units.findIndex((unit) => unit.id === msg.unitId && unit.team === 'red' && unit.hp > 0);
+    if (idx < 0) return;
+    const u = state.units[idx];
+    const refund = getUnitRefund(u);
+    state.units.splice(idx, 1);
+    state.redGold += refund;
+    recalculateSynergies(state, renderSynergyBadges);
+    net.send({ type: 'sfx', sound: 'gold' });
     updateHUD();
     sendSnapshotNow();
   } else if (msg.type === 'ready') {
@@ -181,7 +207,7 @@ function handleGuestIncoming(msg) {
     }
 
     document.getElementById('pauseOverlay').classList.toggle('hidden', !state.isPaused);
-    document.getElementById('speedBtn').textContent = `⏩ ${state.gameSpeed}x`;
+    syncSettingsUI();
 
     if (state.phase === 'ended' && !lastVictoryPhase) {
       lastVictoryPhase = true;
@@ -313,16 +339,22 @@ function populateMenuDemoUnits() {
 
 function showHomeOverlay() {
   closeMenuDrawer();
+  clearUnitSelectionAndDrag();
+  if (state.multiplayer) {
+    leaveMultiplayerToSolo();
+    showToast('Desconectado de la sala 1v1');
+  }
+  state.isPaused = false;
+  document.getElementById('pauseOverlay').classList.add('hidden');
+  document.getElementById('pauseBtn').textContent = '⏸️ Pausa';
   Sound.setMusicMood('calm');
   document.getElementById('victoryOverlay').classList.add('hidden');
   document.getElementById('perkModal').classList.add('hidden');
   document.getElementById('campaignOverlay').classList.add('hidden');
   document.getElementById('unitInfoPopover').classList.add('hidden');
   updateHomeStarsBadge();
-  if (!state.multiplayer) {
-    state.gameMode = 'skirmish';
-    populateMenuDemoUnits();
-  }
+  state.gameMode = 'skirmish';
+  populateMenuDemoUnits();
   document.getElementById('gameCabinet').classList.add('in-menu');
   document.getElementById('homeOverlay').classList.remove('hidden');
   resizeCanvas();
@@ -538,9 +570,20 @@ function renderCampaignMap() {
 
 function openCampaignMap() {
   closeMenuDrawer();
+  clearUnitSelectionAndDrag();
+  if (state.multiplayer) {
+    leaveMultiplayerToSolo();
+    showToast('Desconectado de la sala 1v1');
+  }
+  // Detener cualquier batalla en curso para que no siga simulando detrás del mapa
+  resetMatchState(state);
+  state.isPaused = false;
+  document.getElementById('pauseOverlay').classList.add('hidden');
+  document.getElementById('pauseBtn').textContent = '⏸️ Pausa';
   Sound.setMusicMood('calm');
   document.getElementById('victoryOverlay').classList.add('hidden');
   document.getElementById('perkModal').classList.add('hidden');
+  document.getElementById('unitInfoPopover').classList.add('hidden');
   document.getElementById('homeOverlay').classList.add('hidden');
   document.getElementById('gameCabinet').classList.add('in-menu');
   const prog = loadCampaignProgress();
@@ -958,6 +1001,90 @@ function selectUnit(typeId) {
   }
 }
 
+let dragState = null;
+let selectedDeployedUnitId = null;
+
+function getUnitRefund(u) {
+  const def = UNIT_TYPES[u.type];
+  if (!def) return 0;
+  if (state.gameMode === 'defense' && u.maxHp > 0 && u.hp < u.maxHp) {
+    return Math.max(1, Math.round(def.cost * (u.hp / u.maxHp)));
+  }
+  return def.cost;
+}
+
+function findOwnUnitAt(wx, wy) {
+  const myTeam = getMyTeam();
+  let best = null;
+  let bestDist = 24;
+  for (const u of state.units) {
+    if (u.team !== myTeam || u.hp <= 0) continue;
+    const d = Math.hypot(u.x - wx, (u.y - 10) - wy);
+    if (d < bestDist) {
+      bestDist = d;
+      best = u;
+    }
+  }
+  return best;
+}
+
+function clearUnitSelectionAndDrag() {
+  dragState = null;
+  selectedDeployedUnitId = null;
+  const bar = document.getElementById('unitActionBar');
+  if (bar) bar.classList.add('hidden');
+  const trash = document.getElementById('dragTrashZone');
+  if (trash) {
+    trash.classList.add('hidden');
+    trash.classList.remove('scale-110', 'bg-rose-500');
+  }
+}
+
+function showUnitActionBar(u) {
+  const def = UNIT_TYPES[u.type];
+  if (!def) return;
+  selectedDeployedUnitId = u.id;
+  document.getElementById('unitActionName').textContent = def.name;
+  document.getElementById('unitActionRefund').textContent = `+${getUnitRefund(u)}`;
+  document.getElementById('unitActionBar').classList.remove('hidden');
+}
+
+function moveDeployedUnit(unitId, x, y) {
+  if (state.phase !== 'prep') return;
+  if (net.role === 'guest') {
+    net.sendMove(unitId, x, y);
+    return;
+  }
+  const myTeam = getMyTeam();
+  const u = state.units.find((unit) => unit.id === unitId && unit.team === myTeam && unit.hp > 0);
+  if (!u) return;
+  u.x = x;
+  u.y = y;
+  u.onHill = isInsideHill(state.currentMap, x, y);
+  Sound.play('spawn');
+  sendSnapshotNow();
+}
+
+function deleteDeployedUnit(unitId) {
+  if (state.phase !== 'prep') return;
+  if (net.role === 'guest') {
+    net.sendDelete(unitId);
+    return;
+  }
+  const myTeam = getMyTeam();
+  const idx = state.units.findIndex((unit) => unit.id === unitId && unit.team === myTeam && unit.hp > 0);
+  if (idx < 0) return;
+  const u = state.units[idx];
+  const refund = getUnitRefund(u);
+  state.units.splice(idx, 1);
+  if (myTeam === 'blue') state.blueGold += refund;
+  else state.redGold += refund;
+  Sound.play('gold');
+  recalculateSynergies(state, renderSynergyBadges);
+  updateHUD();
+  sendSnapshotNow();
+}
+
 function tryDeployAt(wx, wy) {
   const myTeam = getMyTeam();
 
@@ -1049,7 +1176,7 @@ function syncSettingsUI() {
   }
   const homeMusic = document.getElementById('homeMusicToggle');
   if (homeMusic) {
-    const on = Sound.musicEnabled && !Sound.muted;
+    const on = Sound.musicEnabled;
     homeMusic.textContent = on ? 'Activada' : 'Off';
     homeMusic.className = `btn-game font-game text-xs px-3 py-1.5 rounded-xl min-w-[76px] border-2 ${
       on ? 'bg-emerald-600 text-white border-emerald-900' : 'bg-[#d6be92] text-[#5c391d] border-[#8c5a32]'
@@ -1103,7 +1230,7 @@ function togglePause() {
 function updateMusicButton() {
   const btn = document.getElementById('musicBtn');
   if (!btn) return;
-  const active = Sound.musicEnabled && !Sound.muted;
+  const active = Sound.musicEnabled;
   btn.innerHTML = `<span class="inline-flex items-center justify-center gap-1"><img src="./assets/ui/icon_music.png" alt="" class="ui-icon w-3.5 h-3.5 ${active ? '' : 'opacity-40 grayscale'}"><span>${active ? 'Música' : 'Off'}</span></span>`;
 }
 
@@ -1121,6 +1248,7 @@ function startBattleOrReady() {
   if (state.phase !== 'prep') return;
   if (state.gameMode === 'defense' && state.defense.awaitingPerk) return;
   Sound.init();
+  clearUnitSelectionAndDrag();
   document.getElementById('unitInfoPopover').classList.add('hidden');
 
   if (state.gameMode === 'defense') {
@@ -1169,6 +1297,7 @@ function startBattleOrReady() {
 }
 
 function resetGame() {
+  clearUnitSelectionAndDrag();
   if (net.role === 'guest') {
     if (state.phase !== 'ended') return;
     net.send({ type: 'rematch' });
@@ -1384,6 +1513,7 @@ function setupEvents() {
   document.getElementById('joinCodeInput').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       Sound.init();
+      state.gameMode = 'skirmish';
       net.joinRoom(e.target.value);
     }
   });
@@ -1445,12 +1575,55 @@ function setupEvents() {
     }
   });
 
-  // Eventos táctiles y de ratón sobre el Canvas
+  // Desbloqueo global de audio al primer gesto (móvil/iOS)
+  const unlockAudioOnce = () => {
+    Sound.init();
+    window.removeEventListener('pointerdown', unlockAudioOnce);
+    window.removeEventListener('keydown', unlockAudioOnce);
+  };
+  window.addEventListener('pointerdown', unlockAudioOnce, { passive: true });
+  window.addEventListener('keydown', unlockAudioOnce, { passive: true });
+
+  // Barra rápida de acción sobre tropa (mover / quitar)
+  document.getElementById('unitActionDeleteBtn').addEventListener('click', () => {
+    if (selectedDeployedUnitId !== null) {
+      deleteDeployedUnit(selectedDeployedUnitId);
+      clearUnitSelectionAndDrag();
+    }
+  });
+  document.getElementById('unitActionCloseBtn').addEventListener('click', clearUnitSelectionAndDrag);
+
+  // Eventos táctiles y de ratón sobre el Canvas (desplegar, arrastrar para mover, quitar)
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
   canvas.addEventListener('pointermove', (e) => {
     const pt = clientToWorld(e.clientX, e.clientY);
     state.pointerWorld.x = pt.x;
     state.pointerWorld.y = pt.y;
     state.pointerWorld.active = true;
+
+    if (dragState && state.phase === 'prep') {
+      const distPx = Math.hypot(e.clientX - dragState.startClientX, e.clientY - dragState.startClientY);
+      if (!dragState.moved && distPx > 7) {
+        dragState.moved = true;
+        document.getElementById('unitActionBar').classList.add('hidden');
+        const u = state.units.find((unit) => unit.id === dragState.unitId);
+        if (u) {
+          document.getElementById('dragTrashLabel').textContent = `Soltar aquí para quitar (+${getUnitRefund(u)})`;
+          document.getElementById('dragTrashZone').classList.remove('hidden');
+        }
+      }
+      if (dragState.moved) {
+        dragState.curX = pt.x;
+        dragState.curY = pt.y;
+        const rect = cachedCanvasRect || canvas.getBoundingClientRect();
+        dragState.overTrash = (rect.bottom - e.clientY) < 62;
+        dragState.valid = !dragState.overTrash && isValidDeploySpot(state.currentMap, pt.x, pt.y, getMyTeam());
+        const trashEl = document.getElementById('dragTrashZone');
+        trashEl.classList.toggle('scale-110', dragState.overTrash);
+        trashEl.classList.toggle('bg-rose-500', dragState.overTrash);
+      }
+    }
   });
 
   canvas.addEventListener('pointerleave', () => {
@@ -1460,6 +1633,7 @@ function setupEvents() {
   canvas.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     Sound.init();
+    cachedCanvasRect = canvas.getBoundingClientRect();
     document.getElementById('unitInfoPopover').classList.add('hidden');
     if (state.phase === 'ended' || state.isPaused) return;
 
@@ -1468,10 +1642,73 @@ function setupEvents() {
     state.pointerWorld.y = pt.y;
     state.pointerWorld.active = true;
 
+    if (state.phase === 'prep') {
+      const ownUnit = findOwnUnitAt(pt.x, pt.y);
+      if (ownUnit) {
+        // Clic derecho en PC: quitar y reembolsar al instante
+        if (e.button === 2) {
+          deleteDeployedUnit(ownUnit.id);
+          clearUnitSelectionAndDrag();
+          return;
+        }
+        // Iniciar arrastre o toque rápido sobre tropa propia
+        dragState = {
+          unitId: ownUnit.id,
+          origX: ownUnit.x,
+          origY: ownUnit.y,
+          curX: ownUnit.x,
+          curY: ownUnit.y,
+          startClientX: e.clientX,
+          startClientY: e.clientY,
+          moved: false,
+          valid: true,
+          overTrash: false
+        };
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+        return;
+      }
+      clearUnitSelectionAndDrag();
+    }
+
+    if (e.button === 2) return;
     tryDeployAt(pt.x, pt.y);
   });
 
+  const finishDrag = (e) => {
+    if (!dragState) return;
+    const ds = dragState;
+    dragState = null;
+    const trashEl = document.getElementById('dragTrashZone');
+    trashEl.classList.add('hidden');
+    trashEl.classList.remove('scale-110', 'bg-rose-500');
+    try { if (e && e.pointerId !== undefined) canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+
+    if (state.phase !== 'prep') {
+      clearUnitSelectionAndDrag();
+      return;
+    }
+
+    if (ds.moved) {
+      if (ds.overTrash) {
+        deleteDeployedUnit(ds.unitId);
+      } else if (ds.valid) {
+        moveDeployedUnit(ds.unitId, ds.curX, ds.curY);
+      } else {
+        showToast('Zona no válida para mover');
+      }
+    } else {
+      // Toque corto sobre una tropa propia: mostrar barra rápida para quitarla
+      const u = state.units.find((unit) => unit.id === ds.unitId && unit.team === getMyTeam() && unit.hp > 0);
+      if (u) showUnitActionBar(u);
+    }
+  };
+  canvas.addEventListener('pointerup', finishDrag);
+  canvas.addEventListener('pointercancel', finishDrag);
+
   window.addEventListener('resize', resizeCanvas);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', resizeCanvas);
+  }
 }
 
 // =========================================================================
@@ -1508,8 +1745,13 @@ function gameLoop(timestamp) {
     return;
   }
 
+  const campaignOverlay = document.getElementById('campaignOverlay');
+  const inCampaign = campaignOverlay && !campaignOverlay.classList.contains('hidden');
+
   if (net.role !== 'guest') {
-    updateSimulation(state, dt, simCallbacks);
+    if (!inCampaign) {
+      updateSimulation(state, dt, simCallbacks);
+    }
 
     if (net.role === 'host' && net.connected) {
       snapshotAccum += dt;
@@ -1520,10 +1762,16 @@ function gameLoop(timestamp) {
     }
   } else {
     state.animTime = (state.animTime || 0) + dt;
+    // Expirar marcas locales invalidX del invitado
+    for (let i = state.effects.length - 1; i >= 0; i--) {
+      if (state.effects[i].type === 'invalidX') {
+        state.effects[i].life -= dt;
+        if (state.effects[i].life <= 0) state.effects.splice(i, 1);
+      }
+    }
   }
 
-  const campaignOverlay = document.getElementById('campaignOverlay');
-  if (campaignOverlay && !campaignOverlay.classList.contains('hidden')) {
+  if (inCampaign) {
     renderCampaignBackdrop(
       document.getElementById('campaignCanvas'),
       campaignUnlockedCache,
@@ -1532,7 +1780,14 @@ function gameLoop(timestamp) {
   } else {
     renderGame(ctx, canvas, viewport, state, {
       viewerTeam: getMyTeam(),
-      isMultiplayer: state.multiplayer
+      isMultiplayer: state.multiplayer,
+      dragPreview: dragState && dragState.moved ? {
+        unitId: dragState.unitId,
+        x: dragState.curX,
+        y: dragState.curY,
+        valid: dragState.valid,
+        overTrash: dragState.overTrash
+      } : null
     });
   }
 

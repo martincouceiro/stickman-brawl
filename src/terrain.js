@@ -66,6 +66,7 @@ export function getDeployBounds(mapKey, team) {
 }
 
 export function isValidDeploySpot(mapKey, x, y, team) {
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
   const b = getDeployBounds(mapKey, team);
   if (x < b.xMin || x > b.xMax || y < b.yMin || y > b.yMax) return false;
   if (hitsSolidRock(mapKey, x, y, 12)) return false;

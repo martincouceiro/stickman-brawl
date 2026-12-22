@@ -166,7 +166,7 @@ export function recalculateSynergies(state, onSynergiesChange) {
   ['blue', 'red'].forEach((team) => {
     const c = { espadachin: 0, escudero: 0, lancero: 0, arquero: 0, mago: 0, asesino: 0, curandero: 0 };
     state.units.forEach((u) => {
-      if (u.team === team && u.hp > 0) c[u.type]++;
+      if (u.team === team && u.hp > 0 && u.type in c) c[u.type]++;
     });
 
     const syn = {
@@ -246,27 +246,35 @@ function moveUnitWithTerrain(state, u, tx, ty, baseSpeed, dt) {
     }
   }
 
-  // 2. Pathfinding de "Dos Puentes" (mantiene alineación al centro durante todo el cruce)
+  // 2. Pathfinding de "Dos Puentes" (sin ping-pong ni bloqueos entre puentes opuestos)
   if (mapKey === 'puentes') {
     const unitAbove = u.y < RIVER_TOP;
     const unitBelow = u.y > RIVER_BOTTOM;
     const onRiverSpan = !unitAbove && !unitBelow;
     const targetAbove = ty < RIVER_TOP;
     const targetBelow = ty > RIVER_BOTTOM;
+    const targetOnSpan = !targetAbove && !targetBelow;
 
     if ((unitAbove && !targetAbove) || (unitBelow && !targetBelow)) {
-      const bridge = getNearestBridge(u.x);
-      if (!isOnBridgeX(u.x)) {
+      const bridge = targetOnSpan ? getNearestBridge(tx) : getNearestBridge(u.x);
+      const onThisBridge = Math.abs(u.x - bridge.xCenter) <= 26;
+      if (!onThisBridge) {
         destX = bridge.xCenter;
         destY = unitAbove ? RIVER_TOP - 10 : RIVER_BOTTOM + 10;
       } else {
         destX = bridge.xCenter;
-        destY = unitAbove ? RIVER_BOTTOM + 16 : RIVER_TOP - 16;
+        destY = targetOnSpan ? ty : (unitAbove ? RIVER_BOTTOM + 16 : RIVER_TOP - 16);
       }
     } else if (onRiverSpan) {
-      const bridge = getNearestBridge(u.x);
-      destX = bridge.xCenter;
-      destY = targetBelow ? RIVER_BOTTOM + 16 : targetAbove ? RIVER_TOP - 16 : ty;
+      const myBridge = getNearestBridge(u.x);
+      const targetBridge = targetOnSpan ? getNearestBridge(tx) : myBridge;
+      if (targetOnSpan && targetBridge.xCenter !== myBridge.xCenter) {
+        destX = myBridge.xCenter;
+        destY = u.y < RIVER_CENTER ? RIVER_TOP - 16 : RIVER_BOTTOM + 16;
+      } else {
+        destX = myBridge.xCenter;
+        destY = targetBelow ? RIVER_BOTTOM + 16 : targetAbove ? RIVER_TOP - 16 : ty;
+      }
     }
   }
 
@@ -282,7 +290,8 @@ function moveUnitWithTerrain(state, u, tx, ty, baseSpeed, dt) {
       destY = ramp.yCenter;
     } else if (!u.onHill && targetOnHill) {
       const ramp = getNearestRamp(u.x, u.y);
-      if (!onRamp) {
+      const nearMouth = Math.hypot(u.x - ramp.outX, u.y - ramp.yCenter) < 18;
+      if (!onRamp && !nearMouth) {
         destX = ramp.outX;
         destY = ramp.yCenter;
       } else {
@@ -482,11 +491,21 @@ function performAttack(state, u, target, def, syn, isBanner, callbacks) {
       playSfx('sword', callbacks);
       applyDamage(state, target, dmg, false, isCrit, callbacks);
       if (u.type === 'lancero' && syn.barrera) {
+        const prevTx = target.x;
+        const prevTy = target.y;
         const dx = target.x - u.x;
         const dy = target.y - u.y;
         const d = Math.hypot(dx, dy) || 1;
         target.x += (dx / d) * 15;
         target.y += (dy / d) * 15;
+        if (
+          state.currentMap === 'colina' &&
+          isInsideHill('colina', target.x, target.y) !== target.onHill &&
+          !isInsideRamp('colina', target.x, target.y)
+        ) {
+          target.x = prevTx;
+          target.y = prevTy;
+        }
       }
     }
 
@@ -559,6 +578,12 @@ function updateUnit(state, u, dt, callbacks) {
       }
     });
     if (!target) {
+      if (state.gameMode === 'defense' && u.team === 'red') {
+        const b = state.banners.blue;
+        setLookDirection(u, b.x, b.y);
+        moveUnitWithTerrain(state, u, b.x, b.y, def.speed, dt);
+        return;
+      }
       u.isMoving = false;
       return;
     }
@@ -631,8 +656,17 @@ function updateUnit(state, u, dt, callbacks) {
   const isDefenseBlue = state.gameMode === 'defense' && u.team === 'blue';
 
   if (isDefenseBlue) {
-    // En Defiende la Torre, los defensores azules solo atacan enemigos (no hay estandarte rojo)
+    // En Defiende la Torre, los defensores azules solo atacan enemigos (si solo quedan ocultos, avanzan a revelarlos)
     if (!target) {
+      if ((state.defense.spawnQueue || []).length === 0) {
+        const hiddenEnemies = state.units.filter((e) => e.team !== u.team && e.hp > 0);
+        const hiddenTarget = findNearest(u, hiddenEnemies);
+        if (hiddenTarget) {
+          setLookDirection(u, hiddenTarget.x, hiddenTarget.y);
+          moveUnitWithTerrain(state, u, hiddenTarget.x, hiddenTarget.y, def.speed, dt);
+          return;
+        }
+      }
       u.isMoving = false;
       return;
     }
@@ -689,12 +723,24 @@ function updateProjectiles(state, dt, callbacks) {
     const dy = p.ty - p.y;
     const dist = Math.hypot(dx, dy);
 
-    if (p.type === 'arrow') {
+    const stepDist = p.speed * dt;
+    const hitRadius = Math.max(14, stepDist);
+
+    if (p.type === 'arrow' && rocks.length > 0) {
       let blocked = false;
-      for (const rk of rocks) {
-        if (Math.hypot(p.x - rk.x, p.y - (rk.y - 6)) < rk.r) {
-          blocked = true;
-          break;
+      const nx = dist > 0.01 ? p.x + (dx / dist) * Math.min(dist, stepDist) : p.tx;
+      const ny = dist > 0.01 ? p.y + (dy / dist) * Math.min(dist, stepDist) : p.ty;
+      for (let s = 0; s <= 2 && !blocked; s++) {
+        const f = s / 2;
+        const sx = p.x + (nx - p.x) * f;
+        const sy = p.y + (ny - p.y) * f;
+        for (const rk of rocks) {
+          if (Math.hypot(sx - rk.x, sy - (rk.y - 6)) < rk.r) {
+            blocked = true;
+            p.x = sx;
+            p.y = sy;
+            break;
+          }
         }
       }
       if (blocked) {
@@ -705,7 +751,7 @@ function updateProjectiles(state, dt, callbacks) {
       }
     }
 
-    if (dist < 14) {
+    if (dist <= hitRadius) {
       if (p.type === 'arrow') {
         if (p.isBanner && target) damageBanner(state, target, p.dmg, callbacks);
         else if (target) applyDamage(state, target, p.dmg, true, false, callbacks);

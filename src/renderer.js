@@ -1272,8 +1272,8 @@ function drawCapsuleUnit(ctx, u, viewerTeam, isMultiplayer, flipped, t = 0) {
     // Arco de tajo / golpe cuerpo a cuerpo para monstruos de campaña
     if ((u.type === 'goblin' || u.type === 'esqueleto' || u.type === 'ogro') && u.attackAnim > 0.28) {
       const f = facing < 0 ? -1 : 1;
-      const slashR = (u.type === 'ogro' ? 24 : 16) * unitScale;
-      const sx = drawX + f * (u.type === 'ogro' ? 14 : 11) * unitScale;
+      const slashR = (u.type === 'ogro' ? 22 : 16) * unitScale;
+      const sx = drawX + f * (u.type === 'ogro' ? 7 : 10) * unitScale;
       const sy = drawY + 2 * unitScale;
       const alpha = Math.min(0.85, (u.attackAnim - 0.25) * 1.25);
       ctx.save();
@@ -1607,7 +1607,31 @@ export function renderGame(ctx, canvas, viewport, state, options = {}) {
   ctx.scale(viewport.scale, viewport.scale);
 
   drawArenaGround(ctx, state, viewerTeam, flipped, viewport.dpr || 1);
-  drawGhostPreview(ctx, state, viewerTeam, flipped);
+  if (!options.dragPreview) {
+    drawGhostPreview(ctx, state, viewerTeam, flipped);
+  } else {
+    const dp = options.dragPreview;
+    const dpx = vx(dp.x, flipped);
+    const dpy = vy(dp.y, flipped);
+    ctx.save();
+    ctx.fillStyle = dp.overTrash
+      ? 'rgba(239, 68, 68, 0.30)'
+      : dp.valid
+        ? 'rgba(16, 185, 129, 0.28)'
+        : 'rgba(239, 68, 68, 0.26)';
+    ctx.strokeStyle = dp.overTrash
+      ? '#ef4444'
+      : dp.valid
+        ? '#10b981'
+        : '#ef4444';
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.ellipse(dpx, dpy, 17, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
 
   const visibleUnits =
     isMultiplayer && state.phase === 'prep'

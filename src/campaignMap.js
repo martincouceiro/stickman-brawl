@@ -361,6 +361,21 @@ function drawCurvedRoute(ctx, w, h, unlockedStage) {
   ctx.restore();
 }
 
+function roundRectPath(ctx, x, y, w, h, r) {
+  const rad = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rad, y);
+  ctx.lineTo(x + w - rad, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+  ctx.lineTo(x + w, y + h - rad);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+  ctx.lineTo(x + rad, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+  ctx.lineTo(x, y + rad);
+  ctx.quadraticCurveTo(x, y, x + rad, y);
+  ctx.closePath();
+}
+
 function drawRegionBanner(ctx, island, w, h) {
   const bx = (island.labelPos.x / 100) * w;
   const by = (island.labelPos.y / 100) * h;
@@ -375,8 +390,7 @@ function drawRegionBanner(ctx, island, w, h) {
   ctx.fillStyle = 'rgba(252, 243, 220, 0.94)';
   ctx.strokeStyle = '#3b200e';
   ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.roundRect(bx - bw / 2, by - bh / 2, bw, bh, 7);
+  roundRectPath(ctx, bx - bw / 2, by - bh / 2, bw, bh, 7);
   ctx.fill();
   ctx.stroke();
 
@@ -503,14 +517,22 @@ export function renderCampaignBackdrop(canvas, unlockedStage, timeSec) {
   ctx.fillRect(0, 0, w, h);
 
   const foamImg = getSprite(TERRAIN_SPRITES.waterFoam);
+  const scroller = canvas.parentElement?.parentElement;
+  const visTop = scroller ? scroller.scrollTop - 80 : 0;
+  const visBot = scroller ? scroller.scrollTop + scroller.clientHeight + 80 : h;
 
-  // 2. Espuma animada en el mar debajo de todas las islas e islotes
+  // 2. Espuma animada en el mar solo para islas visibles en el viewport
   for (const island of ARCHIPELAGO_ISLANDS) {
     for (const r of island.baseRects) {
+      const y0 = r.r * th;
+      const y1 = (r.r + r.h) * th;
+      if (y1 < visTop || y0 > visBot) continue;
       drawWaterFoamForRect(ctx, foamImg, r, tw, th, timeSec);
     }
     if (island.islets) {
       for (const isl of island.islets) {
+        const y0 = isl.r * th;
+        if (y0 + th < visTop || y0 > visBot) continue;
         drawWaterFoamForRect(ctx, foamImg, { c: isl.c, r: isl.r, w: 1, h: 1 }, tw, th, timeSec);
       }
     }

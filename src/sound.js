@@ -67,13 +67,6 @@ export const Sound = {
     try {
       localStorage.setItem(MUTE_STORAGE_KEY, this.muted ? '1' : '0');
     } catch (_) {}
-    this.syncMusicVolume();
-    if (this.muted) {
-      this.stopMusic();
-    } else if (this.musicEnabled) {
-      this.init();
-      this.startMusic();
-    }
     return this.muted;
   },
 
@@ -96,11 +89,19 @@ export const Sound = {
     }
     if (this.ctx && !this.musicGain) {
       this.musicGain = this.ctx.createGain();
-      this.musicGain.gain.value = (this.musicEnabled && !this.muted) ? 0.34 : 0.0001;
+      this.musicGain.gain.value = this.musicEnabled ? 0.34 : 0.0001;
       this.musicGain.connect(this.ctx.destination);
     }
-    if (this.musicEnabled && !this.muted && !this.musicTimer && this.ctx) {
+    if (this.musicEnabled && !this.musicTimer && this.ctx) {
       this.startMusic();
+    }
+    if (!this._visHooked && typeof document !== 'undefined') {
+      this._visHooked = true;
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && this.ctx && this.ctx.state !== 'running') {
+          this.ctx.resume().catch(() => {});
+        }
+      });
     }
   },
 
@@ -121,7 +122,7 @@ export const Sound = {
       localStorage.setItem(MUSIC_STORAGE_KEY, this.musicEnabled ? '1' : '0');
     } catch (_) {}
     this.syncMusicVolume();
-    if (this.musicEnabled && !this.muted) {
+    if (this.musicEnabled) {
       this.init();
       this.startMusic();
     } else {
@@ -133,13 +134,13 @@ export const Sound = {
   syncMusicVolume() {
     if (!this.ctx || !this.musicGain) return;
     const now = this.ctx.currentTime;
-    const target = (this.musicEnabled && !this.muted) ? 0.34 : 0.0001;
+    const target = this.musicEnabled ? 0.34 : 0.0001;
     this.musicGain.gain.cancelScheduledValues(now);
     this.musicGain.gain.setTargetAtTime(target, now, 0.08);
   },
 
   startMusic() {
-    if (!this.ctx || !this.musicEnabled || this.muted) return;
+    if (!this.ctx || !this.musicEnabled) return;
     if (this.musicTimer) return;
     const stepMs = this.musicMood === 'battle' ? 255 : 315;
     this.syncMusicVolume();
