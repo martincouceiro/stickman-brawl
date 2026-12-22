@@ -25,7 +25,8 @@ stickman-brawl/
     ├── terrain.js      # Terrain queries & deploy validation
     ├── state.js        # Centralized match state (host/guest snapshot ready)
     ├── simulation.js   # Combat, AI, pathfinding, projectiles, particles
-    ├── renderer.js     # 2.5D Canvas renderer with Y-sorting
+    ├── renderer.js     # 2.5D Canvas renderer with Y-sorting & 180° guest view
+    ├── network.js      # PeerJS (WebRTC) host/guest room & state snapshots
     └── main.js         # Entry point, DOM/HUD wiring, pointer input, game loop
 ```
 
@@ -43,6 +44,6 @@ npx serve .
 Then open `http://localhost:8080` in your browser.
 
 ## Roadmap
-- [ ] PeerJS (WebRTC) mobile-to-mobile multiplayer (host phone simulation + 4-letter room code / QR code for guests)
-- [ ] Blind preparation phase in multiplayer
+- [x] PeerJS (WebRTC) mobile-to-mobile multiplayer (host phone simulation + 4-letter room code / QR code for guests)
+- [x] Blind preparation phase in multiplayer
 - [ ] Unit balance tuning & polish

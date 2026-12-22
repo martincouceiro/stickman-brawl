@@ -28,6 +28,8 @@ export function createInitialState() {
     gameSpeed: 1,
     isPaused: false,
     sandboxMode: false,
+    multiplayer: false,
+    ready: { blue: false, red: false },
     selectedUnitType: 'espadachin',
 
     blueGold: INITIAL_GOLD,
@@ -56,6 +58,7 @@ export function createInitialState() {
 export function resetMatchState(state) {
   state.phase = 'prep';
   state.isPaused = false;
+  state.ready = { blue: false, red: false };
   state.blueGold = INITIAL_GOLD;
   state.redGold = INITIAL_GOLD;
   state.banners.blue.hp = state.banners.blue.maxHp;

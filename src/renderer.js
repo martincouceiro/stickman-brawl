@@ -11,6 +11,14 @@ import {
 } from './config.js';
 import { getDeployBounds, isValidDeploySpot } from './terrain.js';
 
+function vx(x, flipped) {
+  return flipped ? WORLD_W - x : x;
+}
+
+function vy(y, flipped) {
+  return flipped ? WORLD_H - y : y;
+}
+
 function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
@@ -25,7 +33,7 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-function drawArenaGround(ctx, state) {
+function drawArenaGround(ctx, state, viewerTeam, flipped) {
   const { currentMap, grassTufts, phase, sandboxMode } = state;
 
   // Base de pradera
@@ -40,22 +48,26 @@ function drawArenaGround(ctx, state) {
   ctx.strokeStyle = '#a8bc75';
   ctx.lineWidth = 2;
   grassTufts.forEach((g) => {
-    if (currentMap === 'puentes' && g.y > RIVER_TOP - 10 && g.y < RIVER_BOTTOM + 10) return;
+    const gx = vx(g.x, flipped);
+    const gy = vy(g.y, flipped);
+    if (currentMap === 'puentes' && gy > RIVER_TOP - 10 && gy < RIVER_BOTTOM + 10) return;
     ctx.beginPath();
-    ctx.moveTo(g.x, g.y); ctx.lineTo(g.x - 3, g.y - g.size);
-    ctx.moveTo(g.x, g.y); ctx.lineTo(g.x + 3, g.y - g.size * 0.85);
+    ctx.moveTo(gx, gy); ctx.lineTo(gx - 3, gy - g.size);
+    ctx.moveTo(gx, gy); ctx.lineTo(gx + 3, gy - g.size * 0.85);
     ctx.stroke();
   });
 
   // Charcos de barro (Ruinas Partidas)
   MAPS[currentMap].muds.forEach((m) => {
+    const mx = vx(m.x, flipped);
+    const my = vy(m.y, flipped);
     ctx.fillStyle = '#854d0e';
     ctx.beginPath();
-    ctx.ellipse(m.x, m.y, m.rx, m.ry, 0, 0, Math.PI * 2);
+    ctx.ellipse(mx, my, m.rx, m.ry, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#a16207';
     ctx.beginPath();
-    ctx.ellipse(m.x - 4, m.y - 3, m.rx * 0.78, m.ry * 0.72, 0, 0, Math.PI * 2);
+    ctx.ellipse(mx - 4, my - 3, m.rx * 0.78, m.ry * 0.72, 0, 0, Math.PI * 2);
     ctx.fill();
   });
 
@@ -150,16 +162,24 @@ function drawArenaGround(ctx, state) {
     ctx.restore();
   }
 
-  // Zonas de despliegue
-  const blueB = getDeployBounds(currentMap, 'blue');
-  ctx.fillStyle = 'rgba(37, 99, 235, 0.07)';
-  ctx.strokeStyle = 'rgba(37, 99, 235, 0.25)';
+  // Zona de despliegue propia (siempre abajo para el jugador activo)
+  const myBounds = getDeployBounds(currentMap, 'blue');
+  const isRedViewer = viewerTeam === 'red';
+  ctx.fillStyle = isRedViewer ? 'rgba(220, 38, 38, 0.07)' : 'rgba(37, 99, 235, 0.07)';
+  ctx.strokeStyle = isRedViewer ? 'rgba(220, 38, 38, 0.28)' : 'rgba(37, 99, 235, 0.25)';
   ctx.lineWidth = 2;
-  roundRect(ctx, blueB.xMin, blueB.yMin, blueB.xMax - blueB.xMin, blueB.yMax - blueB.yMin, 14);
+  roundRect(
+    ctx,
+    myBounds.xMin,
+    myBounds.yMin,
+    myBounds.xMax - myBounds.xMin,
+    myBounds.yMax - myBounds.yMin,
+    14
+  );
   ctx.fill();
   if (phase === 'prep') ctx.stroke();
 
-  if (sandboxMode) {
+  if (sandboxMode && !state.multiplayer) {
     const redB = getDeployBounds(currentMap, 'red');
     ctx.fillStyle = 'rgba(220, 38, 38, 0.07)';
     ctx.strokeStyle = 'rgba(220, 38, 38, 0.25)';
@@ -168,102 +188,117 @@ function drawArenaGround(ctx, state) {
   }
 }
 
-function drawRock(ctx, rk, currentMap) {
+function drawRock(ctx, rk, currentMap, flipped) {
+  const rx = vx(rk.x, flipped);
+  const ry = vy(rk.y, flipped);
+
   ctx.fillStyle = 'rgba(0,0,0,0.22)';
   ctx.beginPath();
-  ctx.ellipse(rk.x, rk.y + rk.r * 0.45, rk.r * 1.05, rk.r * 0.55, 0, 0, Math.PI * 2);
+  ctx.ellipse(rx, ry + rk.r * 0.45, rk.r * 1.05, rk.r * 0.55, 0, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.fillStyle = currentMap === 'ruinas' ? '#94a3b8' : '#78716c';
   ctx.strokeStyle = '#292524';
   ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.arc(rk.x, rk.y - 4, rk.r, 0, Math.PI * 2);
+  ctx.arc(rx, ry - 4, rk.r, 0, Math.PI * 2);
   ctx.fill(); ctx.stroke();
 
   ctx.fillStyle = currentMap === 'ruinas' ? '#cbd5e1' : '#a8a29e';
   ctx.beginPath();
-  ctx.ellipse(rk.x - rk.r * 0.2, rk.y - rk.r * 0.35, rk.r * 0.55, rk.r * 0.38, -0.3, 0, Math.PI * 2);
+  ctx.ellipse(rx - rk.r * 0.2, ry - rk.r * 0.35, rk.r * 0.55, rk.r * 0.38, -0.3, 0, Math.PI * 2);
   ctx.fill();
 }
 
-function drawBush(ctx, b) {
+function drawBush(ctx, b, flipped) {
+  const bx = vx(b.x, flipped);
+  const by = vy(b.y, flipped);
+
   ctx.save();
   ctx.globalAlpha = 0.88;
   ctx.fillStyle = '#15803d';
   ctx.strokeStyle = '#14532d';
   ctx.lineWidth = 2.2;
   ctx.beginPath();
-  ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+  ctx.arc(bx, by, b.r, 0, Math.PI * 2);
   ctx.fill(); ctx.stroke();
 
   ctx.fillStyle = '#22c55e';
   ctx.beginPath();
-  ctx.arc(b.x - b.r * 0.28, b.y - b.r * 0.22, b.r * 0.55, 0, Math.PI * 2);
-  ctx.arc(b.x + b.r * 0.25, b.y - b.r * 0.15, b.r * 0.48, 0, Math.PI * 2);
+  ctx.arc(bx - b.r * 0.28, by - b.r * 0.22, b.r * 0.55, 0, Math.PI * 2);
+  ctx.arc(bx + b.r * 0.25, by - b.r * 0.15, b.r * 0.48, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 }
 
-function drawGhostPreview(ctx, state) {
+function drawGhostPreview(ctx, state, viewerTeam, flipped) {
   const { pointerWorld, phase, currentMap, sandboxMode, selectedUnitType } = state;
   if (!pointerWorld.active || phase === 'ended') return;
 
   let team = null;
-  if (isValidDeploySpot(currentMap, pointerWorld.x, pointerWorld.y, 'blue')) team = 'blue';
-  else if (sandboxMode && isValidDeploySpot(currentMap, pointerWorld.x, pointerWorld.y, 'red')) team = 'red';
+  if (isValidDeploySpot(currentMap, pointerWorld.x, pointerWorld.y, viewerTeam)) {
+    team = viewerTeam;
+  } else if (!state.multiplayer && sandboxMode && isValidDeploySpot(currentMap, pointerWorld.x, pointerWorld.y, 'red')) {
+    team = 'red';
+  }
   if (!team) return;
 
+  const px = vx(pointerWorld.x, flipped);
+  const py = vy(pointerWorld.y, flipped);
   const def = UNIT_TYPES[selectedUnitType];
+
   ctx.save();
   ctx.globalAlpha = 0.45;
   ctx.strokeStyle = team === 'blue' ? '#2563eb' : '#dc2626';
   ctx.fillStyle = team === 'blue' ? 'rgba(37, 99, 235, 0.22)' : 'rgba(220, 38, 38, 0.22)';
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.ellipse(pointerWorld.x, pointerWorld.y, def.w * 0.75, 8, 0, 0, Math.PI * 2);
+  ctx.ellipse(px, py, def.w * 0.75, 8, 0, 0, Math.PI * 2);
   ctx.fill(); ctx.stroke();
 
-  roundRect(ctx, pointerWorld.x - def.w / 2, pointerWorld.y - def.h, def.w, def.h, def.w / 2);
+  roundRect(ctx, px - def.w / 2, py - def.h, def.w, def.h, def.w / 2);
   ctx.fill(); ctx.stroke();
   ctx.restore();
 }
 
-function drawBanner(ctx, banner, team) {
+function drawBanner(ctx, banner, team, viewerTeam, flipped) {
   const isBlue = team === 'blue';
+  const isBottom = team === viewerTeam;
+  const bxCenter = vx(banner.x, flipped);
+  const byCenter = vy(banner.y, flipped);
   const color = banner.hitFlash > 0.2 ? '#ffffff' : (isBlue ? '#2563eb' : '#dc2626');
 
   ctx.fillStyle = 'rgba(0,0,0,0.24)';
   ctx.beginPath();
-  ctx.ellipse(banner.x, banner.y + 3, 22, 8, 0, 0, Math.PI * 2);
+  ctx.ellipse(bxCenter, byCenter + 3, 22, 8, 0, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.fillStyle = '#64748b';
   ctx.strokeStyle = '#1e1b18';
   ctx.lineWidth = 2.5;
-  roundRect(ctx, banner.x - 16, banner.y - 10, 32, 12, 4);
+  roundRect(ctx, bxCenter - 16, byCenter - 10, 32, 12, 4);
   ctx.fill(); ctx.stroke();
 
   ctx.strokeStyle = '#78350f';
   ctx.lineWidth = 5;
   ctx.beginPath();
-  ctx.moveTo(banner.x, banner.y - 10); ctx.lineTo(banner.x, banner.y - 58);
+  ctx.moveTo(bxCenter, byCenter - 10); ctx.lineTo(bxCenter, byCenter - 58);
   ctx.stroke();
 
   ctx.fillStyle = color;
   ctx.strokeStyle = '#1e1b18';
   ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.moveTo(banner.x, banner.y - 56);
-  ctx.lineTo(banner.x + 30, banner.y - 46);
-  ctx.lineTo(banner.x, banner.y - 32);
+  ctx.moveTo(bxCenter, byCenter - 56);
+  ctx.lineTo(bxCenter + 30, byCenter - 46);
+  ctx.lineTo(bxCenter, byCenter - 32);
   ctx.closePath();
   ctx.fill(); ctx.stroke();
 
   const bw = 62;
   const bh = 7;
-  const bx = banner.x - bw / 2;
-  const by = isBlue ? banner.y + 12 : banner.y - 72;
+  const bx = bxCenter - bw / 2;
+  const by = isBottom ? byCenter + 12 : byCenter - 72;
   ctx.fillStyle = 'rgba(0,0,0,0.65)';
   roundRect(ctx, bx - 1.5, by - 1.5, bw + 3, bh + 3, 3);
   ctx.fill();
@@ -272,7 +307,7 @@ function drawBanner(ctx, banner, team) {
   ctx.fill();
 }
 
-function drawHeadgear(ctx, u, w, h, primary, accent) {
+function drawHeadgear(ctx, u, w, h, primary, accent, facing) {
   ctx.strokeStyle = '#1e1b18';
   ctx.lineWidth = 2;
 
@@ -300,8 +335,8 @@ function drawHeadgear(ctx, u, w, h, primary, accent) {
     ctx.strokeStyle = '#fef08a';
     ctx.lineWidth = 2.2;
     ctx.beginPath();
-    ctx.moveTo(-u.facing * 5, -h + 1);
-    ctx.lineTo(-u.facing * 12, -h - 8);
+    ctx.moveTo(-facing * 5, -h + 1);
+    ctx.lineTo(-facing * 12, -h - 8);
     ctx.stroke();
   } else if (u.type === 'mago') {
     ctx.fillStyle = primary;
@@ -325,8 +360,8 @@ function drawHeadgear(ctx, u, w, h, primary, accent) {
   }
 }
 
-function drawFloatingWeapon(ctx, u, w, h, accent) {
-  const f = u.facing;
+function drawFloatingWeapon(ctx, u, w, h, accent, facing, lookX, lookY) {
+  const f = facing;
   const swing = Math.sin(u.attackAnim * Math.PI);
   ctx.save();
   ctx.translate(f * (w / 2 + 6), -h * 0.45);
@@ -341,14 +376,14 @@ function drawFloatingWeapon(ctx, u, w, h, accent) {
     ctx.fillStyle = '#d97706';
     ctx.fillRect(-5, 0, 10, 3);
   } else if (u.type === 'escudero') {
-    ctx.translate(u.lookX * (swing * 4), u.lookY * (swing * 4) + 2);
+    ctx.translate(lookX * (swing * 4), lookY * (swing * 4) + 2);
     ctx.fillStyle = u.shieldFlash > 0.2 ? '#ffffff' : '#64748b';
     roundRect(ctx, -6, -10, 12, 18, 3);
     ctx.fill(); ctx.stroke();
     ctx.fillStyle = accent;
     ctx.fillRect(-3, -6, 6, 10);
   } else if (u.type === 'lancero') {
-    const ang = Math.atan2(u.lookY, u.lookX);
+    const ang = Math.atan2(lookY, lookX);
     ctx.rotate(ang);
     ctx.translate(swing * 12, 0);
     ctx.strokeStyle = '#78350f';
@@ -362,7 +397,7 @@ function drawFloatingWeapon(ctx, u, w, h, accent) {
     ctx.closePath();
     ctx.fill(); ctx.stroke();
   } else if (u.type === 'arquero') {
-    const ang = Math.atan2(u.lookY, u.lookX);
+    const ang = Math.atan2(lookY, lookX);
     ctx.rotate(ang);
     ctx.strokeStyle = '#78350f';
     ctx.lineWidth = 2.6;
@@ -409,26 +444,36 @@ function drawFloatingWeapon(ctx, u, w, h, accent) {
   ctx.restore();
 }
 
-function drawCapsuleUnit(ctx, u) {
+function drawCapsuleUnit(ctx, u, viewerTeam, isMultiplayer, flipped) {
   const def = UNIT_TYPES[u.type];
   const isBlue = u.team === 'blue';
+  const isFriendly = u.team === viewerTeam;
   const primaryColor = u.type === 'asesino'
     ? (isBlue ? '#1e293b' : '#3b151e')
     : (isBlue ? '#2563eb' : '#dc2626');
   const accentColor = isBlue ? '#60a5fa' : '#f87171';
   const hillY = u.onHill ? 10 : 0;
 
-  ctx.save();
   const isStealthed = u.inBush && u.revealTimer <= 0;
+  // En multijugador, las unidades rivales en arbusto son completamente invisibles hasta revelarse
+  if (isMultiplayer && !isFriendly && isStealthed) return;
+
+  const ux = vx(u.x, flipped);
+  const uy = vy(u.y, flipped);
+  const lookX = flipped ? -u.lookX : u.lookX;
+  const lookY = flipped ? -u.lookY : u.lookY;
+  const facing = flipped ? -u.facing : u.facing;
+
+  ctx.save();
   if (isStealthed) {
-    ctx.globalAlpha = isBlue ? 0.55 : 0.35;
+    ctx.globalAlpha = isFriendly ? 0.55 : 0.35;
   }
 
   // 1. Sombra ovalada en el suelo
   const shadowScale = Math.max(0.45, 1 - u.z / 160);
   ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
   ctx.beginPath();
-  ctx.ellipse(u.x, u.y + 2 - hillY, (def.w * 0.62) * shadowScale, 5.5 * shadowScale, 0, 0, Math.PI * 2);
+  ctx.ellipse(ux, uy + 2 - hillY, (def.w * 0.62) * shadowScale, 5.5 * shadowScale, 0, 0, Math.PI * 2);
   ctx.fill();
 
   const wobble = u.isMoving ? Math.sin(u.walkPhase) * 0.14 : Math.sin(u.walkPhase * 0.5) * 0.03;
@@ -436,7 +481,7 @@ function drawCapsuleUnit(ctx, u) {
   const lunge = Math.sin(u.attackAnim * Math.PI) * 6;
 
   ctx.save();
-  ctx.translate(u.x + u.lookX * lunge, u.y - hillY - u.z - bounce + u.lookY * lunge);
+  ctx.translate(ux + lookX * lunge, uy - hillY - u.z - bounce + lookY * lunge);
   ctx.rotate(wobble);
 
   // Aura cian de Círculo Arcano
@@ -460,8 +505,8 @@ function drawCapsuleUnit(ctx, u) {
 
   // Rostro y ojos
   if (u.hitFlash <= 0.2) {
-    const faceOffsetX = u.lookX * 2.5;
-    const faceOffsetY = u.lookY * 1.4;
+    const faceOffsetX = lookX * 2.5;
+    const faceOffsetY = lookY * 1.4;
     ctx.fillStyle = '#fde6c4';
     ctx.beginPath();
     ctx.ellipse(faceOffsetX, -h + 10.5 + faceOffsetY, w * 0.34, 5.2, 0, 0, Math.PI * 2);
@@ -471,8 +516,8 @@ function drawCapsuleUnit(ctx, u) {
     ctx.stroke();
 
     ctx.fillStyle = '#1e1b18';
-    const eyeX = faceOffsetX + u.lookX * 1.6;
-    const eyeY = -h + 10.2 + faceOffsetY + u.lookY * 1.2;
+    const eyeX = faceOffsetX + lookX * 1.6;
+    const eyeY = -h + 10.2 + faceOffsetY + lookY * 1.2;
     ctx.beginPath();
     ctx.arc(eyeX - 2.3, eyeY, 1.5, 0, Math.PI * 2);
     ctx.arc(eyeX + 2.3, eyeY, 1.5, 0, Math.PI * 2);
@@ -480,10 +525,10 @@ function drawCapsuleUnit(ctx, u) {
   }
 
   // 3. Casco / Sombrero
-  drawHeadgear(ctx, u, w, h, primaryColor, accentColor);
+  drawHeadgear(ctx, u, w, h, primaryColor, accentColor, facing);
 
   // 4. Arma flotante
-  drawFloatingWeapon(ctx, u, w, h, accentColor);
+  drawFloatingWeapon(ctx, u, w, h, accentColor, facing, lookX, lookY);
 
   ctx.restore();
 
@@ -492,20 +537,20 @@ function drawCapsuleUnit(ctx, u) {
     ctx.fillStyle = '#65a30d';
     ctx.font = 'bold 10px Fredoka, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('▲', u.x, u.y - hillY - u.z - h - 18);
+    ctx.fillText('▲', ux, uy - hillY - u.z - h - 18);
   } else if (isStealthed) {
     ctx.fillStyle = '#14532d';
     ctx.font = '10px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('🌿', u.x, u.y - u.z - h - 18);
+    ctx.fillText('🌿', ux, uy - u.z - h - 18);
   }
 
   // Barra de vida fina solo si está herido
   if (u.hp < u.maxHp) {
     const bw = 24;
     const bh = 4;
-    const bx = u.x - bw / 2;
-    const by = u.y - hillY - u.z - h - 14;
+    const bx = ux - bw / 2;
+    const by = uy - hillY - u.z - h - 14;
     ctx.fillStyle = 'rgba(0,0,0,0.55)';
     roundRect(ctx, bx - 1, by - 1, bw + 2, bh + 2, 2);
     ctx.fill();
@@ -517,12 +562,12 @@ function drawCapsuleUnit(ctx, u) {
   ctx.restore();
 }
 
-function drawProjectiles(ctx, projectiles) {
+function drawProjectiles(ctx, projectiles, flipped) {
   projectiles.forEach((p) => {
     ctx.save();
-    ctx.translate(p.x, p.y);
+    ctx.translate(vx(p.x, flipped), vy(p.y, flipped));
     if (p.type === 'arrow') {
-      ctx.rotate(p.angle || 0);
+      ctx.rotate((p.angle || 0) + (flipped ? Math.PI : 0));
       ctx.strokeStyle = '#fef08a';
       ctx.lineWidth = 2.5;
       ctx.beginPath();
@@ -540,15 +585,18 @@ function drawProjectiles(ctx, projectiles) {
   });
 }
 
-function drawEffects(ctx, effects) {
+function drawEffects(ctx, effects, flipped) {
   effects.forEach((e) => {
     const alpha = e.life / e.maxLife;
+    const ex = vx(e.x, flipped);
+    const ey = vy(e.y, flipped);
     ctx.save();
     if (e.type === 'slash') {
+      const ang = (e.angle || 0) + (flipped ? Math.PI : 0);
       ctx.strokeStyle = `rgba(255, 255, 255, ${alpha})`;
       ctx.lineWidth = 3.5;
       ctx.beginPath();
-      ctx.arc(e.x, e.y, 16, e.angle - 0.9, e.angle + 0.9);
+      ctx.arc(ex, ey, 16, ang - 0.9, ang + 0.9);
       ctx.stroke();
     } else if (e.type === 'aoe') {
       const r = e.radius * (1 - alpha * 0.45);
@@ -556,51 +604,57 @@ function drawEffects(ctx, effects) {
       ctx.fillStyle = `rgba(168, 85, 247, ${alpha * 0.25})`;
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.arc(e.x, e.y, r, 0, Math.PI * 2);
+      ctx.arc(ex, ey, r, 0, Math.PI * 2);
       ctx.fill(); ctx.stroke();
     } else if (e.type === 'heal') {
       ctx.fillStyle = `rgba(34, 197, 94, ${alpha})`;
       ctx.font = 'bold 18px Fredoka, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('+', e.x, e.y - (1 - alpha) * 18);
+      ctx.fillText('+', ex, ey - (1 - alpha) * 18);
     } else if (e.type === 'invalidX') {
       ctx.strokeStyle = `rgba(220, 38, 38, ${alpha})`;
       ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.moveTo(e.x - 9, e.y - 9); ctx.lineTo(e.x + 9, e.y + 9);
-      ctx.moveTo(e.x + 9, e.y - 9); ctx.lineTo(e.x - 9, e.y + 9);
+      ctx.moveTo(ex - 9, ey - 9); ctx.lineTo(ex + 9, ey + 9);
+      ctx.moveTo(ex + 9, ey - 9); ctx.lineTo(ex - 9, ey + 9);
       ctx.stroke();
     }
     ctx.restore();
   });
 }
 
-function drawParticles(ctx, particles) {
+function drawParticles(ctx, particles, flipped) {
   particles.forEach((p) => {
     ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
     ctx.fillStyle = p.color;
     ctx.beginPath();
-    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.arc(vx(p.x, flipped), vy(p.y, flipped), p.size, 0, Math.PI * 2);
     ctx.fill();
   });
   ctx.globalAlpha = 1;
 }
 
-function drawFloatingTexts(ctx, floatingTexts) {
+function drawFloatingTexts(ctx, floatingTexts, flipped) {
   floatingTexts.forEach((t) => {
     ctx.globalAlpha = Math.max(0, t.life / t.maxLife);
     ctx.font = 'bold 13px Fredoka, sans-serif';
     ctx.textAlign = 'center';
     ctx.lineWidth = 3;
     ctx.strokeStyle = 'rgba(255,255,255,0.88)';
-    ctx.strokeText(t.text, t.x, t.y);
+    const tx = vx(t.x, flipped);
+    const ty = vy(t.y, flipped);
+    ctx.strokeText(t.text, tx, ty);
     ctx.fillStyle = t.color;
-    ctx.fillText(t.text, t.x, t.y);
+    ctx.fillText(t.text, tx, ty);
   });
   ctx.globalAlpha = 1;
 }
 
-export function renderGame(ctx, canvas, viewport, state) {
+export function renderGame(ctx, canvas, viewport, state, options = {}) {
+  const viewerTeam = options.viewerTeam || 'blue';
+  const isMultiplayer = Boolean(options.isMultiplayer);
+  const flipped = viewerTeam === 'red';
+
   const rect = canvas.getBoundingClientRect();
   ctx.clearRect(0, 0, rect.width, rect.height);
   ctx.fillStyle = '#d8cfb4';
@@ -613,30 +667,36 @@ export function renderGame(ctx, canvas, viewport, state) {
   ctx.translate(viewport.offsetX + shakeX, viewport.offsetY + shakeY);
   ctx.scale(viewport.scale, viewport.scale);
 
-  drawArenaGround(ctx, state);
-  drawGhostPreview(ctx, state);
+  drawArenaGround(ctx, state, viewerTeam, flipped);
+  drawGhostPreview(ctx, state, viewerTeam, flipped);
 
-  // Ordenar estandartes, rocas, arbustos y unidades por Y (Y-sorting 2.5D)
+  // Preparación a ciegas en multijugador: ocultar tropas del rival hasta empezar combate
+  const visibleUnits =
+    isMultiplayer && state.phase === 'prep'
+      ? state.units.filter((u) => u.team === viewerTeam)
+      : state.units;
+
+  // Ordenar estandartes, rocas, arbustos y unidades por Y en pantalla (Y-sorting 2.5D)
   const mapData = MAPS[state.currentMap];
   const renderables = [
-    { kind: 'banner', team: 'red', y: state.banners.red.y, obj: state.banners.red },
-    { kind: 'banner', team: 'blue', y: state.banners.blue.y, obj: state.banners.blue },
-    ...mapData.rocks.map((rk) => ({ kind: 'rock', y: rk.y + rk.r * 0.4, obj: rk })),
-    ...mapData.bushes.map((b) => ({ kind: 'bush', y: b.y + b.r * 0.25, obj: b })),
-    ...state.units.map((u) => ({ kind: 'unit', y: u.y, obj: u }))
+    { kind: 'banner', team: 'red', y: vy(state.banners.red.y, flipped), obj: state.banners.red },
+    { kind: 'banner', team: 'blue', y: vy(state.banners.blue.y, flipped), obj: state.banners.blue },
+    ...mapData.rocks.map((rk) => ({ kind: 'rock', y: vy(rk.y, flipped) + rk.r * 0.4, obj: rk })),
+    ...mapData.bushes.map((b) => ({ kind: 'bush', y: vy(b.y, flipped) + b.r * 0.25, obj: b })),
+    ...visibleUnits.map((u) => ({ kind: 'unit', y: vy(u.y, flipped), obj: u }))
   ].sort((a, b) => a.y - b.y);
 
   renderables.forEach((item) => {
-    if (item.kind === 'banner') drawBanner(ctx, item.obj, item.team);
-    else if (item.kind === 'rock') drawRock(ctx, item.obj, state.currentMap);
-    else if (item.kind === 'bush') drawBush(ctx, item.obj);
-    else drawCapsuleUnit(ctx, item.obj);
+    if (item.kind === 'banner') drawBanner(ctx, item.obj, item.team, viewerTeam, flipped);
+    else if (item.kind === 'rock') drawRock(ctx, item.obj, state.currentMap, flipped);
+    else if (item.kind === 'bush') drawBush(ctx, item.obj, flipped);
+    else drawCapsuleUnit(ctx, item.obj, viewerTeam, isMultiplayer, flipped);
   });
 
-  drawProjectiles(ctx, state.projectiles);
-  drawEffects(ctx, state.effects);
-  drawParticles(ctx, state.particles);
-  drawFloatingTexts(ctx, state.floatingTexts);
+  drawProjectiles(ctx, state.projectiles, flipped);
+  drawEffects(ctx, state.effects, flipped);
+  drawParticles(ctx, state.particles, flipped);
+  drawFloatingTexts(ctx, state.floatingTexts, flipped);
 
   ctx.restore();
 }

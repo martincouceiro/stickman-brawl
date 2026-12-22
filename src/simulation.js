@@ -307,22 +307,27 @@ function moveUnitWithTerrain(state, u, tx, ty, baseSpeed, dt) {
   }
 }
 
+function playSfx(type, callbacks) {
+  Sound.play(type);
+  if (callbacks && callbacks.onSound) callbacks.onSound(type);
+}
+
 function damageBanner(state, banner, amount, callbacks) {
   banner.hp = Math.max(0, banner.hp - amount);
   banner.hitFlash = 1;
   state.screenShake = Math.max(state.screenShake, 4.5);
-  Sound.play('banner');
+  playSfx('banner', callbacks);
   spawnFloatingText(state, banner.x, banner.y - 52, `-${amount}`, '#dc2626');
   spawnParticles(state, banner.x, banner.y - 26, '#fbbf24', 5);
   if (callbacks.onHudChange) callbacks.onHudChange();
 }
 
-function applyDamage(state, target, amount, isArrow, isCrit = false) {
+function applyDamage(state, target, amount, isArrow, isCrit = false, callbacks = null) {
   let dmg = amount;
   if (isArrow && target.type === 'escudero') {
     dmg = Math.round(dmg * 0.5);
     target.shieldFlash = 1;
-    Sound.play('shield');
+    playSfx('shield', callbacks);
   }
   if (target.shield > 0) {
     const absorbed = Math.min(target.shield, dmg);
@@ -343,7 +348,7 @@ function applyDamage(state, target, amount, isArrow, isCrit = false) {
 function performAttack(state, u, target, def, syn, isBanner, callbacks) {
   const hillOffset = u.onHill ? 10 : 0;
   if (u.type === 'arquero') {
-    Sound.play('arrow');
+    playSfx('arrow', callbacks);
     state.projectiles.push({
       type: 'arrow',
       team: u.team,
@@ -385,8 +390,8 @@ function performAttack(state, u, target, def, syn, isBanner, callbacks) {
     if (isBanner) {
       damageBanner(state, target, dmg, callbacks);
     } else {
-      Sound.play('sword');
-      applyDamage(state, target, dmg, false, isCrit);
+      playSfx('sword', callbacks);
+      applyDamage(state, target, dmg, false, isCrit, callbacks);
       if (u.type === 'lancero' && syn.barrera) {
         const dx = target.x - u.x;
         const dy = target.y - u.y;
@@ -483,7 +488,7 @@ function updateUnit(state, u, dt, callbacks) {
         let healAmt = def.dmg;
         if (syn.muro && target.type === 'escudero') healAmt = Math.round(healAmt * 1.3);
         target.hp = Math.min(target.maxHp, target.hp + healAmt);
-        Sound.play('heal');
+        playSfx('heal', callbacks);
         spawnFloatingText(state, target.x, target.y - 32, `+${healAmt}`, '#16a34a');
         state.effects.push({ type: 'heal', x: target.x, y: target.y - 16, life: 0.6, maxLife: 0.6 });
       }
@@ -525,7 +530,7 @@ function updateUnit(state, u, dt, callbacks) {
         Math.min(ARENA_BOTTOM - 12, farthest.y + (u.team === 'blue' ? -18 : 18))
       );
       setLookDirection(u, u.leapEndX, u.leapEndY);
-      Sound.play('whoosh');
+      playSfx('whoosh', callbacks);
       return;
     }
   }
@@ -592,7 +597,7 @@ function updateProjectiles(state, dt, callbacks) {
         }
       }
       if (blocked) {
-        Sound.play('clink');
+        playSfx('clink', callbacks);
         spawnParticles(state, p.x, p.y, '#fef08a', 6);
         state.projectiles.splice(i, 1);
         continue;
@@ -602,9 +607,9 @@ function updateProjectiles(state, dt, callbacks) {
     if (dist < 14) {
       if (p.type === 'arrow') {
         if (p.isBanner && target) damageBanner(state, target, p.dmg, callbacks);
-        else if (target) applyDamage(state, target, p.dmg, true);
+        else if (target) applyDamage(state, target, p.dmg, true, false, callbacks);
       } else if (p.type === 'orb') {
-        Sound.play('mage');
+        playSfx('mage', callbacks);
         state.screenShake = Math.max(state.screenShake, 5.5);
         state.effects.push({
           type: 'aoe',
@@ -618,7 +623,7 @@ function updateProjectiles(state, dt, callbacks) {
         state.units.forEach((e) => {
           if (e.team !== p.team && e.hp > 0) {
             if (Math.hypot(e.x - p.tx, (e.y - 10) - p.ty) <= p.radius) {
-              applyDamage(state, e, p.dmg, false);
+              applyDamage(state, e, p.dmg, false, false, callbacks);
             }
           }
         });
@@ -678,8 +683,8 @@ export function updateSimulation(state, dt, callbacks = {}) {
       callbacks.onHudChange();
     }
 
-    // Refuerzos de la IA Roja
-    if (!state.sandboxMode) {
+    // Refuerzos de la IA Roja (desactivados en Pruebas y Multijugador 1v1)
+    if (!state.sandboxMode && !state.multiplayer) {
       state.aiSpawnTimer -= stepDt;
       const redCount = state.units.filter((u) => u.team === 'red' && u.hp > 0).length;
       if (state.aiSpawnTimer <= 0 && state.redGold >= 2 && redCount < MAX_UNITS_PER_TEAM) {
