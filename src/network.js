@@ -1,6 +1,7 @@
 // =========================================================================
 // MULTIJUGADOR P2P (PEERJS / WEBRTC) - HOST AUTORITATIVO + INVITADO
 // =========================================================================
+import { t } from './i18n.js';
 
 const PEER_PREFIX = 'stickman-brawl-room-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -152,14 +153,14 @@ export class NetworkManager {
       try { oldPeer.destroy(); } catch (_) {}
     }
     if (!silent && wasMulti && this.handlers.onDisconnected) {
-      this.handlers.onDisconnected('Desconectado de la sala');
+      this.handlers.onDisconnected(t('mp_err_disconnected'));
     }
   }
 
   createRoom(attempt = 0) {
     if (typeof window.Peer === 'undefined') {
       if (this.handlers.onError) {
-        this.handlers.onError('PeerJS no cargó. Comprueba tu conexión a internet.');
+        this.handlers.onError(t('mp_err_no_peerjs'));
       }
       return;
     }
@@ -211,8 +212,8 @@ export class NetworkManager {
         if (this.handlers.onMessage) this.handlers.onMessage(msg);
       });
 
-      conn.on('close', () => handleLeave('El rival se ha desconectado'));
-      conn.on('error', () => handleLeave('Error de conexión con el rival'));
+      conn.on('close', () => handleLeave(t('mp_err_rival_left')));
+      conn.on('error', () => handleLeave(t('mp_err_rival_conn')));
     });
 
     peer.on('error', (err) => {
@@ -223,7 +224,7 @@ export class NetworkManager {
       }
       this.disconnect(true);
       if (this.handlers.onError) {
-        this.handlers.onError(`Error de red: ${err.type || err.message}`);
+        this.handlers.onError(t('mp_err_network', { detail: err.type || err.message }));
       }
     });
   }
@@ -231,14 +232,14 @@ export class NetworkManager {
   joinRoom(rawCode) {
     if (typeof window.Peer === 'undefined') {
       if (this.handlers.onError) {
-        this.handlers.onError('PeerJS no cargó. Comprueba tu conexión a internet.');
+        this.handlers.onError(t('mp_err_no_peerjs'));
       }
       return;
     }
 
     const code = (rawCode || '').trim().toUpperCase();
     if (code.length !== 4) {
-      if (this.handlers.onError) this.handlers.onError('Introduce un código de 4 caracteres.');
+      if (this.handlers.onError) this.handlers.onError(t('mp_err_invalid_code'));
       return;
     }
 
@@ -264,7 +265,7 @@ export class NetworkManager {
       conn.on('data', (msg) => {
         if (msg && msg.type === 'room_full') {
           this.disconnect(true);
-          if (this.handlers.onError) this.handlers.onError('La sala ya está llena.');
+          if (this.handlers.onError) this.handlers.onError(t('mp_err_room_full'));
           return;
         }
         if (this.handlers.onMessage) this.handlers.onMessage(msg);
@@ -277,7 +278,7 @@ export class NetworkManager {
         this.connected = false;
         this.conn = null;
         if (this.handlers.onPeerLeft) {
-          this.handlers.onPeerLeft('El anfitrión cerró la sala');
+          this.handlers.onPeerLeft(t('mp_err_host_closed'));
         }
       });
 
@@ -287,7 +288,7 @@ export class NetworkManager {
         this.connected = false;
         this.conn = null;
         if (this.handlers.onError) {
-          this.handlers.onError('No se pudo conectar con la sala.');
+          this.handlers.onError(t('mp_err_connect_failed'));
         }
       });
     });
@@ -297,8 +298,8 @@ export class NetworkManager {
       if (this.handlers.onError) {
         const msg =
           err.type === 'peer-unavailable'
-            ? `No existe la sala "${code}". Comprueba el código.`
-            : `Error de red: ${err.type || err.message}`;
+            ? t('mp_err_room_not_found', { code })
+            : t('mp_err_network', { detail: err.type || err.message });
         this.handlers.onError(msg);
       }
     });

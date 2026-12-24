@@ -44,19 +44,25 @@ export const BUILDING_SPRITES = {
 };
 
 export const PAWN_WORK_SPRITES = {
-  hammer: './assets/units/blue/pawn_hammer.png',   // 576x192 (3 frames)
-  axe: './assets/units/blue/pawn_axe.png',         // 1152x192 (6 frames)
-  pickaxe: './assets/units/blue/pawn_pickaxe.png'  // 1152x192 (6 frames)
+  hammer: './assets/units/blue/pawn_hammer.png',       // 576x192 (3 frames)
+  axe: './assets/units/blue/pawn_axe.png',             // 1152x192 (6 frames)
+  pickaxe: './assets/units/blue/pawn_pickaxe.png',     // 1152x192 (6 frames)
+  meatIdle: './assets/units/blue/pawn_meat_idle.png',  // 1536x192 (8 frames)
+  meatRun: './assets/units/blue/pawn_meat_run.png'     // 1152x192 (6 frames)
 };
 
 export const TERRAIN_SPRITES = {
   bush1: './assets/terrain/bush1.png', // 1024x128 (8 frames de 128)
   bush2: './assets/terrain/bush2.png', // 1024x128 (8 frames de 128)
   bush3: './assets/terrain/bush3.png', // 1024x128 (8 frames de 128)
+  bush4: './assets/terrain/bush4.png', // 1024x128 (8 frames de 128)
   trees: [
     './assets/terrain/tree1.png',      // 1536x256 (8 frames de 192x256)
-    './assets/terrain/tree2.png'       // 1536x256 (8 frames de 192x256)
+    './assets/terrain/tree2.png',      // 1536x256 (8 frames de 192x256)
+    './assets/terrain/tree3.png',      // 1536x192 (8 frames de 192x192)
+    './assets/terrain/tree4.png'       // 1536x192 (8 frames de 192x192)
   ],
+  stump1: './assets/terrain/stump1.png',
   rocks: [
     './assets/terrain/rock1.png',
     './assets/terrain/rock2.png',
@@ -86,6 +92,7 @@ export const TERRAIN_SPRITES = {
   goldStone: './assets/terrain/gold_stone.png',   // 128x128
   woodPile: './assets/terrain/wood_pile.png',     // 64x64
   sheepIdle: './assets/terrain/sheep_idle.png',   // 768x128 (6 frames de 128)
+  sheepGrass: './assets/terrain/sheep_grass.png', // 1536x128 (12 frames de 128)
   ruinWall: './assets/terrain/ruin_wall.png',     // 160x112
   mudPuddle: './assets/terrain/mud_puddle.png'    // 192x128
 };
@@ -167,6 +174,8 @@ export function preloadAllSprites() {
   loadImage(TERRAIN_SPRITES.bush1);
   loadImage(TERRAIN_SPRITES.bush2);
   loadImage(TERRAIN_SPRITES.bush3);
+  loadImage(TERRAIN_SPRITES.bush4);
+  loadImage(TERRAIN_SPRITES.stump1);
   TERRAIN_SPRITES.trees.forEach(loadImage);
   TERRAIN_SPRITES.rocks.forEach(loadImage);
   TERRAIN_SPRITES.waterRocks.forEach(loadImage);
@@ -178,6 +187,7 @@ export function preloadAllSprites() {
   loadImage(TERRAIN_SPRITES.goldStone);
   loadImage(TERRAIN_SPRITES.woodPile);
   loadImage(TERRAIN_SPRITES.sheepIdle);
+  loadImage(TERRAIN_SPRITES.sheepGrass);
   loadImage(TERRAIN_SPRITES.ruinWall);
   loadImage(TERRAIN_SPRITES.mudPuddle);
   Object.values(FX_SPRITES).forEach(loadImage);

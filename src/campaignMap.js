@@ -1,4 +1,5 @@
 import { CAMPAIGN_STAGES } from './defense.js';
+import { getLang, tRegion, t } from './i18n.js';
 import {
   TERRAIN_SPRITES,
   PAWN_WORK_SPRITES,
@@ -378,10 +379,11 @@ function roundRectPath(ctx, x, y, w, h, r) {
 function drawRegionBanner(ctx, island, w, h) {
   const bx = (island.labelPos.x / 100) * w;
   const by = (island.labelPos.y / 100) * h;
+  const label = tRegion(island.id);
 
   ctx.save();
-  ctx.font = '700 10px Fredoka, Inter, sans-serif';
-  const textW = ctx.measureText(island.label).width;
+  ctx.font = '700 9.5px Cinzel, Georgia, serif';
+  const textW = ctx.measureText(label).width;
   const bw = textW + 18;
   const bh = 22;
 
@@ -406,14 +408,14 @@ function drawRegionBanner(ctx, island, w, h) {
   ctx.fillStyle = '#3b200e';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(island.label, bx, by + 0.5);
+  ctx.fillText(label, bx, by + 0.5);
   ctx.restore();
 }
 
 function getOrBakeCampaignStatic(w, h, unlockedStage, dpr = 1) {
   const spriteVer = getSpriteLoadVersion();
   const scaleDpr = Math.min(2, Math.max(1, dpr));
-  const key = `${Math.round(w)}x${Math.round(h)}|${unlockedStage}|${spriteVer}|${scaleDpr}`;
+  const key = `${Math.round(w)}x${Math.round(h)}|${unlockedStage}|${spriteVer}|${scaleDpr}|${getLang()}`;
   if (campaignStaticCache.canvas && campaignStaticCache.key === key) {
     return campaignStaticCache.canvas;
   }
@@ -717,15 +719,16 @@ export function renderCampaignBackdrop(canvas, unlockedStage, timeSec) {
       ctx.fill();
     }
 
-    // Texto flotante "⬆️ NIVEL X!"
+    // Texto flotante de subida de nivel
+    const lvlText = `⬆️ ${t('canvas_level_up', { n: fx.newLevel })}`;
     ctx.globalAlpha = Math.min(1, (1 - p) * 2.2);
-    ctx.font = '700 15px Fredoka, Inter, sans-serif';
+    ctx.font = '800 14px Cinzel, Georgia, serif';
     ctx.textAlign = 'center';
     ctx.lineWidth = 4;
     ctx.strokeStyle = '#261409';
-    ctx.strokeText(`⬆️ NIVEL ${fx.newLevel}!`, cx, cy - 26 - p * 34);
+    ctx.strokeText(lvlText, cx, cy - 26 - p * 34);
     ctx.fillStyle = '#fde047';
-    ctx.fillText(`⬆️ NIVEL ${fx.newLevel}!`, cx, cy - 26 - p * 34);
+    ctx.fillText(lvlText, cx, cy - 26 - p * 34);
     ctx.restore();
   }
 }

@@ -28,24 +28,24 @@ html, body {
 }
 
 .home-backdrop {
-  background: radial-gradient(circle at 50% 45%, rgba(12, 42, 47, 0.22) 0%, rgba(10, 34, 38, 0.62) 100%);
-  backdrop-filter: blur(1.5px);
+  background: radial-gradient(circle at 50% 52%, rgba(10, 30, 34, 0.14) 0%, rgba(8, 24, 28, 0.44) 100%);
 }
 
 #gameCabinet.in-menu > header,
 #gameCabinet.in-menu > footer,
-#gameCabinet.in-menu #arenaBackBtn,
 #gameCabinet.in-menu #mpStatusBanner,
 #gameCabinet.in-menu #pauseOverlay,
 #gameCabinet.in-menu #dragTrashZone,
 #gameCabinet.in-menu #unitActionBar,
 #gameCabinet.in-menu #mapLegend,
+#gameCabinet.in-menu #skirmishMapBar,
 #gameCabinet.in-menu #synergyBar {
   display: none !important;
 }
 
 .font-game {
-  font-family: 'Fredoka', sans-serif;
+  font-family: 'Cinzel', Georgia, serif;
+  letter-spacing: 0.02em;
 }
 
 canvas {
@@ -68,9 +68,236 @@ canvas {
 }
 
 .parchment-card {
-  background: linear-gradient(180deg, #fcf3dc 0%, #f1e0b8 100%);
-  border: 3px solid #4a2a14;
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.65), 0 12px 30px rgba(0, 0, 0, 0.45);
+  background: linear-gradient(180deg, #f3e6c4 0%, #e5d2a4 100%);
+  border: 3px solid #231d19;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.55), 0 12px 30px rgba(0, 0, 0, 0.45);
+}
+
+/* ===================================================================== */
+/* COMPONENTES OFICIALES TINY SWORDS (9-SLICE & 3-SLICE PIXEL ART)       */
+/* ===================================================================== */
+.ts-ribbon-blue,
+.ts-ribbon-red,
+.ts-ribbon-yellow {
+  border-style: solid;
+  border-color: transparent;
+  border-width: 0 38px;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 5px 6px rgba(0, 0, 0, 0.42));
+}
+
+.ts-ribbon-blue {
+  border-image: url('./assets/ui/ts_ribbon_blue.png') 0 97 0 97 fill / 0 38px 0 38px / 0 stretch;
+}
+
+.ts-ribbon-red {
+  border-image: url('./assets/ui/ts_ribbon_red.png') 0 97 0 97 fill / 0 38px 0 38px / 0 stretch;
+}
+
+.ts-ribbon-yellow {
+  border-image: url('./assets/ui/ts_ribbon_yellow.png') 0 97 0 97 fill / 0 38px 0 38px / 0 stretch;
+}
+
+.home-clash-stage {
+  width: 344px;
+  max-width: 96vw;
+  height: 104px;
+  animation: tsLogoFloat 3.6s ease-in-out infinite;
+  filter: drop-shadow(0 5px 6px rgba(0, 0, 0, 0.38));
+}
+
+.home-clash-canvas {
+  width: 344px;
+  max-width: 100%;
+  height: 104px;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.ts-sword-title {
+  position: relative;
+  cursor: pointer;
+  user-select: none;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 0 56px 0 64px;
+  border-image-source: url('./assets/ui/ts_sword_blue.png');
+  border-image-slice: 0 92 0 105 fill;
+  border-image-width: 0 56px 0 64px;
+  border-image-repeat: stretch;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.48));
+  animation: tsLogoFloat 3.6s ease-in-out infinite;
+  transition: filter 0.15s ease;
+}
+
+.ts-sword-title:hover {
+  filter: brightness(1.06) drop-shadow(0 8px 12px rgba(0, 0, 0, 0.55));
+}
+
+.ts-sword-title.ts-logo-pop {
+  animation: tsLogoPunch 0.52s cubic-bezier(0.22, 1.4, 0.36, 1) forwards;
+}
+
+.ts-logo-text {
+  font-family: 'Pirata One', 'Cinzel', Georgia, serif;
+  font-size: 29px;
+  letter-spacing: 0.06em;
+  color: #1f252e;
+  text-shadow:
+    0 1.5px 0 rgba(255, 252, 240, 0.85),
+    0 2.5px 3px rgba(0, 0, 0, 0.25);
+}
+
+@media (min-width: 640px) {
+  .ts-logo-text {
+    font-size: 32px;
+  }
+}
+
+.ts-blade-sheen {
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  left: -6px;
+  right: -54px;
+  overflow: hidden;
+  pointer-events: none;
+  clip-path: polygon(0% 0%, calc(100% - 46px) 0%, 100% 50%, calc(100% - 46px) 100%, 0% 100%);
+}
+
+.ts-blade-sheen::after {
+  content: '';
+  position: absolute;
+  top: -20%;
+  left: -55%;
+  width: 38%;
+  height: 140%;
+  background: linear-gradient(105deg, transparent 0%, rgba(255, 255, 255, 0.78) 50%, transparent 100%);
+  transform: skewX(-22deg);
+  animation: tsAmbientSheen 4.8s ease-in-out infinite;
+}
+
+.ts-sword-title.ts-logo-pop .ts-blade-sheen::after {
+  animation: tsClickSheen 0.58s ease-out forwards;
+}
+
+.ts-logo-spark {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  background: #fef08a;
+  border: 1px solid #1d140c;
+  border-radius: 2px;
+  pointer-events: none;
+  animation: tsSparkFly 0.55s ease-out forwards;
+}
+
+@keyframes tsLogoFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-3px); }
+}
+
+@keyframes tsLogoPunch {
+  0%   { transform: scale(1) rotate(0deg); }
+  28%  { transform: scale(1.09) rotate(-1.5deg); filter: brightness(1.16) drop-shadow(0 10px 14px rgba(251, 191, 36, 0.55)); }
+  62%  { transform: scale(0.96) rotate(0.7deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+@keyframes tsAmbientSheen {
+  0%, 70% { left: -55%; opacity: 0; }
+  76%     { opacity: 0.95; }
+  100%    { left: 130%; opacity: 0; }
+}
+
+@keyframes tsClickSheen {
+  0%   { left: -45%; opacity: 1; }
+  100% { left: 130%; opacity: 0; }
+}
+
+@keyframes tsSparkFly {
+  0%   { transform: translate(0, 0) scale(1) rotate(45deg); opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(0.2) rotate(135deg); opacity: 0; }
+}
+
+.ts-wood-table {
+  position: relative;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 24px 22px 30px 22px;
+  border-image-source: url('./assets/ui/ts_wood_table_9s.png');
+  border-image-slice: 46 42 58 42 fill;
+  border-image-width: 24px 22px 30px 22px;
+  border-image-repeat: round;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 12px 22px rgba(0, 0, 0, 0.5));
+}
+
+.ts-wood-table-compact {
+  border-width: 14px 14px 18px 14px;
+  border-image-width: 14px 14px 18px 14px;
+}
+
+.ts-paper {
+  border-style: solid;
+  border-color: transparent;
+  border-width: 18px 20px;
+  border-image-source: url('./assets/ui/ts_paper_9s.png');
+  border-image-slice: 36 40 37 40 fill;
+  border-image-width: 18px 20px;
+  border-image-repeat: round;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.38));
+}
+
+.ts-btn-blue,
+.ts-btn-red {
+  border-style: solid;
+  border-color: transparent;
+  border-width: 12px 13px;
+  image-rendering: pixelated;
+  transition: transform 0.08s ease, filter 0.12s ease;
+  filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.35));
+}
+
+.ts-btn-blue {
+  border-image-source: url('./assets/ui/ts_btn_blue_9s.png');
+  border-image-slice: 47 45 47 45 fill;
+  border-image-width: 12px 13px;
+  border-image-repeat: stretch;
+}
+
+.ts-btn-red {
+  border-image-source: url('./assets/ui/ts_btn_red_9s.png');
+  border-image-slice: 47 45 47 45 fill;
+  border-image-width: 12px 13px;
+  border-image-repeat: stretch;
+}
+
+.ts-btn-blue:hover:not(:disabled),
+.ts-btn-red:hover:not(:disabled),
+.ts-paper-btn:hover:not(:disabled) {
+  filter: brightness(1.06) drop-shadow(0 5px 7px rgba(0, 0, 0, 0.45));
+}
+
+.ts-btn-blue:active:not(:disabled),
+.ts-btn-red:active:not(:disabled),
+.ts-paper-btn:active:not(:disabled) {
+  transform: translateY(2px);
+}
+
+.ts-paper-btn {
+  border-style: solid;
+  border-color: transparent;
+  border-width: 16px 18px;
+  border-image-source: url('./assets/ui/ts_paper_9s.png');
+  border-image-slice: 34 38 35 38 fill;
+  border-image-width: 16px 18px;
+  border-image-repeat: round;
+  image-rendering: pixelated;
+  transition: transform 0.08s ease, filter 0.12s ease;
+  filter: drop-shadow(0 4px 4px rgba(24, 14, 8, 0.48));
 }
 
 .btn-game {
@@ -160,10 +387,10 @@ canvas {
 }
 
 .map-pill-active {
-  background-color: #2f855a !important;
-  border-color: #22543d !important;
-  color: #ffffff !important;
-  box-shadow: 0 2px 0 #1c4532;
+  background: linear-gradient(180deg, #4b9c7a 0%, #2d6f54 100%) !important;
+  border-color: #231d19 !important;
+  color: #fdf6e3 !important;
+  box-shadow: inset 0 1.5px 0 rgba(210, 255, 235, 0.45), 0 0 0 1.5px #fbbf24, 0 2px 0 #231d19 !important;
 }
 
 @keyframes nodePulse {

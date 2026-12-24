@@ -595,7 +595,7 @@ function getOrBakeStaticTerrain(state, flipped, dpr = 1) {
     });
 
     cctx.fillStyle = 'rgba(26, 62, 14, 0.65)';
-    cctx.font = 'bold 11px Fredoka, sans-serif';
+    cctx.font = '700 10px Cinzel, Georgia, serif';
     cctx.textAlign = 'center';
     cctx.fillText('▲ +20% ALCANCE ▲', WORLD_W / 2, WORLD_H / 2 + 4);
   }
@@ -1449,7 +1449,7 @@ function drawCapsuleUnit(ctx, u, viewerTeam, isMultiplayer, flipped, t = 0) {
     const barYOffset = 34 * unitScale + (u.isBoss ? 14 : 4);
     if (u.onHill) {
       ctx.fillStyle = '#65a30d';
-      ctx.font = 'bold 10px Fredoka, sans-serif';
+      ctx.font = '700 9.5px Cinzel, Georgia, serif';
       ctx.textAlign = 'center';
       ctx.fillText('▲', ux, uy - hillY - u.z - barYOffset - 4);
     } else if (isStealthed) {
@@ -1558,7 +1558,7 @@ function drawCapsuleUnit(ctx, u, viewerTeam, isMultiplayer, flipped, t = 0) {
   const barYOffset = h * unitScale + (u.isBoss ? 22 : 14);
   if (u.onHill) {
     ctx.fillStyle = '#65a30d';
-    ctx.font = 'bold 10px Fredoka, sans-serif';
+    ctx.font = '700 9.5px Cinzel, Georgia, serif';
     ctx.textAlign = 'center';
     ctx.fillText('▲', ux, uy - hillY - u.z - barYOffset - 4);
   } else if (isStealthed) {
@@ -1656,7 +1656,7 @@ function drawEffects(ctx, effects, flipped) {
         drawSpriteFrame(ctx, healImg, frame, 192, ex, ey - 8, 68, 68, false);
       } else {
         ctx.fillStyle = `rgba(34, 197, 94, ${alpha})`;
-        ctx.font = 'bold 18px Fredoka, sans-serif';
+        ctx.font = '800 17px Cinzel, Georgia, serif';
         ctx.textAlign = 'center';
         ctx.fillText('+', ex, ey - (1 - alpha) * 18);
       }
@@ -1686,7 +1686,7 @@ function drawParticles(ctx, particles, flipped) {
 function drawFloatingTexts(ctx, floatingTexts, flipped) {
   floatingTexts.forEach((t) => {
     ctx.globalAlpha = Math.max(0, t.life / t.maxLife);
-    ctx.font = 'bold 13px Fredoka, sans-serif';
+    ctx.font = '700 12.5px Cinzel, Georgia, serif';
     ctx.textAlign = 'center';
     ctx.lineWidth = 3;
     ctx.strokeStyle = 'rgba(255,255,255,0.88)';

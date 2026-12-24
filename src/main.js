@@ -25,6 +25,8 @@ import {
 } from './network.js';
 import { getUnitSvg, UNIT_DETAILS } from './icons.js';
 import { preloadAllSprites } from './sprites.js';
+import { renderHomeClash, triggerHomeClash } from './homeClash.js';
+import { renderHomeScene } from './homeScene.js';
 import {
   CAMPAIGN_STAGES,
   CAMPAIGN_BUILDINGS,
@@ -39,6 +41,20 @@ import {
   resetCampaignProgress
 } from './defense.js';
 import { renderCampaignBackdrop, triggerCampaignLevelUpFx } from './campaignMap.js';
+import {
+  getLang,
+  toggleLang,
+  t,
+  tMap,
+  tUnit,
+  tSynergy,
+  tPerk,
+  tBuilding,
+  tStageName,
+  tWaveTitle,
+  tWavePreview,
+  applyI18nToDom
+} from './i18n.js';
 
 const state = createInitialState();
 let campaignUnlockedCache = 1;
@@ -70,6 +86,9 @@ const net = new NetworkManager({
   onPeerConnected(role, code) {
     state.multiplayer = true;
     state.gameMode = 'skirmish';
+    mpOpenedFromHome = false;
+    const closeIcon = document.getElementById('closeMpModalIcon');
+    if (closeIcon) closeIcon.src = './assets/ui/icon_close.png';
     document.getElementById('campaignOverlay').classList.add('hidden');
     document.getElementById('perkModal').classList.add('hidden');
     hideHomeOverlay();
@@ -80,14 +99,14 @@ const net = new NetworkManager({
       sendSnapshotNow();
     }
 
-    const teamLabel = role === 'host' ? '🔵 Equipo Azul (Anfitrión)' : '🔴 Equipo Rojo (Invitado)';
-    document.getElementById('mpConnectedInfo').textContent = `Sala ${code} · ${teamLabel}`;
+    const teamLabel = role === 'host' ? t('mp_team_blue') : t('mp_team_red');
+    document.getElementById('mpConnectedInfo').textContent = t('mp_connected_info', { code, team: teamLabel });
     showMpView('connected');
     buildUnitButtons();
     updateUnitInspector();
     updateMpButton();
     updateHUD();
-    showToast(`🌐 Conectado a sala ${code}`);
+    showToast(t('mp_toast_connected', { code }));
   },
 
   onMessage(msg) {
@@ -108,7 +127,9 @@ const net = new NetworkManager({
 
   onError(message) {
     const errEl = document.getElementById('mpErrorMsg');
-    errEl.textContent = message;
+    const errText = document.getElementById('mpErrorText');
+    if (errText) errText.textContent = message;
+    else errEl.textContent = message;
     errEl.classList.remove('hidden');
     showMpView('setup');
     updateMpButton();
@@ -237,8 +258,8 @@ function checkBothReadyAndStart() {
     state.phase = 'battle';
     recalculateSynergies(state, renderSynergyBadges);
     updateHUD();
-    showToast('⚔️ ¡Ambos listos! ¡A la carga!');
-    net.send({ type: 'toast', text: '⚔️ ¡Ambos listos! ¡A la carga!' });
+    showToast(t('mp_toast_both_ready'));
+    net.send({ type: 'toast', text: t('mp_toast_both_ready') });
     sendSnapshotNow();
   }
 }
@@ -281,8 +302,17 @@ function showMpView(view) {
   }
 }
 
-function openMpModal() {
+let mpOpenedFromHome = false;
+
+function openMpModal(fromHome = false) {
   closeMenuDrawer();
+  mpOpenedFromHome = Boolean(fromHome);
+  const closeIcon = document.getElementById('closeMpModalIcon');
+  if (closeIcon) {
+    closeIcon.src = (mpOpenedFromHome && !net.connected)
+      ? './assets/ui/icon_back.png'
+      : './assets/ui/icon_close.png';
+  }
   document.getElementById('mpModal').classList.remove('hidden');
   if (net.connected) showMpView('connected');
   else if (net.role === 'host') showMpView('hostWait');
@@ -291,23 +321,30 @@ function openMpModal() {
 
 function closeMpModal() {
   document.getElementById('mpModal').classList.add('hidden');
+  if (mpOpenedFromHome && !net.connected) {
+    if (net.role !== 'local') leaveMultiplayerToSolo();
+    mpOpenedFromHome = false;
+    if (document.getElementById('homeOverlay').classList.contains('hidden')) {
+      showHomeOverlay();
+    }
+  }
 }
 
 function updateMpButton() {
   const btn = document.getElementById('mpBtn');
   const pill = document.getElementById('mpHeaderPill');
   if (net.connected) {
-    btn.textContent = `🟢 Sala ${net.roomCode} (Conectado)`;
+    btn.textContent = t('drawer_mp_connected', { code: net.roomCode });
     btn.className = 'btn-game font-game text-xs py-2 px-3 rounded-xl bg-emerald-600 text-white border-2 border-emerald-950 w-full';
     pill.textContent = `1v1 · ${net.roomCode}`;
     pill.classList.remove('hidden');
   } else if (net.role === 'host') {
-    btn.textContent = `⏳ Sala ${net.roomCode} (Esperando...)`;
+    btn.textContent = t('drawer_mp_waiting', { code: net.roomCode });
     btn.className = 'btn-game font-game text-xs py-2 px-3 rounded-xl bg-amber-600 text-white border-2 border-amber-950 w-full';
     pill.classList.add('hidden');
   } else {
-    btn.textContent = '🌐 Sala 1v1 con Amigos';
-    btn.className = 'btn-game font-game text-xs py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white border-2 border-blue-950 w-full';
+    btn.innerHTML = `<img src="./assets/buildings/blue_castle.png" alt="" class="ui-icon w-4 h-4"><span>${t('drawer_mp')}</span>`;
+    btn.className = 'btn-game font-game text-xs py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white border-2 border-blue-950 w-full flex items-center justify-center gap-1.5';
     pill.classList.add('hidden');
   }
 }
@@ -315,16 +352,6 @@ function updateMpButton() {
 // =========================================================================
 // HOME SCREEN, MENU DRAWER & UNIT INSPECTOR
 // =========================================================================
-function initHomeMascots() {
-  const el = document.getElementById('homeMascots');
-  if (!el) return;
-  el.innerHTML = [
-    getUnitSvg('escudero', 'blue'),
-    getUnitSvg('mago', 'blue'),
-    getUnitSvg('asesino', 'red')
-  ].join('');
-}
-
 function populateMenuDemoUnits() {
   resetMatchState(state);
   // Pequeña escuadra ambiental de demostración visible detrás del menú
@@ -345,11 +372,11 @@ function showHomeOverlay() {
   clearUnitSelectionAndDrag();
   if (state.multiplayer) {
     leaveMultiplayerToSolo();
-    showToast('Desconectado de la sala 1v1');
+    showToast(t('mp_toast_left'));
   }
   state.isPaused = false;
   document.getElementById('pauseOverlay').classList.add('hidden');
-  document.getElementById('pauseBtn').textContent = 'Pausa';
+  document.getElementById('pauseBtn').textContent = t('drawer_pause');
   Sound.setMusicMood('calm');
   document.getElementById('victoryOverlay').classList.add('hidden');
   document.getElementById('perkModal').classList.add('hidden');
@@ -381,35 +408,36 @@ function formatStars(count) {
 function openBuildingModal(buildingId) {
   const def = CAMPAIGN_BUILDINGS.find((b) => b.id === buildingId);
   if (!def) return;
+  const bText = tBuilding(def.id);
   const prog = loadCampaignProgress();
   const lvl = Math.min(3, Math.max(0, Number(prog.buildings[def.id] || 0)));
   const avail = getAvailableStars();
   activeBuildingModalId = def.id;
 
   document.getElementById('bldModalImg').src = def.sprites[Math.max(0, lvl - 1)];
-  document.getElementById('bldModalName').textContent = def.name;
-  document.getElementById('bldModalDesc').textContent = def.desc;
+  document.getElementById('bldModalName').textContent = bText.name;
+  document.getElementById('bldModalDesc').textContent = bText.desc;
   document.getElementById('bldModalLevel').textContent =
-    lvl === 0 ? 'Parcela libre' : lvl >= 3 ? '★ Nivel MÁX (3/3)' : `Nivel ${lvl}/3`;
+    lvl === 0 ? t('bld_free_plot') : lvl >= 3 ? t('bld_max_level') : t('bld_level', { n: lvl });
   document.getElementById('bldModalCurrent').textContent =
-    lvl === 0 ? 'Sin bonus' : def.bonusLabels[lvl - 1];
+    lvl === 0 ? t('bld_no_bonus') : bText.bonusLabels[lvl - 1];
 
   const nextEl = document.getElementById('bldModalNext');
   const btn = document.getElementById('bldUpgradeBtn');
 
   if (lvl >= 3) {
-    nextEl.textContent = '¡Al máximo!';
-    btn.textContent = '✅ Edificio al máximo';
+    nextEl.textContent = t('bld_at_max');
+    btn.textContent = t('bld_btn_max');
     btn.disabled = true;
   } else {
     const cost = def.costs[lvl];
-    nextEl.textContent = def.bonusLabels[lvl];
+    nextEl.textContent = bText.bonusLabels[lvl];
     btn.textContent = lvl === 0
-      ? `🔨 Construir (${cost}⭐)`
-      : `⬆️ Mejorar a Nv.${lvl + 1} (${cost}⭐)`;
+      ? t('bld_btn_build', { cost })
+      : t('bld_btn_upgrade', { lvl: lvl + 1, cost });
     btn.disabled = avail < cost;
     if (avail < cost) {
-      btn.textContent = `Faltan ⭐ (${avail}/${cost}⭐)`;
+      btn.textContent = t('bld_btn_need_stars', { avail, cost });
     }
   }
 
@@ -477,38 +505,42 @@ function renderCampaignMap() {
       unlocked ? 'cursor-pointer hover:scale-105' : 'opacity-60 cursor-not-allowed'
     }`;
 
+    const lvlPrefix = getLang() === 'en' ? 'Lv.' : 'Nv.';
+    const buildWord = getLang() === 'en' ? 'Build' : 'Construir';
+    const bText = tBuilding(bld.id);
+
     if (!unlocked) {
       btn.innerHTML = `
         <div class="w-9 h-9 rounded-xl bg-[#2b170b]/75 border-2 border-dashed border-[#c88d3a]/60 flex items-center justify-center text-xs text-amber-200/80 shadow">
           🔒
         </div>
         <div class="mt-0.5 px-1.5 py-0.5 rounded-full bg-[#2b170b]/80 text-[8.5px] leading-none text-amber-100/80 font-game whitespace-nowrap">
-          Nv.${bld.unlockAfterStage}
+          ${lvlPrefix}${bld.unlockAfterStage}
         </div>
       `;
     } else if (lvl === 0) {
       btn.innerHTML = `
         <div class="relative w-10 h-10 rounded-xl bg-[#f4e6c4]/95 border-2 border-dashed border-[#7a4b2a] flex items-center justify-center shadow-md ${canUpgrade ? 'campaign-node-current' : ''}">
-          <img src="./assets/ui/icon_hammer.png" alt="Construir" class="ui-icon w-6 h-6">
+          <img src="./assets/ui/icon_hammer.png" alt="${buildWord}" class="ui-icon w-6 h-6">
           ${canUpgrade ? `<span class="absolute -top-1.5 -right-1.5 font-game text-[9px] px-1 py-0.5 rounded-full bg-emerald-600 text-white border border-emerald-950 leading-none">${nextCost}⭐</span>` : ''}
         </div>
         <div class="mt-0.5 px-1.5 py-0.5 rounded-full bg-[#3b200e]/90 border border-[#c88d3a]/70 text-[8.5px] leading-none text-amber-200 font-game whitespace-nowrap shadow">
-          Construir
+          ${buildWord}
         </div>
       `;
     } else {
       const spriteSrc = bld.sprites[Math.min(lvl - 1, bld.sprites.length - 1)];
       btn.innerHTML = `
         <div class="relative flex items-center justify-center ${canUpgrade ? 'campaign-node-current rounded-full' : ''}">
-          <img src="${spriteSrc}" alt="${bld.name}" class="w-11 h-12 object-contain drop-shadow-[0_4px_4px_rgba(0,0,0,0.45)]" style="image-rendering: pixelated;">
+          <img src="${spriteSrc}" alt="${bText.name}" class="w-11 h-12 object-contain drop-shadow-[0_4px_4px_rgba(0,0,0,0.45)]" style="image-rendering: pixelated;">
           <span class="absolute -top-1 -right-2 font-game text-[9px] px-1.5 py-0.5 rounded-full border-2 leading-none shadow ${
             lvl >= 3 ? 'bg-amber-400 text-[#2c1a0e] border-amber-950' : 'bg-emerald-600 text-white border-emerald-950'
           }">
-            ${lvl >= 3 ? '★MAX' : `Nv.${lvl}`}
+            ${lvl >= 3 ? '★MAX' : `${lvlPrefix}${lvl}`}
           </span>
         </div>
         <div class="mt-0.5 px-1.5 py-0.5 rounded-full bg-[#2b170b]/85 border border-emerald-400/60 text-[8.5px] leading-none text-emerald-200 font-game whitespace-nowrap shadow">
-          ${canUpgrade ? `⬆️ ${nextCost}⭐` : `${bld.icon} ${bld.name.split(' ')[0]}`}
+          ${canUpgrade ? `⬆️ ${nextCost}⭐` : `${bld.icon} ${bText.name.split(' ')[0]}`}
         </div>
       `;
     }
@@ -558,6 +590,7 @@ function renderCampaignMap() {
           ? 'bg-rose-700 text-amber-200 border-rose-950'
           : 'bg-amber-500 text-[#2c1a0e] border-amber-950';
 
+    const stName = tStageName(st);
     btn.innerHTML = `
       <div class="relative flex items-center justify-center ${isCurrent ? 'campaign-node-current rounded-full' : ''}">
         ${nodeVisual}
@@ -566,7 +599,7 @@ function renderCampaignMap() {
         </span>
       </div>
       <div class="mt-0.5 px-1.5 py-0.5 rounded-full bg-[#2b170b]/85 border border-[#c88d3a]/70 text-[9px] leading-none text-amber-200 font-game whitespace-nowrap shadow">
-        ${unlocked ? (stars > 0 ? formatStars(stars) : (isCurrent ? '⚔️ Siguiente' : st.name.split(':')[0])) : `Nivel ${st.id}`}
+        ${unlocked ? (stars > 0 ? formatStars(stars) : (isCurrent ? t('campaign_next_badge') : stName.split(':')[0])) : t('campaign_level', { n: st.id })}
       </div>
     `;
 
@@ -586,13 +619,15 @@ function renderCampaignMap() {
   const kb = getKingdomBonuses();
   const goldLabel = kb.startGoldBonus > 0
     ? `${sel.startGold + kb.startGoldBonus}🪙 (+${kb.startGoldBonus})`
-    : `${sel.startGold}🪙 inicial`;
-  document.getElementById('stageCardBadge').textContent = sel.isBossStage ? `👑 Nivel ${sel.id}` : `Nivel ${sel.id}`;
+    : t('campaign_gold_init', { n: sel.startGold });
+  document.getElementById('stageCardBadge').textContent = sel.isBossStage
+    ? t('campaign_boss_level', { n: sel.id })
+    : t('campaign_level', { n: sel.id });
   const stageMapEl = document.getElementById('stageCardMap');
-  stageMapEl.innerHTML = `<span class="inline-flex items-center gap-1"><img src="${MAPS[sel.map].icon}" alt="" class="ui-icon w-3.5 h-3.5 shrink-0"><span>${MAPS[sel.map].name}</span></span>`;
-  document.getElementById('stageCardTitle').textContent = sel.name;
+  stageMapEl.innerHTML = `<span class="inline-flex items-center gap-1"><img src="${MAPS[sel.map].icon}" alt="" class="ui-icon w-3.5 h-3.5 shrink-0"><span>${tMap(sel.map).name}</span></span>`;
+  document.getElementById('stageCardTitle').textContent = tStageName(sel);
   document.getElementById('stageCardMeta').textContent =
-    `${sel.waves.length} oleadas · ${goldLabel} · ${formatStars(selStars)}`;
+    t('campaign_waves_meta', { waves: sel.waves.length, gold: goldLabel, stars: formatStars(selStars) });
 }
 
 function openCampaignMap() {
@@ -637,26 +672,26 @@ function startCampaignStage(stageId) {
   document.getElementById('campaignOverlay').classList.add('hidden');
   hideHomeOverlay();
   resetGame();
-  showToast(`🏰 Nivel ${stage.id}: ${stage.name}`);
+  showToast(t('toast_stage_start', { id: stage.id, name: tStageName(stage) }));
 }
 
 function showPerkModal(clearedWave, rewardGold) {
   const modal = document.getElementById('perkModal');
-  document.getElementById('perkModalTitle').textContent = `¡Oleada ${clearedWave} superada!`;
-  document.getElementById('perkModalSub').textContent =
-    `+${rewardGold}🪙 recompensa · Supervivientes curados +20%. Elige 1 mejora:`;
+  document.getElementById('perkModalTitle').textContent = t('perk_title', { n: clearedWave });
+  document.getElementById('perkModalSub').textContent = t('perk_sub', { gold: rewardGold });
 
   const list = document.getElementById('perkChoicesList');
   list.innerHTML = '';
   state.defense.perkChoices.forEach((perk) => {
+    const pText = tPerk(perk.id);
     const btn = document.createElement('button');
     btn.className =
-      'btn-game w-full flex items-center gap-2.5 p-2.5 rounded-2xl bg-white hover:bg-amber-50 border-2 border-amber-300 text-left';
+      'ts-paper-btn w-full flex items-center gap-2.5 px-2 py-1 text-left text-[#2c1a0e]';
     btn.innerHTML = `
       <span class="text-2xl leading-none shrink-0">${perk.icon}</span>
       <div class="min-w-0">
-        <div class="font-game text-sm text-slate-800 leading-tight">${perk.name}</div>
-        <div class="text-[11px] text-slate-600 leading-snug mt-0.5">${perk.desc}</div>
+        <div class="font-game text-xs sm:text-sm text-[#2c1a0e] leading-tight">${pText.name}</div>
+        <div class="text-[10.5px] text-[#5c391d] leading-snug mt-0.5">${pText.desc}</div>
       </div>
     `;
     btn.addEventListener('click', () => {
@@ -666,7 +701,7 @@ function showPerkModal(clearedWave, rewardGold) {
       state.defense.perkChoices = [];
       modal.classList.add('hidden');
       updateHUD();
-      showToast(`${perk.icon} ${perk.name} aplicada`);
+      showToast(t('perk_applied', { icon: perk.icon, name: pText.name }));
     });
     list.appendChild(btn);
   });
@@ -691,17 +726,16 @@ function closeMenuDrawer() {
 
 function renderMapLegendHtml(mapKey) {
   const m = MAPS[mapKey] || MAPS.pradera;
-  return `<img src="${m.icon}" alt="" class="ui-icon w-4 h-4 shrink-0"><span class="truncate">${m.legend}</span>`;
+  return `<img src="${m.icon}" alt="" class="ui-icon w-4 h-4 shrink-0"><span class="truncate">${tMap(mapKey).legend}</span>`;
 }
 
 function syncMapSelectors(mapKey) {
-  const m = MAPS[mapKey] || MAPS.pradera;
   document.getElementById('mapLegend').innerHTML = renderMapLegendHtml(mapKey);
-  const homeDesc = document.getElementById('homeMapDesc');
-  if (homeDesc) {
-    homeDesc.innerHTML = `<img src="${m.icon}" alt="" class="ui-icon w-4 h-4 shrink-0"><span>${m.legend}</span>`;
+  const skirmishDesc = document.getElementById('skirmishMapDesc');
+  if (skirmishDesc) {
+    skirmishDesc.textContent = tMap(mapKey).legend;
   }
-  document.querySelectorAll('.home-map-pill, .drawer-map-pill').forEach((btn) => {
+  document.querySelectorAll('.skirmish-map-pill, .drawer-map-pill').forEach((btn) => {
     btn.classList.toggle('map-pill-active', btn.dataset.map === mapKey);
   });
 }
@@ -709,16 +743,16 @@ function syncMapSelectors(mapKey) {
 function updateUnitInspector() {
   const typeId = state.selectedUnitType;
   const def = UNIT_TYPES[typeId];
-  const det = UNIT_DETAILS[typeId];
-  if (!def || !det) return;
+  if (!def) return;
+  const uText = tUnit(typeId);
 
   const team = getMyTeam();
   const keyIndex = UNIT_ORDER.indexOf(typeId) + 1;
   const svgHtml = getUnitSvg(typeId, team);
-  const dmgLabel = typeId === 'curandero' ? 'CURA' : 'DAÑO';
+  const dmgLabel = typeId === 'curandero' ? t('stat_heal') : t('stat_dmg');
   const statsHtml = `
     <div class="bg-[#e8d3a6] rounded-xl py-1.5 border border-[#b08952]">
-      <div class="text-[9px] text-[#6e4526] font-bold">VIDA</div>
+      <div class="text-[9px] text-[#6e4526] font-bold">${t('stat_hp')}</div>
       <div class="font-game text-emerald-800 text-xs">${def.hp}</div>
     </div>
     <div class="bg-[#e8d3a6] rounded-xl py-1.5 border border-[#b08952]">
@@ -726,36 +760,36 @@ function updateUnitInspector() {
       <div class="font-game text-rose-800 text-xs">${def.dmg}</div>
     </div>
     <div class="bg-[#e8d3a6] rounded-xl py-1.5 border border-[#b08952]">
-      <div class="text-[9px] text-[#6e4526] font-bold">ALCANCE</div>
+      <div class="text-[9px] text-[#6e4526] font-bold">${t('stat_range')}</div>
       <div class="font-game text-blue-800 text-xs">${def.range}</div>
     </div>
     <div class="bg-[#e8d3a6] rounded-xl py-1.5 border border-[#b08952]">
-      <div class="text-[9px] text-[#6e4526] font-bold">VEL.</div>
+      <div class="text-[9px] text-[#6e4526] font-bold">${t('stat_speed')}</div>
       <div class="font-game text-amber-800 text-xs">${def.speed}</div>
     </div>
   `;
 
   // Desktop sidebar
-  document.getElementById('sideUnitKey').textContent = `Tecla ${keyIndex}`;
+  document.getElementById('sideUnitKey').textContent = t('inspector_key', { n: keyIndex });
   document.getElementById('sideUnitSvg').innerHTML = svgHtml;
-  document.getElementById('sideUnitName').textContent = def.name;
-  const costHtml = `${def.cost}<img src="./assets/ui/icon_coin.png" alt="oro" class="ui-icon w-3.5 h-3.5">`;
+  document.getElementById('sideUnitName').textContent = uText.name;
+  const costHtml = `${def.cost}<img src="./assets/ui/icon_coin.png" alt="" class="ui-icon w-3.5 h-3.5">`;
   document.getElementById('sideUnitCost').innerHTML = costHtml;
-  document.getElementById('sideUnitRole').textContent = det.role;
+  document.getElementById('sideUnitRole').textContent = uText.role;
   document.getElementById('sideUnitStats').innerHTML = statsHtml;
-  document.getElementById('sideUnitSpecial').textContent = det.special;
-  document.getElementById('sideUnitStrong').textContent = det.strong;
-  document.getElementById('sideUnitWeak').textContent = det.weak;
+  document.getElementById('sideUnitSpecial').textContent = uText.special;
+  document.getElementById('sideUnitStrong').textContent = uText.strong;
+  document.getElementById('sideUnitWeak').textContent = uText.weak;
 
   // Mobile popover
   document.getElementById('popUnitSvg').innerHTML = svgHtml;
-  document.getElementById('popUnitName').textContent = def.name;
+  document.getElementById('popUnitName').textContent = uText.name;
   document.getElementById('popUnitCost').innerHTML = costHtml;
-  document.getElementById('popUnitRole').textContent = det.role;
+  document.getElementById('popUnitRole').textContent = uText.role;
   document.getElementById('popUnitStats').innerHTML = statsHtml;
-  document.getElementById('popUnitSpecial').textContent = det.special;
-  document.getElementById('popUnitStrong').textContent = det.strong;
-  document.getElementById('popUnitWeak').textContent = det.weak;
+  document.getElementById('popUnitSpecial').textContent = uText.special;
+  document.getElementById('popUnitStrong').textContent = uText.strong;
+  document.getElementById('popUnitWeak').textContent = uText.weak;
 }
 
 // =========================================================================
@@ -784,7 +818,8 @@ function renderSynergyBadges() {
       bar.innerHTML = activeKeys
         .map((k) => {
           const info = SYNERGY_INFO[k];
-          return `<span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full shadow-md border border-black/25 ${info.color}">✨ ${info.name}</span>`;
+          const sText = tSynergy(k);
+          return `<span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full shadow-md border border-black/25 ${info.color}">✨ ${sText.name}</span>`;
         })
         .join('');
     }
@@ -794,8 +829,9 @@ function renderSynergyBadges() {
   const sideList = document.getElementById('sideSynergyList');
   if (sideList) {
     sideList.innerHTML = Object.entries(SYNERGY_INFO)
-      .map(([key, info]) => {
+      .map(([key]) => {
         const active = Boolean(mySyn[key]);
+        const sText = tSynergy(key);
         return `
           <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border ${
             active
@@ -805,11 +841,11 @@ function renderSynergyBadges() {
             <div class="min-w-0">
               <div class="font-game text-xs leading-tight ${active ? 'text-[#3b1f0b]' : 'text-[#4a2c16]'}">${
                 active ? '✨ ' : ''
-              }${info.name}</div>
-              <div class="text-[10px] truncate">${info.desc}</div>
+              }${sText.name}</div>
+              <div class="text-[10px] truncate">${sText.desc}</div>
             </div>
             <span class="text-[10px] font-bold shrink-0 ${active ? 'text-emerald-800' : 'text-[#9c7b52]'}">${
-              active ? 'ACTIVA' : '—'
+              active ? t('synergy_active') : '—'
             }</span>
           </div>
         `;
@@ -875,6 +911,7 @@ function updateHUD() {
   const phaseBadge = document.getElementById('phaseBadge');
   const drawerMapBtns = document.querySelectorAll('.drawer-map-pill');
   const mapLegend = document.getElementById('mapLegend');
+  const skirmishMapBar = document.getElementById('skirmishMapBar');
   const speedBtn = document.getElementById('speedBtn');
   const pauseBtn = document.getElementById('pauseBtn');
   const resetBtn = document.getElementById('resetBtn');
@@ -893,26 +930,32 @@ function updateHUD() {
     fightBtn.classList.remove('hidden');
     phaseBadge.classList.add('hidden');
     drawerMapBtns.forEach((b) => { b.disabled = isGuest || isDefense; });
-    mapLegend.classList.remove('hidden');
+
+    const showSkirmishPicker = !isDefense && !isGuest;
+    if (skirmishMapBar) skirmishMapBar.classList.toggle('hidden', !showSkirmishPicker);
+    mapLegend.classList.toggle('hidden', showSkirmishPicker);
 
     const compact = window.innerWidth < 380;
     if (isDefense) {
       const stage = getStageDef(state.defense.stageId);
-      const waveDef = stage.waves[Math.min(state.defense.wave - 1, stage.waves.length - 1)];
-      fightBtn.innerHTML = `<img src="./assets/ui/icon_shield.png" alt="" class="ui-icon w-4 h-4"><span>${compact ? `Ol.${state.defense.wave}` : `¡OLEADA ${state.defense.wave}!`}</span>`;
-      mapLegend.innerHTML = `<img src="${MAPS[state.currentMap].icon}" alt="" class="ui-icon w-4 h-4 shrink-0"><span class="truncate">Nv.${stage.id} · Ol.${state.defense.wave}/${stage.waves.length} (${waveDef.title}): ${waveDef.preview}</span>`;
+      const waveIdx = Math.min(state.defense.wave - 1, stage.waves.length - 1);
+      fightBtn.innerHTML = `<img src="./assets/ui/icon_shield.png" alt="" class="ui-icon w-4 h-4"><span>${compact ? t('wave_btn_compact', { n: state.defense.wave }) : t('wave_btn', { n: state.defense.wave })}</span>`;
+      mapLegend.innerHTML = `<img src="${MAPS[state.currentMap].icon}" alt="" class="ui-icon w-4 h-4 shrink-0"><span class="truncate">${t('map_legend_defense', { id: stage.id, w: state.defense.wave, max: stage.waves.length, title: tWaveTitle(stage, waveIdx), preview: tWavePreview(stage, waveIdx) })}</span>`;
       mpStatusBanner.classList.add('hidden');
     } else if (state.multiplayer) {
       const amIReady = state.ready[myTeam];
       const isRivalReady = state.ready[myTeam === 'blue' ? 'red' : 'blue'];
-      fightBtn.innerHTML = `<img src="./assets/ui/icon_play.png" alt="" class="ui-icon w-4 h-4"><span>${amIReady ? 'Listo ✓' : '¡Listo!'}</span>`;
+      fightBtn.innerHTML = `<img src="./assets/ui/icon_play.png" alt="" class="ui-icon w-4 h-4"><span>${amIReady ? t('ready_done_btn') : t('ready_btn')}</span>`;
       mapLegend.innerHTML = renderMapLegendHtml(state.currentMap);
       mpStatusBanner.classList.remove('hidden');
-      mpStatusBanner.textContent = isRivalReady
-        ? '🌐 Rival listo · Pulsa ¡Listo! para empezar'
-        : '🌐 1v1 · Preparación a ciegas (tus tropas están ocultas)';
+      const mpStatusBannerText = document.getElementById('mpStatusBannerText');
+      const statusText = isRivalReady
+        ? t('mp_banner_rival_ready')
+        : t('mp_banner_blind');
+      if (mpStatusBannerText) mpStatusBannerText.textContent = statusText;
+      else mpStatusBanner.textContent = statusText;
     } else {
-      fightBtn.innerHTML = `<img src="./assets/ui/icon_sword.png" alt="" class="ui-icon w-4 h-4"><span>${compact ? 'Pelear' : '¡PELEAR!'}</span>`;
+      fightBtn.innerHTML = `<img src="./assets/ui/icon_sword.png" alt="" class="ui-icon w-4 h-4"><span>${compact ? t('fight_btn_compact') : t('fight_btn')}</span>`;
       mapLegend.innerHTML = renderMapLegendHtml(state.currentMap);
       mpStatusBanner.classList.add('hidden');
     }
@@ -921,9 +964,10 @@ function updateHUD() {
     phaseBadge.classList.remove('hidden');
     phaseBadge.textContent =
       state.phase === 'battle'
-        ? isDefense ? `Oleada ${state.defense.wave}` : 'Combate'
-        : 'Fin';
+        ? isDefense ? t('phase_wave', { n: state.defense.wave }) : t('phase_combat')
+        : t('phase_end');
     drawerMapBtns.forEach((b) => { b.disabled = true; });
+    if (skirmishMapBar) skirmishMapBar.classList.add('hidden');
     mapLegend.classList.add('hidden');
     mpStatusBanner.classList.add('hidden');
   }
@@ -936,6 +980,7 @@ function updateHUD() {
 
 function showVictoryBanner(winner) {
   const overlay = document.getElementById('victoryOverlay');
+  const ribbon = document.getElementById('victoryRibbon');
   const title = document.getElementById('victoryTitle');
   const sub = document.getElementById('victorySubtitle');
   const icon = document.getElementById('victoryIcon');
@@ -944,44 +989,54 @@ function showVictoryBanner(winner) {
   const campBtn = document.getElementById('victoryCampaignBtn');
   const iWon = winner === getMyTeam();
 
+  const setRibbon = (variant) => {
+    if (!ribbon) return;
+    ribbon.className = `${variant} w-[114%] -ml-[7%] min-h-[54px] flex items-center justify-center px-2 mb-2.5`;
+  };
+  const setVictorySprite = (src) => {
+    icon.innerHTML = `<img src="${src}" alt="" class="ui-icon w-16 h-14 drop-shadow-[0_4px_4px_rgba(0,0,0,0.35)]">`;
+  };
+
   starsEl.classList.add('hidden');
   nextBtn.classList.add('hidden');
   campBtn.classList.add('hidden');
+  title.className = 'font-game text-base sm:text-lg text-[#fdf6e3] leading-none tracking-wide drop-shadow-[0_2px_0_rgba(18,24,33,0.9)] whitespace-nowrap -mt-1';
 
   if (state.gameMode === 'defense') {
     const stage = getStageDef(state.defense.stageId);
+    const stageName = tStageName(stage);
     campBtn.classList.remove('hidden');
     if (iWon) {
-      icon.textContent = '🏰';
+      setVictorySprite('./assets/buildings/blue_tower.png');
+      setRibbon('ts-ribbon-yellow');
       starsEl.textContent = formatStars(state.defense.earnedStars || 1);
       starsEl.classList.remove('hidden');
-      title.textContent = `¡Nivel ${stage.id} Superado!`;
-      title.className = 'font-game text-2xl text-amber-700 mb-1';
-      sub.textContent = `${stage.name} · Torre al ${Math.round((state.banners.blue.hp / state.banners.blue.maxHp) * 100)}% HP.`;
+      title.textContent = t('victory_stage_cleared', { n: stage.id });
+      sub.textContent = t('victory_stage_sub', { name: stageName, pct: Math.round((state.banners.blue.hp / state.banners.blue.maxHp) * 100) });
       if (stage.id < CAMPAIGN_STAGES.length) {
-        nextBtn.textContent = `➡️ Siguiente: Nivel ${stage.id + 1}`;
+        nextBtn.innerHTML = `<img src="./assets/ui/icon_play.png" alt="" class="ui-icon w-4 h-4"><span>${t('victory_next_stage_num', { n: stage.id + 1 }).replace('➡️ ', '')}</span>`;
         nextBtn.classList.remove('hidden');
       }
     } else {
-      icon.textContent = '💥';
-      title.textContent = '¡Torre Caída!';
-      title.className = 'font-game text-2xl text-red-600 mb-1';
-      sub.textContent = `Nivel ${stage.id} (${stage.name}) · Oleada ${state.defense.wave}/${state.defense.maxWaves}.`;
+      setVictorySprite('./assets/buildings/red_castle.png');
+      setRibbon('ts-ribbon-red');
+      title.textContent = t('victory_tower_fallen');
+      sub.textContent = t('victory_tower_sub', { n: stage.id, name: stageName, w: state.defense.wave, max: state.defense.maxWaves });
     }
     overlay.classList.remove('hidden');
     return;
   }
 
   if (iWon) {
-    icon.textContent = '🏆';
-    title.textContent = winner === 'blue' ? '¡Victoria Azul!' : '¡Victoria Roja!';
-    title.className = `font-game text-2xl mb-1 ${winner === 'blue' ? 'text-blue-600' : 'text-red-600'}`;
-    sub.textContent = 'Has derribado el estandarte rival.';
+    setVictorySprite(winner === 'blue' ? './assets/buildings/blue_castle.png' : './assets/buildings/red_castle.png');
+    setRibbon(winner === 'blue' ? 'ts-ribbon-blue' : 'ts-ribbon-red');
+    title.textContent = winner === 'blue' ? t('victory_blue') : t('victory_red');
+    sub.textContent = t('victory_win_sub');
   } else {
-    icon.textContent = '💀';
-    title.textContent = '¡Derrota!';
-    title.className = 'font-game text-2xl text-red-600 mb-1';
-    sub.textContent = 'El rival ha destruido tu estandarte.';
+    setVictorySprite(winner === 'red' ? './assets/buildings/red_castle.png' : './assets/buildings/blue_castle.png');
+    setRibbon('ts-ribbon-red');
+    title.textContent = t('victory_lose');
+    sub.textContent = t('victory_lose_sub');
   }
   overlay.classList.remove('hidden');
 }
@@ -998,12 +1053,13 @@ function buildUnitButtons() {
     btn.addEventListener('click', () => selectUnit(typeId));
     btn.className =
       'unit-card shrink-0 flex flex-col items-center justify-between rounded-2xl px-1 pt-1 pb-1 min-w-[58px] flex-1 max-w-[74px]';
+    const uText = tUnit(typeId);
     btn.innerHTML = `
       <span class="hidden lg:inline-block absolute top-1 left-1.5 text-[9px] font-mono text-[#7a4b2a] font-bold leading-none">${index + 1}</span>
       <span class="absolute top-0.5 right-0.5 z-10 font-game text-[9px] px-1 py-0.5 rounded-md bg-amber-500/30 text-amber-950 border border-amber-800/40 leading-none flex items-center gap-0.5">${u.cost}<img src="./assets/ui/icon_coin.png" alt="" class="ui-icon w-2.5 h-2.5"></span>
       <div class="mt-3 flex items-center justify-center pointer-events-none">${getUnitSvg(typeId, team)}</div>
-      <span class="font-game text-[9.5px] leading-tight mt-0.5 truncate w-full text-center text-[#2c1a0e]">${u.name}</span>
-      <span class="text-[8px] text-[#6e4526] font-medium leading-none truncate w-full text-center">${u.desc}</span>
+      <span class="font-game text-[9.5px] leading-tight mt-0.5 truncate w-full text-center text-[#2c1a0e]">${uText.name}</span>
+      <span class="text-[8px] text-[#6e4526] font-medium leading-none truncate w-full text-center">${uText.shortDesc}</span>
     `;
     container.appendChild(btn);
   });
@@ -1101,7 +1157,7 @@ function showUnitActionBar(u) {
   const def = UNIT_TYPES[u.type];
   if (!def) return;
   selectedDeployedUnitId = u.id;
-  document.getElementById('unitActionName').textContent = def.name;
+  document.getElementById('unitActionName').textContent = tUnit(u.type).name;
   document.getElementById('unitActionRefund').textContent = `+${getUnitRefund(u)}`;
   document.getElementById('unitActionBar').classList.remove('hidden');
 }
@@ -1180,7 +1236,7 @@ function tryDeployAt(wx, wy) {
     }
     const def = UNIT_TYPES[state.selectedUnitType];
     if (state.redGold < def.cost) {
-      showToast('¡No tienes suficiente oro!');
+      showToast(t('toast_no_gold'));
       return;
     }
     net.send({ type: 'deploy', unitType: state.selectedUnitType, x: wx, y: wy });
@@ -1195,14 +1251,14 @@ function tryDeployAt(wx, wy) {
     if (!assignedSlot) {
       state.effects.push({ type: 'invalidX', x: wx, y: wy, life: 0.45, maxLife: 0.45 });
       Sound.play('invalid');
-      showToast('Toca una casilla táctica libre');
+      showToast(t('toast_tap_free_pad'));
       return;
     }
     const existing = findUnitOnDefenseSlot(assignedSlot);
     if (existing) {
       state.effects.push({ type: 'invalidX', x: assignedSlot.x, y: assignedSlot.y, life: 0.45, maxLife: 0.45 });
       Sound.play('invalid');
-      showToast(state.phase === 'prep' ? 'Casilla ocupada · Arrastra para mover' : 'Casilla ocupada · Elige una libre');
+      showToast(state.phase === 'prep' ? t('toast_pad_occupied_prep') : t('toast_pad_occupied_battle'));
       return;
     }
     deployX = assignedSlot.x;
@@ -1215,13 +1271,13 @@ function tryDeployAt(wx, wy) {
 
   const teamCount = state.units.filter((u) => u.team === myTeam && u.hp > 0).length;
   if (teamCount >= MAX_UNITS_PER_TEAM) {
-    showToast(`Límite de ${MAX_UNITS_PER_TEAM} unidades alcanzado`);
+    showToast(t('toast_unit_cap', { n: MAX_UNITS_PER_TEAM }));
     return;
   }
 
   const def = UNIT_TYPES[state.selectedUnitType];
   if (state.blueGold < def.cost) {
-    showToast('¡No tienes suficiente oro!');
+    showToast(t('toast_no_gold'));
     return;
   }
   state.blueGold -= def.cost;
@@ -1240,7 +1296,7 @@ function changeMap(mapKey) {
   if (net.role === 'guest' || state.gameMode === 'defense') return;
   if (state.phase !== 'prep') {
     syncMapSelectors(state.currentMap);
-    showToast('Cambia de mapa en fase de Preparación');
+    showToast(t('toast_change_map_prep'));
     return;
   }
   state.currentMap = mapKey;
@@ -1260,6 +1316,26 @@ function loadSavedSpeed() {
   }
 }
 
+function getLangFlagSvg(lang) {
+  if (lang === 'en') {
+    // Bandera UK (Union Jack pixel-clean en SVG para que se vea igual en Windows/macOS/móvil)
+    return `<svg viewBox="0 0 24 16" class="w-5 h-3.5 rounded-[3px] border border-[#1e1b18] shrink-0" aria-hidden="true">
+      <rect width="24" height="16" fill="#1e3a8a"/>
+      <path d="M0 0 L24 16 M24 0 L0 16" stroke="#ffffff" stroke-width="3.2"/>
+      <path d="M0 0 L24 16 M24 0 L0 16" stroke="#dc2626" stroke-width="1.5"/>
+      <path d="M12 0 V16 M0 8 H24" stroke="#ffffff" stroke-width="5"/>
+      <path d="M12 0 V16 M0 8 H24" stroke="#dc2626" stroke-width="2.8"/>
+    </svg>`;
+  }
+  // Bandera España
+  return `<svg viewBox="0 0 24 16" class="w-5 h-3.5 rounded-[3px] border border-[#1e1b18] shrink-0" aria-hidden="true">
+    <rect width="24" height="4" y="0" fill="#c81e1e"/>
+    <rect width="24" height="8" y="4" fill="#facc15"/>
+    <rect width="24" height="4" y="12" fill="#c81e1e"/>
+    <rect x="6" y="6" width="3" height="4" rx="0.5" fill="#b45309"/>
+  </svg>`;
+}
+
 function syncSettingsUI() {
   // In-game drawer buttons
   const speedBtn = document.getElementById('speedBtn');
@@ -1268,45 +1344,78 @@ function syncSettingsUI() {
     speedBtn.classList.toggle('bg-amber-600', state.gameSpeed === 2);
     speedBtn.classList.toggle('bg-[#8c5a32]', state.gameSpeed === 1);
   }
+  const pauseBtn = document.getElementById('pauseBtn');
+  if (pauseBtn) pauseBtn.textContent = state.isPaused ? t('drawer_resume') : t('drawer_pause');
   const muteBtn = document.getElementById('muteBtn');
-  if (muteBtn) muteBtn.textContent = Sound.muted ? 'FX: Off' : 'FX: On';
+  if (muteBtn) muteBtn.textContent = Sound.muted ? t('drawer_fx_off') : t('drawer_fx_on');
   updateMusicButton();
 
+  const lang = getLang();
+  const flagSvg = getLangFlagSvg(lang);
+  const langCode = lang === 'en' ? 'EN' : 'ES';
+
+  const drawerLangLabel = document.getElementById('drawerLangLabel');
+  if (drawerLangLabel) {
+    drawerLangLabel.innerHTML = `<span class="inline-flex items-center gap-1.5">${t('settings_lang_title')}: ${flagSvg}<span>${langCode}</span></span>`;
+  }
+
   // Home settings modal controls
+  const homeLang = document.getElementById('homeLangToggle');
+  if (homeLang) {
+    homeLang.innerHTML = `${flagSvg}<span>${langCode}</span>`;
+  }
   const homeMute = document.getElementById('homeMuteToggle');
   if (homeMute) {
     const on = !Sound.muted;
-    homeMute.textContent = on ? 'Activado' : 'Mudo';
-    homeMute.className = `btn-game font-game text-xs px-3 py-1.5 rounded-xl min-w-[76px] border-2 ${
+    homeMute.textContent = on ? t('state_on_m') : t('state_muted');
+    homeMute.className = `btn-game font-game text-xs px-2 py-1.5 rounded-xl w-[96px] text-center shrink-0 border-2 ${
       on ? 'bg-emerald-600 text-white border-emerald-900' : 'bg-[#d6be92] text-[#5c391d] border-[#8c5a32]'
     }`;
   }
   const homeMusic = document.getElementById('homeMusicToggle');
   if (homeMusic) {
     const on = Sound.musicEnabled;
-    homeMusic.textContent = on ? 'Activada' : 'Off';
-    homeMusic.className = `btn-game font-game text-xs px-3 py-1.5 rounded-xl min-w-[76px] border-2 ${
+    homeMusic.textContent = on ? t('state_on_f') : t('state_off');
+    homeMusic.className = `btn-game font-game text-xs px-2 py-1.5 rounded-xl w-[96px] text-center shrink-0 border-2 ${
       on ? 'bg-emerald-600 text-white border-emerald-900' : 'bg-[#d6be92] text-[#5c391d] border-[#8c5a32]'
     }`;
   }
   const homeSpeed = document.getElementById('homeSpeedToggle');
   if (homeSpeed) {
     const fast = state.gameSpeed === 2;
-    homeSpeed.textContent = fast ? '2x Rápida' : '1x Normal';
-    homeSpeed.className = `btn-game font-game text-xs px-3 py-1.5 rounded-xl min-w-[76px] border-2 ${
+    homeSpeed.textContent = fast ? t('speed_fast') : t('speed_normal');
+    homeSpeed.className = `btn-game font-game text-xs px-2 py-1.5 rounded-xl w-[96px] text-center shrink-0 border-2 ${
       fast ? 'bg-amber-600 text-white border-amber-900' : 'bg-[#8c5a32] text-amber-50 border-[#3a200f]'
     }`;
   }
   const starsEl = document.getElementById('homeSettingsStars');
   if (starsEl) {
-    starsEl.textContent = `${getTotalCampaignStars()}/${CAMPAIGN_STAGES.length * 3} ⭐`;
+    starsEl.textContent = `${getTotalCampaignStars()}/${CAMPAIGN_STAGES.length * 3} ★`;
+  }
+}
+
+function handleToggleLanguage() {
+  Sound.init();
+  toggleLang();
+  confirmCampaignReset = false;
+  applyI18nToDom();
+  syncSettingsUI();
+  syncMapSelectors(state.currentMap);
+  buildUnitButtons();
+  updateUnitInspector();
+  renderSynergyBadges();
+  updateMpButton();
+  updateHUD();
+  const campOverlay = document.getElementById('campaignOverlay');
+  if (campOverlay && !campOverlay.classList.contains('hidden')) {
+    renderCampaignMap();
   }
 }
 
 function openHomeSettings() {
   confirmCampaignReset = false;
-  const resetBtn = document.getElementById('homeResetCampaignBtn');
-  if (resetBtn) resetBtn.textContent = 'Reiniciar progreso de Campaña';
+  const resetLabel = document.getElementById('homeResetCampaignLabel');
+  if (resetLabel) resetLabel.textContent = t('settings_reset_campaign');
   syncSettingsUI();
   document.getElementById('homeSettingsModal').classList.remove('hidden');
 }
@@ -1329,7 +1438,7 @@ function toggleSpeed() {
 function togglePause() {
   if (net.role === 'guest' || state.phase === 'ended') return;
   state.isPaused = !state.isPaused;
-  document.getElementById('pauseBtn').textContent = state.isPaused ? 'Seguir' : 'Pausa';
+  document.getElementById('pauseBtn').textContent = state.isPaused ? t('drawer_resume') : t('drawer_pause');
   document.getElementById('pauseOverlay').classList.toggle('hidden', !state.isPaused);
   sendSnapshotNow();
 }
@@ -1338,7 +1447,7 @@ function updateMusicButton() {
   const btn = document.getElementById('musicBtn');
   if (!btn) return;
   const active = Sound.musicEnabled;
-  btn.innerHTML = `<span class="inline-flex items-center justify-center gap-1"><img src="./assets/ui/icon_music.png" alt="" class="ui-icon w-3.5 h-3.5 ${active ? '' : 'opacity-40 grayscale'}"><span>${active ? 'Música' : 'Off'}</span></span>`;
+  btn.innerHTML = `<span class="inline-flex items-center justify-center gap-1"><img src="./assets/ui/icon_music.png" alt="" class="ui-icon w-3.5 h-3.5 ${active ? '' : 'opacity-40 grayscale'}"><span>${active ? t('drawer_music') : t('state_off')}</span></span>`;
 }
 
 function toggleMute() {
@@ -1365,8 +1474,8 @@ function startBattleOrReady() {
     state.phase = 'battle';
     recalculateSynergies(state, renderSynergyBadges);
     updateHUD();
-    const waveDef = stage.waves[Math.min(state.defense.wave - 1, stage.waves.length - 1)];
-    showToast(`🏰 ¡Oleada ${state.defense.wave}: ${waveDef.title}!`);
+    const waveIdx = Math.min(state.defense.wave - 1, stage.waves.length - 1);
+    showToast(t('toast_wave_start', { w: state.defense.wave, title: tWaveTitle(stage, waveIdx) }));
     return;
   }
 
@@ -1377,7 +1486,7 @@ function startBattleOrReady() {
     }
     const blueCount = state.units.filter((u) => u.team === 'blue').length;
     if (blueCount === 0) {
-      showToast('¡Despliega al menos una unidad azul abajo!');
+      showToast(t('toast_deploy_blue'));
       return;
     }
     state.ready.blue = !state.ready.blue;
@@ -1389,7 +1498,7 @@ function startBattleOrReady() {
 
   const blueCount = state.units.filter((u) => u.team === 'blue').length;
   if (blueCount === 0) {
-    showToast('¡Despliega al menos una unidad azul abajo!');
+    showToast(t('toast_deploy_blue'));
     return;
   }
   const redCount = state.units.filter((u) => u.team === 'red').length;
@@ -1400,7 +1509,7 @@ function startBattleOrReady() {
   state.aiSpawnTimer = 2.2;
   recalculateSynergies(state, renderSynergyBadges);
   updateHUD();
-  showToast('⚔️ ¡A la carga!');
+  showToast(t('toast_charge'));
 }
 
 function resetGame() {
@@ -1408,12 +1517,12 @@ function resetGame() {
   if (net.role === 'guest') {
     if (state.phase !== 'ended') return;
     net.send({ type: 'rematch' });
-    showToast('Solicitando nueva batalla...');
+    showToast(t('mp_toast_rematch'));
     return;
   }
   resetMatchState(state);
   lastVictoryPhase = false;
-  document.getElementById('pauseBtn').textContent = 'Pausa';
+  document.getElementById('pauseBtn').textContent = t('drawer_pause');
   document.getElementById('pauseOverlay').classList.add('hidden');
   document.getElementById('victoryOverlay').classList.add('hidden');
   document.getElementById('perkModal').classList.add('hidden');
@@ -1458,12 +1567,11 @@ function clientToWorld(clientX, clientY) {
 }
 
 function setupEvents() {
-  // Pantalla de inicio
-  document.querySelectorAll('.home-map-pill').forEach((btn) => {
+  // Selector de mapa rápido en Escaramuza (fase de preparación)
+  document.querySelectorAll('.skirmish-map-pill').forEach((btn) => {
     btn.addEventListener('click', () => {
       Sound.init();
-      state.currentMap = btn.dataset.map;
-      syncMapSelectors(state.currentMap);
+      changeMap(btn.dataset.map);
     });
   });
 
@@ -1528,10 +1636,52 @@ function setupEvents() {
   document.getElementById('homePlayMpBtn').addEventListener('click', () => {
     Sound.init();
     state.gameMode = 'skirmish';
-    hideHomeOverlay();
-    if (!state.multiplayer) resetGame();
-    openMpModal();
+    openMpModal(true);
   });
+
+  // Animación interactiva al pulsar el logo de la espada o la escena de duelo (brillo + choque + chispas + sonido)
+  const logoSword = document.getElementById('homeLogoSword');
+  const clashStage = document.getElementById('homeClashStage');
+  if (logoSword) {
+    const triggerLogoShine = () => {
+      Sound.init();
+      Sound.play('gold');
+      triggerHomeClash(true);
+      logoSword.classList.remove('ts-logo-pop');
+      void logoSword.offsetWidth;
+      logoSword.classList.add('ts-logo-pop');
+      for (let i = 0; i < 8; i++) {
+        const sp = document.createElement('span');
+        sp.className = 'ts-logo-spark';
+        const ang = (Math.PI * 2 * i) / 8 + (Math.random() - 0.5) * 0.4;
+        const dist = 34 + Math.random() * 26;
+        sp.style.left = `${25 + Math.random() * 55}%`;
+        sp.style.top = `${35 + Math.random() * 30}%`;
+        sp.style.setProperty('--dx', `${Math.round(Math.cos(ang) * dist)}px`);
+        sp.style.setProperty('--dy', `${Math.round(Math.sin(ang) * dist)}px`);
+        logoSword.appendChild(sp);
+        setTimeout(() => sp.remove(), 560);
+      }
+      clearTimeout(logoSword._t);
+      logoSword._t = setTimeout(() => logoSword.classList.remove('ts-logo-pop'), 560);
+    };
+    logoSword.addEventListener('click', triggerLogoShine);
+    logoSword.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        triggerLogoShine();
+      }
+    });
+    if (clashStage) {
+      clashStage.addEventListener('click', triggerLogoShine);
+      clashStage.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          triggerLogoShine();
+        }
+      });
+    }
+  }
 
   // Ajustes en pantalla principal
   document.getElementById('homeSettingsBtn').addEventListener('click', openHomeSettings);
@@ -1539,22 +1689,24 @@ function setupEvents() {
   document.getElementById('homeSettingsModal').addEventListener('click', (e) => {
     if (e.target.id === 'homeSettingsModal') closeHomeSettings();
   });
+  document.getElementById('homeLangToggle').addEventListener('click', handleToggleLanguage);
+  document.getElementById('drawerLangBtn').addEventListener('click', handleToggleLanguage);
   document.getElementById('homeMuteToggle').addEventListener('click', toggleMute);
   document.getElementById('homeMusicToggle').addEventListener('click', toggleMusic);
   document.getElementById('homeSpeedToggle').addEventListener('click', toggleSpeed);
   document.getElementById('homeResetCampaignBtn').addEventListener('click', () => {
-    const btn = document.getElementById('homeResetCampaignBtn');
+    const label = document.getElementById('homeResetCampaignLabel');
     if (!confirmCampaignReset) {
       confirmCampaignReset = true;
-      btn.textContent = '¿Seguro? Toca otra vez para borrar';
+      if (label) label.textContent = t('settings_reset_confirm');
       return;
     }
     resetCampaignProgress();
     confirmCampaignReset = false;
-    btn.textContent = 'Reiniciar progreso de Campaña';
+    if (label) label.textContent = t('settings_reset_campaign');
     updateHomeStarsBadge();
     syncSettingsUI();
-    showToast('Progreso de Campaña reiniciado');
+    showToast(t('settings_reset_done'));
   });
 
   // HUD & Menú de ajustes
@@ -1600,10 +1752,13 @@ function setupEvents() {
   });
 
   // Modal Multijugador 1v1
-  document.getElementById('mpBtn').addEventListener('click', openMpModal);
+  document.getElementById('mpBtn').addEventListener('click', () => openMpModal(false));
   document.getElementById('closeMpModalBtn').addEventListener('click', closeMpModal);
   document.getElementById('mpModal').addEventListener('click', (e) => {
-    if (e.target.id === 'mpModal') closeMpModal();
+    // Si se abrió desde Inicio y no está conectado, no permitir cerrar clicando fuera hacia la arena
+    if (e.target.id === 'mpModal' && (!mpOpenedFromHome || net.connected)) {
+      closeMpModal();
+    }
   });
   document.getElementById('playMpBtn').addEventListener('click', closeMpModal);
   document.getElementById('createRoomBtn').addEventListener('click', () => {
@@ -1628,9 +1783,9 @@ function setupEvents() {
     if (!currentInviteUrl) return;
     try {
       await navigator.clipboard.writeText(currentInviteUrl);
-      showToast('📋 Enlace copiado');
+      showToast(t('mp_toast_copied'));
     } catch (_) {
-      showToast(`Código: ${net.roomCode}`);
+      showToast(t('mp_toast_code', { code: net.roomCode }));
     }
   });
   document.getElementById('cancelHostBtn').addEventListener('click', () => {
@@ -1716,7 +1871,7 @@ function setupEvents() {
         document.getElementById('unitActionBar').classList.add('hidden');
         const u = state.units.find((unit) => unit.id === dragState.unitId);
         if (u) {
-          document.getElementById('dragTrashLabel').textContent = `Soltar aquí para quitar (+${getUnitRefund(u)})`;
+          document.getElementById('dragTrashLabel').textContent = t('drag_trash', { n: getUnitRefund(u) });
           document.getElementById('dragTrashZone').classList.remove('hidden');
         }
       }
@@ -1814,7 +1969,7 @@ function setupEvents() {
       } else if (ds.valid) {
         moveDeployedUnit(ds.unitId, ds.curX, ds.curY, ds.targetSlot || null);
       } else {
-        showToast(state.gameMode === 'defense' ? 'Suelta sobre una casilla táctica' : 'Zona no válida para mover');
+        showToast(state.gameMode === 'defense' ? t('toast_drop_pad') : t('toast_invalid_move'));
       }
     } else {
       // Toque corto sobre una tropa propia: mostrar barra rápida para quitarla
@@ -1867,9 +2022,11 @@ function gameLoop(timestamp) {
 
   const campaignOverlay = document.getElementById('campaignOverlay');
   const inCampaign = campaignOverlay && !campaignOverlay.classList.contains('hidden');
+  const homeOverlay = document.getElementById('homeOverlay');
+  const inHome = homeOverlay && !homeOverlay.classList.contains('hidden');
 
   if (net.role !== 'guest') {
-    if (!inCampaign) {
+    if (!inCampaign && !inHome) {
       updateSimulation(state, dt, simCallbacks);
     }
 
@@ -1897,6 +2054,9 @@ function gameLoop(timestamp) {
       campaignUnlockedCache,
       timestamp / 1000
     );
+  } else if (inHome) {
+    renderHomeScene(ctx, canvas, timestamp / 1000, dt);
+    renderHomeClash(document.getElementById('homeClashCanvas'), timestamp / 1000, dt);
   } else {
     renderGame(ctx, canvas, viewport, state, {
       viewerTeam: getMyTeam(),
@@ -1921,9 +2081,7 @@ function checkAutoJoinFromUrl() {
   if (room && room.trim().length === 4) {
     const cleanCode = room.trim().toUpperCase();
     document.getElementById('joinCodeInput').value = cleanCode;
-    hideHomeOverlay();
-    resetGame();
-    openMpModal();
+    openMpModal(true);
     net.joinRoom(cleanCode);
   }
 }
@@ -1933,13 +2091,14 @@ window.addEventListener('DOMContentLoaded', () => {
   preloadAllSprites();
   canvas = document.getElementById('gameCanvas');
   ctx = canvas.getContext('2d');
-  initHomeMascots();
+  applyI18nToDom();
   buildUnitButtons();
   updateUnitInspector();
   renderSynergyBadges();
   resizeCanvas();
   setupEvents();
   syncMapSelectors(state.currentMap);
+  updateMpButton();
   updateHUD();
   syncSettingsUI();
   updateHomeStarsBadge();
