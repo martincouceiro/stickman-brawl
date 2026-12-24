@@ -33,6 +33,7 @@ html, body {
 
 #gameCabinet.in-menu > header,
 #gameCabinet.in-menu > footer,
+#gameCabinet.in-menu #fightBtn,
 #gameCabinet.in-menu #mpStatusBanner,
 #gameCabinet.in-menu #pauseOverlay,
 #gameCabinet.in-menu #dragTrashZone,
@@ -101,15 +102,14 @@ canvas {
 .home-clash-stage {
   width: 344px;
   max-width: 96vw;
-  height: 104px;
+  aspect-ratio: 344 / 104;
   animation: tsLogoFloat 3.6s ease-in-out infinite;
   filter: drop-shadow(0 5px 6px rgba(0, 0, 0, 0.38));
 }
 
 .home-clash-canvas {
-  width: 344px;
-  max-width: 100%;
-  height: 104px;
+  width: 100%;
+  height: 100%;
   image-rendering: pixelated;
   pointer-events: none;
 }
@@ -239,18 +239,6 @@ canvas {
   border-image-width: 14px 14px 18px 14px;
 }
 
-.ts-paper {
-  border-style: solid;
-  border-color: transparent;
-  border-width: 18px 20px;
-  border-image-source: url('./assets/ui/ts_paper_9s.png');
-  border-image-slice: 36 40 37 40 fill;
-  border-image-width: 18px 20px;
-  border-image-repeat: round;
-  image-rendering: pixelated;
-  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.38));
-}
-
 .ts-btn-blue,
 .ts-btn-red {
   border-style: solid;
@@ -275,16 +263,96 @@ canvas {
   border-image-repeat: stretch;
 }
 
+.ts-btn-blue-sm,
+.ts-btn-red-sm {
+  border-style: solid;
+  border-color: transparent;
+  border-width: 7px 8px;
+  image-rendering: pixelated;
+  transition: transform 0.08s ease, filter 0.12s ease;
+  filter: drop-shadow(0 2.5px 2px rgba(0, 0, 0, 0.38));
+}
+
+.ts-btn-blue-sm {
+  border-image-source: url('./assets/ui/ts_btn_blue_9s.png');
+  border-image-slice: 47 45 47 45 fill;
+  border-image-width: 7px 8px;
+  border-image-repeat: stretch;
+  color: #fdf6e3;
+  text-shadow: 0 1.5px 0 rgba(18, 24, 33, 0.75);
+}
+
+.ts-btn-red-sm {
+  border-image-source: url('./assets/ui/ts_btn_red_9s.png');
+  border-image-slice: 47 45 47 45 fill;
+  border-image-width: 7px 8px;
+  border-image-repeat: stretch;
+  color: #fdf6e3;
+  text-shadow: 0 1.5px 0 rgba(45, 12, 12, 0.75);
+}
+
+.ts-paper-btn-sm {
+  border-style: solid;
+  border-color: transparent;
+  border-width: 8px 10px;
+  border-image-source: url('./assets/ui/ts_paper_9s.png');
+  border-image-slice: 34 38 35 38 fill;
+  border-image-width: 8px 10px;
+  border-image-repeat: round;
+  image-rendering: pixelated;
+  transition: transform 0.08s ease, filter 0.12s ease;
+  filter: drop-shadow(0 2.5px 2px rgba(24, 14, 8, 0.42));
+  color: #2c1a0e;
+}
+
+.ts-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem;
+  background: transparent;
+  border: none;
+  transition: transform 0.14s ease, filter 0.14s ease;
+  filter: drop-shadow(0 2.5px 2px rgba(15, 23, 30, 0.65));
+}
+
+.ts-icon-btn:hover:not(:disabled) {
+  transform: scale(1.12);
+  filter: brightness(1.08) drop-shadow(0 3px 3px rgba(15, 23, 30, 0.75));
+}
+
+.ts-icon-btn:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
 .ts-btn-blue:hover:not(:disabled),
 .ts-btn-red:hover:not(:disabled),
-.ts-paper-btn:hover:not(:disabled) {
+.ts-paper-btn:hover:not(:disabled),
+.ts-btn-blue-sm:hover:not(:disabled),
+.ts-btn-red-sm:hover:not(:disabled),
+.ts-paper-btn-sm:hover:not(:disabled) {
   filter: brightness(1.06) drop-shadow(0 5px 7px rgba(0, 0, 0, 0.45));
 }
 
 .ts-btn-blue:active:not(:disabled),
 .ts-btn-red:active:not(:disabled),
-.ts-paper-btn:active:not(:disabled) {
+.ts-paper-btn:active:not(:disabled),
+.ts-btn-blue-sm:active:not(:disabled),
+.ts-btn-red-sm:active:not(:disabled),
+.ts-paper-btn-sm:active:not(:disabled) {
   transform: translateY(2px);
+}
+
+.ts-btn-blue:disabled,
+.ts-btn-red:disabled,
+.ts-paper-btn:disabled,
+.ts-btn-blue-sm:disabled,
+.ts-btn-red-sm:disabled,
+.ts-paper-btn-sm:disabled,
+.ts-icon-btn:disabled {
+  opacity: 0.45;
+  filter: grayscale(0.45);
+  cursor: not-allowed;
 }
 
 .ts-paper-btn {
@@ -298,22 +366,6 @@ canvas {
   image-rendering: pixelated;
   transition: transform 0.08s ease, filter 0.12s ease;
   filter: drop-shadow(0 4px 4px rgba(24, 14, 8, 0.48));
-}
-
-.btn-game {
-  transition: transform 0.08s ease, box-shadow 0.08s ease, border-color 0.15s ease, background-color 0.15s ease;
-  box-shadow: 0 3px 0 #24140b, inset 0 1px 0 rgba(255, 255, 255, 0.25);
-}
-
-.btn-game:active:not(:disabled) {
-  transform: translateY(2px);
-  box-shadow: 0 1px 0 #24140b, inset 0 1px 0 rgba(255, 255, 255, 0.2);
-}
-
-.btn-game:disabled {
-  opacity: 0.45;
-  filter: grayscale(0.45);
-  cursor: not-allowed;
 }
 
 /* Cartas de tropa estilo pergamino + marco de madera */

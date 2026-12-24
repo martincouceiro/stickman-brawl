@@ -23,7 +23,7 @@ import {
   serializeSnapshot,
   applySnapshot
 } from './network.js';
-import { getUnitSvg, UNIT_DETAILS } from './icons.js';
+import { getUnitSvg } from './icons.js';
 import { preloadAllSprites } from './sprites.js';
 import { renderHomeClash, triggerHomeClash } from './homeClash.js';
 import { renderHomeScene } from './homeScene.js';
@@ -159,16 +159,16 @@ function handleHostIncoming(msg) {
     const def = UNIT_TYPES[unitType];
     if (!def) return;
     if (!isValidDeploySpot(state.currentMap, x, y, 'red')) {
-      net.send({ type: 'toast', text: 'Zona de despliegue no válida' });
+      net.send({ type: 'toast', key: 'toast_invalid_deploy' });
       return;
     }
     const redCount = state.units.filter((u) => u.team === 'red' && u.hp > 0).length;
     if (redCount >= MAX_UNITS_PER_TEAM) {
-      net.send({ type: 'toast', text: `Límite de ${MAX_UNITS_PER_TEAM} unidades alcanzado` });
+      net.send({ type: 'toast', key: 'toast_unit_cap', vars: { n: MAX_UNITS_PER_TEAM } });
       return;
     }
     if (state.redGold < def.cost) {
-      net.send({ type: 'toast', text: '¡No tienes suficiente oro!' });
+      net.send({ type: 'toast', key: 'toast_no_gold' });
       return;
     }
     state.redGold -= def.cost;
@@ -207,7 +207,7 @@ function handleHostIncoming(msg) {
     if (state.phase !== 'prep') return;
     const redCount = state.units.filter((u) => u.team === 'red').length;
     if (redCount === 0) {
-      net.send({ type: 'toast', text: '¡Despliega al menos una unidad antes!' });
+      net.send({ type: 'toast', key: 'toast_deploy_first' });
       return;
     }
     state.ready.red = !state.ready.red;
@@ -248,7 +248,7 @@ function handleGuestIncoming(msg) {
   } else if (msg.type === 'sfx') {
     Sound.play(msg.sound);
   } else if (msg.type === 'toast') {
-    showToast(msg.text);
+    showToast(msg.key ? t(msg.key, msg.vars) : msg.text);
   }
 }
 
@@ -335,16 +335,16 @@ function updateMpButton() {
   const pill = document.getElementById('mpHeaderPill');
   if (net.connected) {
     btn.textContent = t('drawer_mp_connected', { code: net.roomCode });
-    btn.className = 'btn-game font-game text-xs py-2 px-3 rounded-xl bg-emerald-600 text-white border-2 border-emerald-950 w-full';
+    btn.className = 'ts-btn-blue-sm font-game text-xs py-0.5 px-2 w-full flex items-center justify-center gap-1.5';
     pill.textContent = `1v1 · ${net.roomCode}`;
     pill.classList.remove('hidden');
   } else if (net.role === 'host') {
     btn.textContent = t('drawer_mp_waiting', { code: net.roomCode });
-    btn.className = 'btn-game font-game text-xs py-2 px-3 rounded-xl bg-amber-600 text-white border-2 border-amber-950 w-full';
+    btn.className = 'ts-paper-btn-sm font-game text-xs py-0.5 px-2 w-full flex items-center justify-center gap-1.5';
     pill.classList.add('hidden');
   } else {
     btn.innerHTML = `<img src="./assets/buildings/blue_castle.png" alt="" class="ui-icon w-4 h-4"><span>${t('drawer_mp')}</span>`;
-    btn.className = 'btn-game font-game text-xs py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white border-2 border-blue-950 w-full flex items-center justify-center gap-1.5';
+    btn.className = 'ts-btn-blue-sm font-game text-xs py-0.5 px-2 w-full flex items-center justify-center gap-1.5';
     pill.classList.add('hidden');
   }
 }
@@ -352,21 +352,6 @@ function updateMpButton() {
 // =========================================================================
 // HOME SCREEN, MENU DRAWER & UNIT INSPECTOR
 // =========================================================================
-function populateMenuDemoUnits() {
-  resetMatchState(state);
-  // Pequeña escuadra ambiental de demostración visible detrás del menú
-  const demo = [
-    { type: 'escudero', team: 'blue', x: 165, y: 540 },
-    { type: 'espadachin', team: 'blue', x: 225, y: 515 },
-    { type: 'mago', team: 'blue', x: 285, y: 545 },
-    { type: 'arquero', team: 'blue', x: 120, y: 585 },
-    { type: 'escudero', team: 'red', x: 285, y: 165 },
-    { type: 'lancero', team: 'red', x: 225, y: 185 },
-    { type: 'arquero', team: 'red', x: 155, y: 160 }
-  ];
-  demo.forEach((d) => spawnUnit(state, d.type, d.team, d.x, d.y));
-}
-
 function showHomeOverlay() {
   closeMenuDrawer();
   clearUnitSelectionAndDrag();
@@ -376,7 +361,7 @@ function showHomeOverlay() {
   }
   state.isPaused = false;
   document.getElementById('pauseOverlay').classList.add('hidden');
-  document.getElementById('pauseBtn').textContent = t('drawer_pause');
+  syncSettingsUI();
   Sound.setMusicMood('calm');
   document.getElementById('victoryOverlay').classList.add('hidden');
   document.getElementById('perkModal').classList.add('hidden');
@@ -384,7 +369,7 @@ function showHomeOverlay() {
   document.getElementById('unitInfoPopover').classList.add('hidden');
   updateHomeStarsBadge();
   state.gameMode = 'skirmish';
-  populateMenuDemoUnits();
+  resetMatchState(state);
   document.getElementById('gameCabinet').classList.add('in-menu');
   document.getElementById('homeOverlay').classList.remove('hidden');
   resizeCanvas();
@@ -635,13 +620,13 @@ function openCampaignMap() {
   clearUnitSelectionAndDrag();
   if (state.multiplayer) {
     leaveMultiplayerToSolo();
-    showToast('Desconectado de la sala 1v1');
+    showToast(t('mp_toast_left'));
   }
   // Detener cualquier batalla en curso para que no siga simulando detrás del mapa
   resetMatchState(state);
   state.isPaused = false;
   document.getElementById('pauseOverlay').classList.add('hidden');
-  document.getElementById('pauseBtn').textContent = 'Pausa';
+  syncSettingsUI();
   Sound.setMusicMood('calm');
   document.getElementById('victoryOverlay').classList.add('hidden');
   document.getElementById('perkModal').classList.add('hidden');
@@ -1064,9 +1049,6 @@ function buildUnitButtons() {
     container.appendChild(btn);
   });
   updateUnitButtonStyles();
-  const inHome = !document.getElementById('homeOverlay').classList.contains('hidden');
-  const inCamp = !document.getElementById('campaignOverlay').classList.contains('hidden');
-  Sound.setMusicMood(!inHome && !inCamp && state.phase === 'battle' ? 'battle' : 'calm');
 }
 
 // =========================================================================
@@ -1151,6 +1133,8 @@ function clearUnitSelectionAndDrag() {
     trash.classList.add('hidden');
     trash.classList.remove('scale-110', 'bg-rose-500');
   }
+  const fightBtn = document.getElementById('fightBtn');
+  if (fightBtn) fightBtn.classList.remove('opacity-0', 'pointer-events-none');
 }
 
 function showUnitActionBar(u) {
@@ -1160,6 +1144,8 @@ function showUnitActionBar(u) {
   document.getElementById('unitActionName').textContent = tUnit(u.type).name;
   document.getElementById('unitActionRefund').textContent = `+${getUnitRefund(u)}`;
   document.getElementById('unitActionBar').classList.remove('hidden');
+  const fightBtn = document.getElementById('fightBtn');
+  if (fightBtn) fightBtn.classList.add('opacity-0', 'pointer-events-none');
 }
 
 function moveDeployedUnit(unitId, x, y, targetSlot = null) {
@@ -1337,17 +1323,23 @@ function getLangFlagSvg(lang) {
 }
 
 function syncSettingsUI() {
-  // In-game drawer buttons
+  // In-game drawer buttons (Tiny Swords 9-slice)
   const speedBtn = document.getElementById('speedBtn');
   if (speedBtn) {
+    const fast = state.gameSpeed === 2;
     speedBtn.innerHTML = `<img src="./assets/ui/icon_play.png" alt="" class="ui-icon w-3.5 h-3.5"><span>${state.gameSpeed}x</span>`;
-    speedBtn.classList.toggle('bg-amber-600', state.gameSpeed === 2);
-    speedBtn.classList.toggle('bg-[#8c5a32]', state.gameSpeed === 1);
+    speedBtn.className = `${fast ? 'ts-btn-blue-sm' : 'ts-paper-btn-sm'} font-game text-xs py-0.5 flex items-center justify-center gap-1 leading-none`;
   }
   const pauseBtn = document.getElementById('pauseBtn');
-  if (pauseBtn) pauseBtn.textContent = state.isPaused ? t('drawer_resume') : t('drawer_pause');
+  if (pauseBtn) {
+    pauseBtn.textContent = state.isPaused ? t('drawer_resume') : t('drawer_pause');
+    pauseBtn.className = `${state.isPaused ? 'ts-btn-red-sm' : 'ts-paper-btn-sm'} font-game text-xs py-0.5 leading-none`;
+  }
   const muteBtn = document.getElementById('muteBtn');
-  if (muteBtn) muteBtn.textContent = Sound.muted ? t('drawer_fx_off') : t('drawer_fx_on');
+  if (muteBtn) {
+    muteBtn.textContent = Sound.muted ? t('drawer_fx_off') : t('drawer_fx_on');
+    muteBtn.className = `${Sound.muted ? 'ts-btn-red-sm' : 'ts-btn-blue-sm'} font-game text-xs py-0.5 leading-none`;
+  }
   updateMusicButton();
 
   const lang = getLang();
@@ -1359,7 +1351,7 @@ function syncSettingsUI() {
     drawerLangLabel.innerHTML = `<span class="inline-flex items-center gap-1.5">${t('settings_lang_title')}: ${flagSvg}<span>${langCode}</span></span>`;
   }
 
-  // Home settings modal controls
+  // Home settings modal controls (Tiny Swords 9-slice)
   const homeLang = document.getElementById('homeLangToggle');
   if (homeLang) {
     homeLang.innerHTML = `${flagSvg}<span>${langCode}</span>`;
@@ -1368,25 +1360,19 @@ function syncSettingsUI() {
   if (homeMute) {
     const on = !Sound.muted;
     homeMute.textContent = on ? t('state_on_m') : t('state_muted');
-    homeMute.className = `btn-game font-game text-xs px-2 py-1.5 rounded-xl w-[96px] text-center shrink-0 border-2 ${
-      on ? 'bg-emerald-600 text-white border-emerald-900' : 'bg-[#d6be92] text-[#5c391d] border-[#8c5a32]'
-    }`;
+    homeMute.className = `${on ? 'ts-btn-blue-sm' : 'ts-btn-red-sm'} font-game text-[11px] px-1 py-0 w-[108px] text-center shrink-0 leading-none whitespace-nowrap`;
   }
   const homeMusic = document.getElementById('homeMusicToggle');
   if (homeMusic) {
     const on = Sound.musicEnabled;
     homeMusic.textContent = on ? t('state_on_f') : t('state_off');
-    homeMusic.className = `btn-game font-game text-xs px-2 py-1.5 rounded-xl w-[96px] text-center shrink-0 border-2 ${
-      on ? 'bg-emerald-600 text-white border-emerald-900' : 'bg-[#d6be92] text-[#5c391d] border-[#8c5a32]'
-    }`;
+    homeMusic.className = `${on ? 'ts-btn-blue-sm' : 'ts-btn-red-sm'} font-game text-[11px] px-1 py-0 w-[108px] text-center shrink-0 leading-none whitespace-nowrap`;
   }
   const homeSpeed = document.getElementById('homeSpeedToggle');
   if (homeSpeed) {
     const fast = state.gameSpeed === 2;
     homeSpeed.textContent = fast ? t('speed_fast') : t('speed_normal');
-    homeSpeed.className = `btn-game font-game text-xs px-2 py-1.5 rounded-xl w-[96px] text-center shrink-0 border-2 ${
-      fast ? 'bg-amber-600 text-white border-amber-900' : 'bg-[#8c5a32] text-amber-50 border-[#3a200f]'
-    }`;
+    homeSpeed.className = `${fast ? 'ts-btn-blue-sm' : 'ts-paper-btn-sm'} font-game text-[11px] px-1 py-0 w-[108px] text-center shrink-0 leading-none whitespace-nowrap`;
   }
   const starsEl = document.getElementById('homeSettingsStars');
   if (starsEl) {
@@ -1438,7 +1424,11 @@ function toggleSpeed() {
 function togglePause() {
   if (net.role === 'guest' || state.phase === 'ended') return;
   state.isPaused = !state.isPaused;
-  document.getElementById('pauseBtn').textContent = state.isPaused ? t('drawer_resume') : t('drawer_pause');
+  const pauseBtn = document.getElementById('pauseBtn');
+  if (pauseBtn) {
+    pauseBtn.textContent = state.isPaused ? t('drawer_resume') : t('drawer_pause');
+    pauseBtn.className = `${state.isPaused ? 'ts-btn-red-sm' : 'ts-paper-btn-sm'} font-game text-xs py-0.5 leading-none`;
+  }
   document.getElementById('pauseOverlay').classList.toggle('hidden', !state.isPaused);
   sendSnapshotNow();
 }
@@ -1447,7 +1437,8 @@ function updateMusicButton() {
   const btn = document.getElementById('musicBtn');
   if (!btn) return;
   const active = Sound.musicEnabled;
-  btn.innerHTML = `<span class="inline-flex items-center justify-center gap-1"><img src="./assets/ui/icon_music.png" alt="" class="ui-icon w-3.5 h-3.5 ${active ? '' : 'opacity-40 grayscale'}"><span>${active ? t('drawer_music') : t('state_off')}</span></span>`;
+  btn.className = `${active ? 'ts-btn-blue-sm' : 'ts-btn-red-sm'} font-game text-xs py-0.5 flex items-center justify-center gap-1 leading-none`;
+  btn.innerHTML = `<span class="inline-flex items-center justify-center gap-1"><img src="./assets/ui/icon_music.png" alt="" class="ui-icon w-3.5 h-3.5 ${active ? '' : 'opacity-50 grayscale'}"><span>${active ? t('drawer_music') : t('state_off')}</span></span>`;
 }
 
 function toggleMute() {
@@ -1522,8 +1513,8 @@ function resetGame() {
   }
   resetMatchState(state);
   lastVictoryPhase = false;
-  document.getElementById('pauseBtn').textContent = t('drawer_pause');
   document.getElementById('pauseOverlay').classList.add('hidden');
+  syncSettingsUI();
   document.getElementById('victoryOverlay').classList.add('hidden');
   document.getElementById('perkModal').classList.add('hidden');
   recalculateSynergies(state, renderSynergyBadges);
@@ -1869,6 +1860,8 @@ function setupEvents() {
       if (!dragState.moved && distPx > 7) {
         dragState.moved = true;
         document.getElementById('unitActionBar').classList.add('hidden');
+        const fightBtn = document.getElementById('fightBtn');
+        if (fightBtn) fightBtn.classList.add('opacity-0', 'pointer-events-none');
         const u = state.units.find((unit) => unit.id === dragState.unitId);
         if (u) {
           document.getElementById('dragTrashLabel').textContent = t('drag_trash', { n: getUnitRefund(u) });
@@ -1964,6 +1957,8 @@ function setupEvents() {
     }
 
     if (ds.moved) {
+      const fightBtn = document.getElementById('fightBtn');
+      if (fightBtn) fightBtn.classList.remove('opacity-0', 'pointer-events-none');
       if (ds.overTrash) {
         deleteDeployedUnit(ds.unitId);
       } else if (ds.valid) {
@@ -2102,7 +2097,6 @@ window.addEventListener('DOMContentLoaded', () => {
   updateHUD();
   syncSettingsUI();
   updateHomeStarsBadge();
-  populateMenuDemoUnits();
   checkAutoJoinFromUrl();
   requestAnimationFrame(gameLoop);
 });

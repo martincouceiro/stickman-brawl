@@ -110,13 +110,14 @@ const BUILDINGS = [
   { id: 'house3',    sprite: BUILDING_SPRITES.blue_house3,    c: 6.45, r: 14.55, bw: 1.24 }
 ];
 
-// Guardias en los tejados (centrados sobre castillo, torre y cuartel) + arquero junto al campo de tiro
+// Guardias en los tejados (centrados sobre castillo, torre y cuartel) + arquero junto al campo de tiro + monje junto a la iglesia y ovejas
 const STATIC_TROOPS = [
   { type: 'arquero',    team: 'blue', c: 4.35, r: 1.20,  flip: false, phase: 0.4, roof: true,  sortY: 2.25 },
   { type: 'espadachin', team: 'blue', c: 5.62, r: 1.20,  flip: true,  phase: 1.9, roof: true,  sortY: 2.25 },
   { type: 'arquero',    team: 'blue', c: 9.25, r: 11.34, flip: true,  phase: 1.1, roof: true,  sortY: 12.6 },
   { type: 'espadachin', team: 'blue', c: 1.75, r: 6.32,  flip: false, phase: 2.6, roof: true,  sortY: 7.35 },
-  { type: 'arquero',    team: 'blue', c: 8.15, r: 6.65,  flip: true,  phase: 0.7, roof: false }
+  { type: 'arquero',    team: 'blue', c: 8.15, r: 6.65,  flip: true,  phase: 0.7, roof: false },
+  { type: 'curandero',  team: 'blue', c: 4.28, r: 13.55, flip: false, phase: 1.4, roof: false }
 ];
 
 // Arboledas variadas (idx 0,1 = pinos 192x256, idx 2,3 = frondosos/robles 192x192)
@@ -390,13 +391,13 @@ const WATER_PROPS = [
   { kind: 'duck', c: 1.95, r: 5.35, flip: false }
 ];
 
-// Sistema semi-aleatorio de nubes flotando sobre la isla con sombras exactas por silueta
+// Sistema semi-aleatorio de nubes flotando sobre la isla (evitando la banda del Clash y título: yNorm 0.11..0.41)
 function pickCloudBandY(slot) {
-  if (slot === 0) return 0.04 + Math.random() * 0.11;
-  if (slot === 1) return 0.14 + Math.random() * 0.14;
-  if (slot === 2) return 0.38 + Math.random() * 0.24;
-  if (slot === 3) return 0.74 + Math.random() * 0.12;
-  return 0.86 + Math.random() * 0.10;
+  if (slot === 0) return 0.03 + Math.random() * 0.07;
+  if (slot === 1) return 0.42 + Math.random() * 0.13;
+  if (slot === 2) return 0.57 + Math.random() * 0.14;
+  if (slot === 3) return 0.74 + Math.random() * 0.11;
+  return 0.87 + Math.random() * 0.09;
 }
 
 const cloudSystem = {
@@ -732,6 +733,26 @@ function updatePatrols(dt) {
   }
 }
 
+// Precalcular los tiles de costa una sola vez para drawWaterFoam()
+const COAST_TILES = [];
+for (let r = 0; r < GRID_ROWS; r++) {
+  for (let c = 0; c < GRID_COLS; c++) {
+    if (LAND_MASK[r][c] !== '1') continue;
+    if (
+      !isLand(c, r - 1) ||
+      !isLand(c, r + 1) ||
+      !isLand(c - 1, r) ||
+      !isLand(c + 1, r) ||
+      !isLand(c - 1, r - 1) ||
+      !isLand(c + 1, r - 1) ||
+      !isLand(c - 1, r + 1) ||
+      !isLand(c + 1, r + 1)
+    ) {
+      COAST_TILES.push({ c, r });
+    }
+  }
+}
+
 function drawWaterFoam(ctx, foamImg, tw, th, t) {
   if (!foamImg) return;
   const frame = Math.floor(t * 9) % 16;
@@ -740,23 +761,10 @@ function drawWaterFoam(ctx, foamImg, tw, th, t) {
   const foamW = tw * 3.05;
   const foamH = th * 3.05;
 
-  for (let r = 0; r < GRID_ROWS; r++) {
-    for (let c = 0; c < GRID_COLS; c++) {
-      if (LAND_MASK[r][c] !== '1') continue;
-      const bordersWater =
-        !isLand(c, r - 1) ||
-        !isLand(c, r + 1) ||
-        !isLand(c - 1, r) ||
-        !isLand(c + 1, r) ||
-        !isLand(c - 1, r - 1) ||
-        !isLand(c + 1, r - 1) ||
-        !isLand(c - 1, r + 1) ||
-        !isLand(c + 1, r + 1);
-      if (!bordersWater) continue;
-      const cx = (c + 0.5) * tw;
-      const cy = (r + 0.5) * th;
-      ctx.drawImage(foamImg, sx, 0, 192, 192, cx - foamW / 2, cy - foamH / 2, foamW, foamH);
-    }
+  for (const tile of COAST_TILES) {
+    const cx = (tile.c + 0.5) * tw;
+    const cy = (tile.r + 0.5) * th;
+    ctx.drawImage(foamImg, sx, 0, 192, 192, cx - foamW / 2, cy - foamH / 2, foamW, foamH);
   }
 }
 
@@ -921,7 +929,7 @@ export function renderHomeScene(ctx, canvas, timeSec, dt, options = {}) {
       });
     }
 
-    // Peones trabajando (hacha, martillo, pico y peón con carne)
+    // Peones trabajando (hacha, martillo y pico)
     for (const wk of WORKERS) {
       drawables.push({
         y: wk.r * th,
@@ -929,7 +937,7 @@ export function renderHomeScene(ctx, canvas, timeSec, dt, options = {}) {
           const src = PAWN_WORK_SPRITES[wk.action];
           const img = getSprite(src);
           if (!img) return;
-          const frames = wk.action === 'hammer' ? 3 : wk.action === 'meatIdle' ? 8 : 6;
+          const frames = wk.action === 'hammer' ? 3 : 6;
           const frame = Math.floor(timeSec * 8 + wk.phase) % frames;
           const size = tw * 1.46;
           const x = wk.c * tw;

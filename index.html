@@ -25,33 +25,36 @@
       <!-- =============================================================== -->
       <!-- HUD SUPERIOR DE MADERA TALLADA (ESTILO TINY SWORDS)             -->
       <!-- =============================================================== -->
-      <header class="wood-bar w-full text-amber-50 px-1.5 sm:px-2 py-2 flex items-center justify-between gap-1 sm:gap-1.5 shadow-md z-20 border-b-[3px] border-[#261409]">
-        <!-- Izquierda: Volver + Oro + Límite de unidades -->
-        <div class="flex items-center gap-1 shrink-0">
-          <button id="arenaBackBtn" class="btn-game p-1.5 rounded-xl bg-[#8c5a32] hover:bg-[#a16a3d] text-amber-50 border-2 border-[#3a200f] leading-none flex items-center justify-center shrink-0" title="Volver">
-            <img src="./assets/ui/icon_back.png" alt="Volver" class="ui-icon w-4 h-4">
+      <header class="wood-bar w-full text-amber-50 px-2 sm:px-2.5 py-2 flex items-center justify-between gap-2 shadow-md z-20 border-b-[3px] border-[#261409]">
+        <!-- Izquierda: Volver + Bandeja unificada de Oro y Tropas -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="arenaBackBtn" class="ts-icon-btn shrink-0" title="Volver">
+            <img src="./assets/ui/icon_back.png" alt="Volver" class="ui-icon w-6 h-6">
           </button>
-          <div class="flex items-center gap-1 bg-[#3a200f]/85 border-2 border-[#c88d3a] rounded-xl px-1.5 py-1 shadow-inner">
-            <img src="./assets/ui/icon_coin.png" alt="Oro" class="ui-icon w-3.5 h-3.5 sm:w-4 sm:h-4">
-            <span id="myGoldDisplay" class="font-game text-sm sm:text-base text-amber-300 leading-none min-w-[16px] text-center">14</span>
-          </div>
-          <div id="myCapBadge" class="flex items-center gap-1 bg-[#3a200f]/75 border-2 border-[#8c5a32] rounded-xl px-1.5 py-1" title="Tus unidades vivas">
-            <span id="myTeamDot" class="team-pip-blue"></span>
-            <span id="myCapDisplay" class="font-game text-[11px] sm:text-xs text-sky-200 leading-none">0/25</span>
+          <div id="myCapBadge" class="flex items-center gap-2 bg-[#3a200f]/88 border-2 border-[#c88d3a]/85 rounded-xl px-2 py-1 shadow-inner" title="Oro y unidades vivas">
+            <span class="flex items-center gap-1">
+              <img src="./assets/ui/icon_coin.png" alt="Oro" class="ui-icon w-3.5 h-3.5 sm:w-4 sm:h-4">
+              <span id="myGoldDisplay" class="font-game text-sm sm:text-base text-amber-300 leading-none min-w-[16px] text-center">14</span>
+            </span>
+            <span class="w-px h-3.5 bg-[#c88d3a]/45"></span>
+            <span class="flex items-center gap-1">
+              <span id="myTeamDot" class="team-pip-blue"></span>
+              <span id="myCapDisplay" class="font-game text-[11px] sm:text-xs text-sky-200 leading-none">0/25</span>
+            </span>
           </div>
         </div>
 
-        <!-- Centro: Barras animadas de vida de ambos Estandartes (Skirmish / 1v1) -->
-        <div id="skirmishHudCenter" class="flex-1 max-w-[152px] flex flex-col gap-0.5 min-w-0">
-          <div class="flex items-center justify-between gap-1 text-[10px] font-game leading-none px-0.5 whitespace-nowrap">
-            <span class="text-sky-200 whitespace-nowrap inline-flex items-center gap-0.5">
-              <img src="./assets/buildings/blue_castle.png" alt="Azul" class="ui-icon w-3.5 h-3.5">
+        <!-- Centro: Barras amplias de vida de ambos Estandartes (Skirmish / 1v1) -->
+        <div id="skirmishHudCenter" class="flex-1 max-w-[225px] flex flex-col gap-0.5 min-w-0">
+          <div class="flex items-center justify-between gap-1 text-[10px] sm:text-[11px] font-game leading-none px-0.5 whitespace-nowrap">
+            <span class="text-sky-200 whitespace-nowrap inline-flex items-center gap-1">
+              <img src="./assets/buildings/blue_castle.png" alt="Azul" class="ui-icon w-4 h-4">
               <span id="blueBannerHp">420</span>
             </span>
-            <span id="mpHeaderPill" class="hidden text-[9px] px-1.5 py-0.5 rounded-full bg-emerald-600 text-white border border-emerald-300">1v1</span>
-            <span class="text-rose-200 whitespace-nowrap inline-flex items-center gap-0.5">
+            <span id="mpHeaderPill" class="hidden text-[9px] px-1.5 py-0.5 rounded-full bg-[#2f6f7e] text-[#fdf6e3] border border-[#c88d3a]">1v1</span>
+            <span class="text-rose-200 whitespace-nowrap inline-flex items-center gap-1">
               <span id="redBannerHp">420</span>
-              <img src="./assets/buildings/red_castle.png" alt="Rojo" class="ui-icon w-3.5 h-3.5">
+              <img src="./assets/buildings/red_castle.png" alt="Rojo" class="ui-icon w-4 h-4">
             </span>
           </div>
           <div class="ts-bar w-full h-4">
@@ -67,13 +70,13 @@
         </div>
 
         <!-- Centro alternativo: Modo Defiende la Torre -->
-        <div id="defenseHudCenter" class="hidden flex-1 max-w-[168px] flex flex-col gap-0.5 min-w-0">
-          <div class="flex items-center justify-between gap-1 text-[10px] font-game leading-none px-0.5 whitespace-nowrap">
-            <span class="text-amber-200 whitespace-nowrap inline-flex items-center gap-0.5">
-              <img src="./assets/buildings/blue_tower.png" alt="Oleada" class="ui-icon w-3 h-3.5">
+        <div id="defenseHudCenter" class="hidden flex-1 max-w-[225px] flex flex-col gap-0.5 min-w-0">
+          <div class="flex items-center justify-between gap-1 text-[10px] sm:text-[11px] font-game leading-none px-0.5 whitespace-nowrap">
+            <span class="text-amber-200 whitespace-nowrap inline-flex items-center gap-1">
+              <img src="./assets/buildings/blue_tower.png" alt="Oleada" class="ui-icon w-3.5 h-4">
               <span id="defenseWaveNum">1/10</span>
             </span>
-            <span class="text-sky-200 whitespace-nowrap inline-flex items-center gap-0.5">
+            <span class="text-sky-200 whitespace-nowrap inline-flex items-center gap-1">
               <img src="./assets/ui/icon_shield.png" alt="HP" class="ui-icon w-3.5 h-3.5">
               <span id="towerHpText">300</span>
             </span>
@@ -85,20 +88,16 @@
           </div>
         </div>
 
-        <!-- Derecha: Botón principal + Menú compacto -->
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button id="fightBtn" class="btn-game font-game text-xs sm:text-sm px-2.5 sm:px-3 py-1.5 rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-600 text-white border-2 border-emerald-800 leading-none flex items-center gap-1">
-            <img src="./assets/ui/icon_sword.png" alt="" class="ui-icon w-4 h-4">
-            <span>¡PELEAR!</span>
-          </button>
-          <div id="phaseBadge" class="hidden font-game text-[11px] px-2.5 py-1.5 rounded-xl bg-rose-600 text-white border border-rose-300 uppercase tracking-wide animate-pulse leading-none">
+        <!-- Derecha: Estado de combate (si activo) + Info móvil + Ajustes -->
+        <div class="flex items-center gap-1 shrink-0">
+          <div id="phaseBadge" class="hidden font-game text-[10px] px-2 py-1 rounded-xl bg-[#8f2424] text-[#fdf6e3] border-2 border-[#231d19] uppercase tracking-wide animate-pulse leading-none">
             Combate
           </div>
-          <button id="mobileInfoBtn" class="lg:hidden btn-game p-1.5 rounded-xl bg-[#8c5a32] hover:bg-[#a16a3d] text-amber-100 border-2 border-[#3a200f] leading-none flex items-center justify-center" title="Ficha de la unidad seleccionada">
-            <img src="./assets/ui/icon_info.png" alt="Ficha" class="ui-icon w-4 h-4">
+          <button id="mobileInfoBtn" class="lg:hidden ts-icon-btn shrink-0" title="Ficha de la unidad seleccionada">
+            <img src="./assets/ui/icon_info.png" alt="Ficha" class="ui-icon w-5 h-5">
           </button>
-          <button id="menuBtn" class="btn-game p-1.5 rounded-xl bg-[#8c5a32] hover:bg-[#a16a3d] text-amber-50 border-2 border-[#3a200f] leading-none flex items-center justify-center" title="Menú y ajustes">
-            <img src="./assets/ui/icon_gear.png" alt="Ajustes" class="ui-icon w-4 h-4">
+          <button id="menuBtn" class="ts-icon-btn shrink-0 hover:rotate-45" title="Menú y ajustes">
+            <img src="./assets/ui/icon_gear.png" alt="Ajustes" class="ui-icon w-6 h-6">
           </button>
         </div>
       </header>
@@ -158,7 +157,7 @@
         <div id="unitActionBar" class="hidden parchment-card absolute bottom-2 left-1/2 -translate-x-1/2 rounded-2xl px-2.5 py-1.5 z-30 flex items-center gap-2 shadow-xl whitespace-nowrap">
           <span id="unitActionName" class="font-game text-xs text-[#2c1a0e]">Espadachín</span>
           <span data-i18n="unit_drag_hint" class="text-[10px] text-[#6e4526]">· Arrastra para mover</span>
-          <button id="unitActionDeleteBtn" class="btn-game font-game text-[11px] px-2.5 py-1 rounded-xl bg-rose-600 hover:bg-rose-500 text-white border-2 border-rose-900 flex items-center gap-1">
+          <button id="unitActionDeleteBtn" class="ts-btn-red-sm font-game text-[11px] px-1 py-0 flex items-center gap-1 leading-none">
             <img src="./assets/ui/icon_close.png" alt="" class="ui-icon w-3 h-3">
             <span id="unitActionRefund">+1</span>
             <img src="./assets/ui/icon_coin.png" alt="" class="ui-icon w-3 h-3">
@@ -168,8 +167,14 @@
           </button>
         </div>
 
+        <!-- Botón flotante principal ¡PELEAR! / Oleada / ¡LISTO! sobre la base de la arena -->
+        <button id="fightBtn" class="ts-btn-red absolute bottom-3 left-1/2 -translate-x-1/2 z-20 font-game text-sm sm:text-base px-4 py-0.5 text-[#fdf6e3] leading-none flex items-center gap-1.5 whitespace-nowrap transition-opacity duration-150">
+          <img src="./assets/ui/icon_sword.png" alt="" class="ui-icon w-5 h-5">
+          <span class="drop-shadow-[0_1.5px_0_rgba(45,12,12,0.85)]">¡PELEAR!</span>
+        </button>
+
         <!-- Aviso de estado 1v1 -->
-        <div id="mpStatusBanner" class="hidden pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 bg-[#3a200f]/95 text-amber-100 text-[11px] font-semibold px-3 py-1 rounded-full shadow-lg border-2 border-[#c88d3a] z-20 inline-flex items-center gap-1.5 whitespace-nowrap">
+        <div id="mpStatusBanner" class="hidden pointer-events-none absolute bottom-16 left-1/2 -translate-x-1/2 bg-[#3a200f]/95 text-amber-100 text-[11px] font-semibold px-3 py-1 rounded-full shadow-lg border-2 border-[#c88d3a] z-20 inline-flex items-center gap-1.5 whitespace-nowrap">
           <img src="./assets/buildings/blue_castle.png" alt="" class="ui-icon w-4 h-4 shrink-0">
           <span id="mpStatusBannerText">Sala 1v1 · Preparación a ciegas</span>
         </div>
@@ -292,42 +297,42 @@
           </div>
 
           <div class="grid grid-cols-2 gap-1.5">
-            <button id="speedBtn" class="btn-game text-xs font-bold py-2 rounded-xl bg-[#8c5a32] hover:bg-[#a16a3d] text-amber-50 border-2 border-[#2b170b] flex items-center justify-center gap-1">
+            <button id="speedBtn" class="ts-paper-btn-sm font-game text-xs py-0.5 flex items-center justify-center gap-1 leading-none">
               <img src="./assets/ui/icon_play.png" alt="" class="ui-icon w-3.5 h-3.5">
               <span>1x</span>
             </button>
-            <button id="pauseBtn" class="btn-game text-xs font-bold py-2 rounded-xl bg-[#8c5a32] hover:bg-[#a16a3d] text-amber-50 border-2 border-[#2b170b]">
+            <button id="pauseBtn" class="ts-paper-btn-sm font-game text-xs py-0.5 leading-none">
               Pausa
             </button>
-            <button id="muteBtn" class="btn-game text-xs font-bold py-2 rounded-xl bg-[#8c5a32] hover:bg-[#a16a3d] text-amber-50 border-2 border-[#2b170b]">
+            <button id="muteBtn" class="ts-btn-blue-sm font-game text-xs py-0.5 leading-none">
               FX: On
             </button>
-            <button id="musicBtn" class="btn-game text-xs font-bold py-2 rounded-xl bg-[#8c5a32] hover:bg-[#a16a3d] text-amber-50 border-2 border-[#2b170b] flex items-center justify-center gap-1">
+            <button id="musicBtn" class="ts-btn-blue-sm font-game text-xs py-0.5 flex items-center justify-center gap-1 leading-none">
               <img src="./assets/ui/icon_music.png" alt="" class="ui-icon w-3.5 h-3.5">
               <span>Música</span>
             </button>
           </div>
 
-          <button id="drawerLangBtn" class="btn-game text-xs font-bold py-1.5 px-3 rounded-xl bg-[#7c4c2b] hover:bg-[#8c5a32] text-amber-100 border-2 border-[#2b170b] flex items-center justify-center gap-1.5">
+          <button id="drawerLangBtn" class="ts-paper-btn-sm font-game text-xs py-0.5 px-2 flex items-center justify-center gap-1.5 leading-none">
             <img src="./assets/ui/icon_info.png" alt="" class="ui-icon w-3.5 h-3.5">
             <span id="drawerLangLabel">Idioma: Español</span>
           </button>
 
-          <div class="flex flex-col gap-2 pt-1 border-t border-[#8c5a32]/60">
-            <button id="drawerCampaignBtn" class="hidden btn-game font-game text-xs py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white border-2 border-emerald-950 w-full flex items-center justify-center gap-1.5">
+          <div class="flex flex-col gap-1.5 pt-1 border-t border-[#8c5a32]/60">
+            <button id="drawerCampaignBtn" class="hidden ts-btn-blue-sm font-game text-xs py-0.5 px-2 w-full flex items-center justify-center gap-1.5">
               <img src="./assets/ui/map_pradera.png" alt="" class="ui-icon w-4 h-4">
               <span data-i18n="drawer_campaign">Mapa de Campaña</span>
             </button>
-            <button id="mpBtn" class="btn-game font-game text-xs py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white border-2 border-blue-950 w-full flex items-center justify-center gap-1.5">
+            <button id="mpBtn" class="ts-btn-blue-sm font-game text-xs py-0.5 px-2 w-full flex items-center justify-center gap-1.5">
               <img src="./assets/buildings/blue_castle.png" alt="" class="ui-icon w-4 h-4">
               <span data-i18n="drawer_mp">Sala 1v1 con Amigos</span>
             </button>
             <div class="grid grid-cols-2 gap-1.5">
-              <button id="resetBtn" class="btn-game font-game text-xs py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white border-2 border-amber-950 flex items-center justify-center gap-1">
+              <button id="resetBtn" class="ts-btn-red-sm font-game text-xs py-0.5 flex items-center justify-center gap-1 leading-none">
                 <img src="./assets/ui/icon_sword.png" alt="" class="ui-icon w-3.5 h-3.5">
                 <span data-i18n="drawer_reset">Reiniciar</span>
               </button>
-              <button id="homeMenuBtn" class="btn-game font-game text-xs py-2 rounded-xl bg-[#e3cba0] hover:bg-[#d7bb89] text-[#3b200e] border-2 border-[#2b170b] flex items-center justify-center gap-1">
+              <button id="homeMenuBtn" class="ts-paper-btn-sm font-game text-xs py-0.5 flex items-center justify-center gap-1 leading-none">
                 <img src="./assets/ui/icon_back.png" alt="" class="ui-icon w-3.5 h-3.5">
                 <span data-i18n="drawer_home">Inicio</span>
               </button>
@@ -354,9 +359,9 @@
       <!-- PANTALLA PRINCIPAL / MENÚ DE INICIO (FONDO VIVO ANIMADO)        -->
       <!-- =============================================================== -->
       <div id="homeOverlay" class="home-backdrop absolute inset-0 z-40 flex flex-col items-center justify-center gap-6 p-4 sm:p-5 overflow-y-auto no-scrollbar">
-        <!-- Botón flotante de Ajustes en la pantalla principal -->
-        <button id="homeSettingsBtn" class="btn-game absolute top-3 right-3 z-20 p-2 rounded-xl bg-[#8c5a32] hover:bg-[#a16a3d] text-amber-50 border-2 border-[#261409] shadow-lg flex items-center justify-center" title="Ajustes">
-          <img src="./assets/ui/icon_gear.png" alt="Ajustes" class="ui-icon w-5 h-5">
+        <!-- Botón flotante de Ajustes en la pantalla principal (icono libre sin caja marrón) -->
+        <button id="homeSettingsBtn" class="absolute top-3 right-3 z-20 p-1.5 flex items-center justify-center transition-transform duration-200 hover:scale-110 hover:rotate-45 active:scale-95 focus:outline-none" title="Ajustes">
+          <img src="./assets/ui/icon_gear.png" alt="Ajustes" class="ui-icon w-8 h-8 drop-shadow-[0_3px_2px_rgba(14,32,38,0.7)]">
         </button>
 
         <!-- Cabecera: Duelo animado Blue vs. Red sobre la espada IRON BANNER -->
@@ -429,8 +434,8 @@
               <img src="./assets/ui/icon_gear.png" alt="" class="ui-icon w-5 h-5">
               <span data-i18n="settings_title">Ajustes</span>
             </h2>
-            <button id="closeHomeSettingsBtn" class="btn-game p-1.5 rounded-xl bg-[#5e361c] hover:bg-[#7c4c2b] border-2 border-[#231d19] flex items-center justify-center" title="Cerrar">
-              <img src="./assets/ui/icon_close.png" alt="Cerrar" class="ui-icon w-3.5 h-3.5">
+            <button id="closeHomeSettingsBtn" class="ts-icon-btn" title="Cerrar">
+              <img src="./assets/ui/icon_close.png" alt="Cerrar" class="ui-icon w-5 h-5">
             </button>
           </div>
 
@@ -445,7 +450,7 @@
                   <div data-i18n="settings_lang_sub" class="text-[10px] text-[#6e4526] leading-tight truncate">Español / English</div>
                 </div>
               </div>
-              <button id="homeLangToggle" class="btn-game font-game text-xs px-2 py-1.5 rounded-xl bg-[#8c5a32] hover:bg-[#a16a3d] text-amber-50 border-2 border-[#3a200f] w-[96px] flex items-center justify-center gap-1.5 shrink-0">
+              <button id="homeLangToggle" class="ts-paper-btn-sm font-game text-[11px] px-1 py-0 w-[108px] flex items-center justify-center gap-1.5 shrink-0 leading-none whitespace-nowrap">
                 <span>ES</span>
               </button>
             </div>
@@ -459,7 +464,7 @@
                   <div data-i18n="settings_sfx_sub" class="text-[10px] text-[#6e4526] leading-tight truncate">Espadas, flechas y alertas</div>
                 </div>
               </div>
-              <button id="homeMuteToggle" class="btn-game font-game text-xs px-2 py-1.5 rounded-xl bg-emerald-600 text-white border-2 border-emerald-900 w-[96px] text-center shrink-0">
+              <button id="homeMuteToggle" class="ts-btn-blue-sm font-game text-[11px] px-1 py-0 w-[108px] text-center shrink-0 leading-none whitespace-nowrap">
                 Activado
               </button>
             </div>
@@ -473,7 +478,7 @@
                   <div data-i18n="settings_music_sub" class="text-[10px] text-[#6e4526] leading-tight truncate">Melodía de fondo</div>
                 </div>
               </div>
-              <button id="homeMusicToggle" class="btn-game font-game text-xs px-2 py-1.5 rounded-xl bg-emerald-600 text-white border-2 border-emerald-900 w-[96px] text-center shrink-0">
+              <button id="homeMusicToggle" class="ts-btn-blue-sm font-game text-[11px] px-1 py-0 w-[108px] text-center shrink-0 leading-none whitespace-nowrap">
                 Activada
               </button>
             </div>
@@ -487,7 +492,7 @@
                   <div data-i18n="settings_speed_sub" class="text-[10px] text-[#6e4526] leading-tight truncate">Ritmo de las batallas</div>
                 </div>
               </div>
-              <button id="homeSpeedToggle" class="btn-game font-game text-xs px-2 py-1.5 rounded-xl bg-[#8c5a32] text-amber-50 border-2 border-[#3a200f] w-[96px] text-center shrink-0">
+              <button id="homeSpeedToggle" class="ts-paper-btn-sm font-game text-[11px] px-1 py-0 w-[108px] text-center shrink-0 leading-none whitespace-nowrap">
                 1x Normal
               </button>
             </div>
@@ -516,7 +521,7 @@
       <div id="campaignOverlay" class="hidden absolute inset-0 z-[45] flex flex-col bg-[#47aba9]">
         <!-- Cabecera de madera -->
         <div class="wood-bar px-3 py-2.5 flex items-center justify-between gap-2 border-b-[3px] border-[#261409] shrink-0 z-10">
-          <button id="campaignBackBtn" class="btn-game font-game text-xs px-2.5 py-1.5 rounded-xl bg-[#8c5a32] hover:bg-[#a16a3d] text-amber-50 border-2 border-[#2b170b] shrink-0 flex items-center gap-1">
+          <button id="campaignBackBtn" class="ts-paper-btn-sm font-game text-xs px-1.5 py-0 shrink-0 flex items-center gap-1 leading-none">
             <img src="./assets/ui/icon_back.png" alt="" class="ui-icon w-3.5 h-3.5">
             <span data-i18n="campaign_back">Inicio</span>
           </button>
@@ -552,9 +557,9 @@
               <h3 id="stageCardTitle" class="font-game text-sm sm:text-base text-[#2c1a0e] leading-tight truncate mt-0.5">Puesto de Vigía</h3>
               <div id="stageCardMeta" class="text-[10px] text-[#6e4526] font-medium mt-0.5">3 oleadas · 12🪙 inicial · ☆☆☆</div>
             </div>
-            <button id="playSelectedStageBtn" class="btn-game shrink-0 font-game text-sm px-4 py-2.5 rounded-xl bg-gradient-to-b from-emerald-500 to-emerald-700 text-white border-2 border-emerald-900 flex items-center gap-1.5">
+            <button id="playSelectedStageBtn" class="ts-btn-red shrink-0 font-game text-sm px-2 py-0.5 text-[#fdf6e3] flex items-center gap-1.5">
               <img src="./assets/ui/icon_sword.png" alt="" class="ui-icon w-4 h-4">
-              <span data-i18n="campaign_play">¡JUGAR!</span>
+              <span data-i18n="campaign_play" class="drop-shadow-[0_1.5px_0_rgba(45,12,12,0.85)]">¡JUGAR!</span>
             </button>
           </div>
         </div>
@@ -571,8 +576,8 @@
                   <h3 id="bldModalName" class="font-game text-base text-[#fdf6e3] drop-shadow-[0_1.5px_0_rgba(18,24,33,0.85)] leading-tight mt-0.5 truncate">Aldea</h3>
                 </div>
               </div>
-              <button id="closeBuildingModalBtn" class="btn-game p-1.5 rounded-xl bg-[#5e361c] hover:bg-[#7c4c2b] border-2 border-[#231d19] flex items-center justify-center" title="Cerrar">
-                <img src="./assets/ui/icon_close.png" alt="Cerrar" class="ui-icon w-3.5 h-3.5">
+              <button id="closeBuildingModalBtn" class="ts-icon-btn shrink-0" title="Cerrar">
+                <img src="./assets/ui/icon_close.png" alt="Cerrar" class="ui-icon w-5 h-5">
               </button>
             </div>
 
@@ -603,8 +608,8 @@
               <img src="./assets/buildings/blue_castle.png" alt="" class="ui-icon w-6 h-6 drop-shadow-[0_1.5px_1px_rgba(0,0,0,0.45)]">
               <span data-i18n="mp_title">Multijugador 1v1</span>
             </h2>
-            <button id="closeMpModalBtn" class="btn-game p-1.5 rounded-xl bg-[#5e361c] hover:bg-[#7c4c2b] border-2 border-[#231d19] flex items-center justify-center" title="Volver">
-              <img id="closeMpModalIcon" src="./assets/ui/icon_back.png" alt="Volver" class="ui-icon w-3.5 h-3.5">
+            <button id="closeMpModalBtn" class="ts-icon-btn shrink-0" title="Volver">
+              <img id="closeMpModalIcon" src="./assets/ui/icon_back.png" alt="Volver" class="ui-icon w-5 h-5">
             </button>
           </div>
 
