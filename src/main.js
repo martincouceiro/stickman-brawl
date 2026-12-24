@@ -367,6 +367,7 @@ function showHomeOverlay() {
   document.getElementById('perkModal').classList.add('hidden');
   document.getElementById('campaignOverlay').classList.add('hidden');
   document.getElementById('unitInfoPopover').classList.add('hidden');
+  document.getElementById('fightBtn').classList.add('hidden');
   updateHomeStarsBadge();
   state.gameMode = 'skirmish';
   resetMatchState(state);
@@ -632,6 +633,7 @@ function openCampaignMap() {
   document.getElementById('perkModal').classList.add('hidden');
   document.getElementById('unitInfoPopover').classList.add('hidden');
   document.getElementById('homeOverlay').classList.add('hidden');
+  document.getElementById('fightBtn').classList.add('hidden');
   document.getElementById('gameCabinet').classList.add('in-menu');
   const prog = loadCampaignProgress();
   selectedCampaignStageId = Math.min(prog.unlockedStage, CAMPAIGN_STAGES.length);
@@ -911,8 +913,11 @@ function updateHUD() {
   if (mapSelectGroup) mapSelectGroup.classList.toggle('hidden', isDefense);
   if (drawerCampaignBtn) drawerCampaignBtn.classList.toggle('hidden', !isDefense);
 
+  const inHomeOverlay = !document.getElementById('homeOverlay').classList.contains('hidden');
+  const inCampOverlay = !document.getElementById('campaignOverlay').classList.contains('hidden');
+
   if (state.phase === 'prep') {
-    fightBtn.classList.remove('hidden');
+    fightBtn.classList.toggle('hidden', inHomeOverlay || inCampOverlay);
     phaseBadge.classList.add('hidden');
     drawerMapBtns.forEach((b) => { b.disabled = isGuest || isDefense; });
 
