@@ -116,26 +116,21 @@ const STATIC_TROOPS = [
   { type: 'espadachin', team: 'blue', c: 5.62, r: 1.20,  flip: true,  phase: 1.9, roof: true,  sortY: 2.25 },
   { type: 'arquero',    team: 'blue', c: 9.25, r: 11.34, flip: true,  phase: 1.1, roof: true,  sortY: 12.6 },
   { type: 'espadachin', team: 'blue', c: 1.75, r: 6.32,  flip: false, phase: 2.6, roof: true,  sortY: 7.35 },
-  { type: 'arquero',    team: 'blue', c: 8.15, r: 6.65,  flip: true,  phase: 0.7, roof: false },
+  { type: 'arquero',    team: 'blue', c: 8.02, r: 6.59,  flip: true,  phase: 0.7, roof: false },
   { type: 'curandero',  team: 'blue', c: 4.28, r: 13.55, flip: false, phase: 1.4, roof: false }
 ];
 
 // Arboledas variadas (idx 0,1 = pinos 192x256, idx 2,3 = frondosos/robles 192x192)
 // Todos los troncos bien metidos sobre hierba firme, nunca rozando el agua
 const TREES = [
-  // Terraza noreste (punto 1: árbol frondoso limpio sobre la ciudadela)
   { c: 8.25, r: 1.85, idx: 2, scale: 1.04, flip: false },
-  // Bosque noroeste (bien apoyado en r=2..3)
   { c: 0.78, r: 2.55, idx: 0, scale: 1.10, flip: false },
   { c: 1.45, r: 2.38, idx: 3, scale: 0.94, flip: true },
   { c: 1.52, r: 2.98, idx: 2, scale: 1.02, flip: false },
   { c: 1.08, r: 3.30, idx: 1, scale: 0.98, flip: true },
-  // Lado este
   { c: 9.35, r: 5.55, idx: 1, scale: 1.18, flip: false },
   { c: 9.95, r: 6.75, idx: 2, scale: 0.96, flip: true },
-  // Borde oeste
   { c: 0.68, r: 6.75, idx: 1, scale: 1.06, flip: false },
-  // Meseta central izquierda (árboles variados en los distintos escalones)
   { c: 0.75, r: 8.45, idx: 0, scale: 1.12, flip: true },
   { c: 1.65, r: 8.35, idx: 3, scale: 0.96, flip: false },
   { c: 2.55, r: 8.55, idx: 2, scale: 1.02, flip: false },
@@ -144,31 +139,30 @@ const TREES = [
   { c: 0.85, r: 10.35, idx: 2, scale: 1.00, flip: false },
   { c: 1.65, r: 10.65, idx: 1, scale: 0.94, flip: true },
   { c: 2.75, r: 10.15, idx: 3, scale: 0.90, flip: false },
-  // Pradera central (c=5.2, r=5.0)
   { c: 5.25, r: 5.05, idx: 3, scale: 0.92, flip: false },
-  // Arboleda junto al leñador (metida hacia el interior de la costa oeste)
   { c: 1.68, r: 14.05, idx: 2, scale: 1.06, flip: false },
   { c: 2.18, r: 14.12, idx: 0, scale: 1.02, flip: true },
-  { c: 1.92, r: 14.65, idx: 1, scale: 0.90, flip: false },
-  { c: 2.62, r: 14.42, idx: 3, scale: 0.92, flip: true },
-  // Sur y península (bien adentro de la costa)
+  { c: 1.87, r: 14.53, idx: 1, scale: 0.90, flip: false },
+  { c: 2.65, r: 14.59, idx: 3, scale: 0.92, flip: true },
   { c: 3.78, r: 16.72, idx: 1, scale: 1.00, flip: false },
   { c: 6.12, r: 16.35, idx: 3, scale: 0.94, flip: true },
-  { c: 9.05, r: 17.32, idx: 2, scale: 0.92, flip: false }
+  { c: 9.05, r: 17.32, idx: 2, scale: 0.92, flip: false },
+  { c: 2.93, r: 1.70, idx: 3, scale: 0.94, flip: false },
+  { c: 2.58, r: 1.47, idx: 2, scale: 0.94, flip: false },
+  { c: 2.72, r: 2.50, idx: 2, scale: 0.94, flip: false },
+  { c: 4.84, r: 4.80, idx: 2, scale: 0.94, flip: false },
+  { c: 10.34, r: 2.43, idx: 2, scale: 0.94, flip: false }
 ];
 
 const BUSHES = [
-  // Zona noroeste
   { c: 1.65, r: 3.55, type: 'bush4', scale: 0.88 },
   { c: 0.45, r: 3.25, type: 'bush1', scale: 0.80 },
   { c: 8.45, r: 8.45, type: 'bush3', scale: 0.78 },
-  // Ciudadela norte
   { c: 2.65, r: 2.35, type: 'bush1', scale: 0.88 },
-  { c: 3.15, r: 1.45, type: 'bush4', scale: 0.72 },
+  { c: 4.33, r: 2.54, type: 'bush4', scale: 0.72 },
   { c: 6.85, r: 1.45, type: 'bush3', scale: 0.74 },
   { c: 7.55, r: 2.15, type: 'bush2', scale: 0.90 },
   { c: 8.45, r: 1.65, type: 'bush1', scale: 0.78 },
-  // Pradera central (r=4..7)
   { c: 2.55, r: 4.45, type: 'bush3', scale: 0.78 },
   { c: 4.55, r: 5.35, type: 'bush4', scale: 0.88 },
   { c: 5.85, r: 4.65, type: 'bush1', scale: 0.74 },
@@ -178,16 +172,13 @@ const BUSHES = [
   { c: 5.45, r: 6.95, type: 'bush3', scale: 0.74 },
   { c: 8.25, r: 6.95, type: 'bush1', scale: 0.86 },
   { c: 10.15, r: 5.85, type: 'bush3', scale: 0.76 },
-  // Meseta oeste y escalones
   { c: 1.15, r: 8.85, type: 'bush2', scale: 0.76 },
   { c: 2.85, r: 8.95, type: 'bush1', scale: 0.74 },
   { c: 4.75, r: 9.75, type: 'bush2', scale: 0.74 },
   { c: 0.42, r: 11.12, type: 'bush1', scale: 0.80 },
   { c: 2.35, r: 10.82, type: 'bush4', scale: 0.78 },
-  // Promontorio este
   { c: 8.45, r: 11.45, type: 'bush3', scale: 0.74 },
   { c: 10.15, r: 12.15, type: 'bush2', scale: 0.82 },
-  // Aldea sur, pradera y salientes
   { c: 1.55, r: 13.45, type: 'bush3', scale: 0.76 },
   { c: 5.35, r: 12.95, type: 'bush1', scale: 0.76 },
   { c: 10.45, r: 14.55, type: 'bush4', scale: 0.86 },
@@ -196,37 +187,16 @@ const BUSHES = [
   { c: 7.35, r: 15.15, type: 'bush1', scale: 0.84 },
   { c: 4.15, r: 17.35, type: 'bush4', scale: 0.78 },
   { c: 5.85, r: 17.15, type: 'bush1', scale: 0.74 },
-  { c: 8.65, r: 17.55, type: 'bush2', scale: 0.78 }
-];
-
-// Matas de hierba y florecillas pixel-art distribuidas por las praderas y mesetas
-const GRASS_TUFTS = [
-  // Ciudadela norte
-  { c: 2.35, r: 1.55, flower: '#fef08a' }, { c: 3.75, r: 2.35 }, { c: 6.15, r: 2.45, flower: '#ffffff' },
-  { c: 7.65, r: 1.65 }, { c: 8.85, r: 1.85, flower: '#fef08a' },
-  // Pradera central (r=4..7)
-  { c: 1.85, r: 4.45 }, { c: 3.45, r: 4.35, flower: '#ffffff' }, { c: 4.85, r: 4.45 },
-  { c: 6.75, r: 4.35, flower: '#fef08a' }, { c: 7.85, r: 4.75 }, { c: 9.25, r: 4.45 },
-  { c: 4.15, r: 5.85 }, { c: 5.65, r: 5.75, flower: '#ffffff' }, { c: 7.45, r: 5.85 },
-  { c: 8.65, r: 5.65, flower: '#fef08a' }, { c: 2.75, r: 6.85 }, { c: 4.45, r: 6.45 },
-  { c: 6.15, r: 6.55, flower: '#ffffff' }, { c: 7.25, r: 7.45 }, { c: 9.65, r: 7.35 },
-  { c: 3.65, r: 7.45, flower: '#fef08a' }, { c: 5.15, r: 7.55 },
-  // Meseta central oeste
-  { c: 1.85, r: 8.65 }, { c: 3.85, r: 8.65, flower: '#ffffff' }, { c: 5.35, r: 8.65 },
-  { c: 4.15, r: 9.45 }, { c: 0.95, r: 10.95 },
-  // Pasillo central y zona este
-  { c: 6.25, r: 10.85 }, { c: 5.65, r: 11.45, flower: '#ffffff' }, { c: 6.95, r: 11.15 },
-  { c: 8.65, r: 12.45, flower: '#fef08a' }, { c: 9.85, r: 11.45 },
-  // Aldea sur y península
-  { c: 2.15, r: 12.85 }, { c: 4.85, r: 12.45, flower: '#ffffff' }, { c: 5.95, r: 13.45 },
-  { c: 6.85, r: 13.35, flower: '#fef08a' }, { c: 4.55, r: 14.35 }, { c: 5.65, r: 14.15 },
-  { c: 7.65, r: 14.75, flower: '#ffffff' }, { c: 3.65, r: 15.85 }, { c: 5.35, r: 16.45, flower: '#fef08a' },
-  { c: 4.45, r: 17.05 }, { c: 5.65, r: 17.55, flower: '#ffffff' }, { c: 9.55, r: 17.55 }
+  { c: 8.65, r: 17.55, type: 'bush2', scale: 0.78 },
+  { c: 8.50, r: 2.09, type: 'bush1', scale: 1.00 },
+  { c: 6.55, r: 1.96, type: 'bush1', scale: 1.00 },
+  { c: 10.72, r: 14.32, type: 'bush1', scale: 1.00 },
+  { c: 9.37, r: 17.67, type: 'bush1', scale: 1.00 }
 ];
 
 const ROCKS = [
-  { c: 0.55, r: 3.75, idx: 0, scale: 0.66 },
-  { c: 2.55, r: 15.65, idx: 3, scale: 0.64 },
+  { c: 0.51, r: 3.59, idx: 0, scale: 0.66 },
+  { c: 2.46, r: 15.55, idx: 3, scale: 0.64 },
   { c: 6.25, r: 17.45, idx: 0, scale: 0.68 }
 ];
 
@@ -246,9 +216,9 @@ const RESOURCES = [
 
 // Peones trabajando: leñador en el bosque, minero visible y constructores
 const WORKERS = [
-  { action: 'axe',     c: 2.38, r: 15.05, flip: false, phase: 0.0 },
-  { action: 'hammer',  c: 7.12, r: 14.70, flip: true,  phase: 1.3 },
-  { action: 'pickaxe', c: 7.88, r: 13.78, flip: false, phase: 2.5 },
+  { action: 'axe',     c: 2.24, r: 14.66, flip: false, phase: 0.0 },
+  { action: 'hammer',  c: 7.24, r: 14.95, flip: true,  phase: 1.3 },
+  { action: 'pickaxe', c: 8.00, r: 13.88, flip: false, phase: 2.5 },
   { action: 'hammer',  c: 4.15, r: 12.75, flip: true,  phase: 0.8 }
 ];
 
@@ -591,33 +561,6 @@ function drawElevatedRect(ctx, sheet, rect, tw, th) {
   }
 }
 
-function drawGrassTufts(ctx, tw, th) {
-  ctx.save();
-  for (const g of GRASS_TUFTS) {
-    const x = Math.round(g.c * tw);
-    const y = Math.round(g.r * th);
-    // Sombra base sutil
-    ctx.fillStyle = '#3b6e3c';
-    ctx.fillRect(x - 4, y + 1, 9, 2);
-    // 3 briznas pixel-art estilo Tiny Swords
-    ctx.fillStyle = '#4f8f44';
-    ctx.fillRect(x - 4, y - 3, 2, 4);
-    ctx.fillRect(x - 1, y - 5, 2, 6);
-    ctx.fillRect(x + 2, y - 3, 2, 4);
-    // Puntas iluminadas
-    ctx.fillStyle = '#8ad15e';
-    ctx.fillRect(x - 4, y - 4, 2, 2);
-    ctx.fillRect(x - 1, y - 6, 2, 2);
-    ctx.fillRect(x + 2, y - 4, 2, 2);
-    // Florecilla opcional
-    if (g.flower) {
-      ctx.fillStyle = g.flower;
-      ctx.fillRect(x + 4, y - 4, 2, 2);
-    }
-  }
-  ctx.restore();
-}
-
 function getOrBakeHomeTerrain(w, h, dpr, showStaticProps = true) {
   const spriteVer = getSpriteLoadVersion();
   const scaleDpr = Math.min(2, Math.max(1, dpr));
@@ -659,8 +602,6 @@ function getOrBakeHomeTerrain(w, h, dpr, showStaticProps = true) {
   }
 
   if (showStaticProps) {
-    drawGrassTufts(octx, tw, th);
-
     for (const r of ROCKS) {
       const img = getSprite(TERRAIN_SPRITES.rocks[r.idx % TERRAIN_SPRITES.rocks.length]);
       if (!img) continue;
@@ -670,7 +611,8 @@ function getOrBakeHomeTerrain(w, h, dpr, showStaticProps = true) {
 
     for (const res of RESOURCES) {
       if (res.kind === 'stump') {
-        const img = getSprite(TERRAIN_SPRITES.stump1);
+        const list = TERRAIN_SPRITES.stumps;
+        const img = getSprite(list[(res.idx || 0) % list.length]);
         if (img) {
           const sw = tw * 0.95;
           const sh = sw * (256 / 192);
@@ -683,7 +625,8 @@ function getOrBakeHomeTerrain(w, h, dpr, showStaticProps = true) {
           octx.drawImage(img, res.c * tw - s / 2, res.r * th - s / 2, s, s);
         }
       } else if (res.kind === 'gold') {
-        const img = getSprite(TERRAIN_SPRITES.goldStone);
+        const list = TERRAIN_SPRITES.goldStones;
+        const img = getSprite(list[(res.idx || 0) % list.length]);
         if (img) {
           const s = tw * 1.12;
           octx.drawImage(img, res.c * tw - s / 2, res.r * th - s / 2, s, s);

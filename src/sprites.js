@@ -8,15 +8,49 @@ let spriteLoadVersion = 0;
 function loadImage(src) {
   if (IMAGE_CACHE.has(src)) return IMAGE_CACHE.get(src);
   const img = new Image();
+  const entry = { img, loaded: false, failed: false, promise: null };
+  entry.promise = new Promise((resolve) => {
+    img.onload = () => {
+      entry.loaded = true;
+      spriteLoadVersion++;
+      resolve(entry);
+    };
+    img.onerror = () => {
+      entry.failed = true;
+      resolve(entry);
+    };
+  });
   img.src = src;
-  const entry = { img, loaded: false, failed: false };
-  img.onload = () => {
-    entry.loaded = true;
-    spriteLoadVersion++;
-  };
-  img.onerror = () => { entry.failed = true; };
   IMAGE_CACHE.set(src, entry);
   return entry;
+}
+
+export function whenHomeSpritesReady(timeoutMs = 1400) {
+  const essential = [
+    TERRAIN_SPRITES.tilemaps.pradera,
+    TERRAIN_SPRITES.waterBg,
+    TERRAIN_SPRITES.waterFoam,
+    TERRAIN_SPRITES.bush1,
+    TERRAIN_SPRITES.bush2,
+    TERRAIN_SPRITES.sheepIdle,
+    TERRAIN_SPRITES.rubberDuck,
+    ...TERRAIN_SPRITES.trees,
+    BUILDING_SPRITES.blue_castle,
+    BUILDING_SPRITES.blue_house1,
+    BUILDING_SPRITES.blue_monastery,
+    './assets/units/blue/warrior_idle.png',
+    './assets/units/red/warrior_idle.png',
+    './assets/units/blue/archer_idle.png',
+    './assets/units/red/archer_idle.png'
+  ];
+  const waits = essential.map((src) => {
+    const entry = loadImage(src);
+    return entry.loaded || entry.failed ? Promise.resolve(entry) : entry.promise;
+  });
+  return Promise.race([
+    Promise.all(waits),
+    new Promise((resolve) => setTimeout(resolve, timeoutMs))
+  ]);
 }
 
 export function getSpriteLoadVersion() {
@@ -35,6 +69,13 @@ export const BUILDING_SPRITES = {
   blue_castle: './assets/buildings/blue_castle.png',
   red_castle: './assets/buildings/red_castle.png',
   black_castle: './assets/buildings/black_castle.png',
+  black_tower: './assets/buildings/black_tower.png',
+  black_barracks: './assets/buildings/black_barracks.png',
+  black_archery: './assets/buildings/black_archery.png',
+  black_monastery: './assets/buildings/black_monastery.png',
+  black_house1: './assets/buildings/black_house1.png',
+  black_house2: './assets/buildings/black_house2.png',
+  black_house3: './assets/buildings/black_house3.png',
   blue_house1: './assets/buildings/blue_house1.png',
   blue_house2: './assets/buildings/blue_house2.png',
   blue_house3: './assets/buildings/blue_house3.png',
@@ -63,6 +104,12 @@ export const TERRAIN_SPRITES = {
     './assets/terrain/tree4.png'       // 1536x192 (8 frames de 192x192)
   ],
   stump1: './assets/terrain/stump1.png',
+  stumps: [
+    './assets/terrain/stump1.png',
+    './assets/terrain/stump2.png',
+    './assets/terrain/stump3.png',
+    './assets/terrain/stump4.png'
+  ],
   rocks: [
     './assets/terrain/rock1.png',
     './assets/terrain/rock2.png',
@@ -72,7 +119,8 @@ export const TERRAIN_SPRITES = {
   waterRocks: [
     './assets/terrain/water_rock1.png', // 1024x64 (16 frames de 64)
     './assets/terrain/water_rock2.png',
-    './assets/terrain/water_rock3.png'
+    './assets/terrain/water_rock3.png',
+    './assets/terrain/water_rock4.png'
   ],
   clouds: [
     './assets/terrain/cloud1.png',      // 576x256
@@ -90,11 +138,21 @@ export const TERRAIN_SPRITES = {
   waterBg: './assets/terrain/water_bg.png',       // 64x64
   rubberDuck: './assets/terrain/rubber_duck.png', // 96x32 (3 frames de 32)
   goldStone: './assets/terrain/gold_stone.png',   // 128x128
+  goldStones: [
+    './assets/terrain/gold_stone.png',
+    './assets/terrain/gold_stone2.png',
+    './assets/terrain/gold_stone3.png',
+    './assets/terrain/gold_stone4.png',
+    './assets/terrain/gold_stone5.png',
+    './assets/terrain/gold_stone6.png'
+  ],
   woodPile: './assets/terrain/wood_pile.png',     // 64x64
+  meatResource: './assets/terrain/meat_resource.png', // 64x64
   sheepIdle: './assets/terrain/sheep_idle.png',   // 768x128 (6 frames de 128)
   sheepGrass: './assets/terrain/sheep_grass.png', // 1536x128 (12 frames de 128)
   ruinWall: './assets/terrain/ruin_wall.png',     // 160x112
-  mudPuddle: './assets/terrain/mud_puddle.png'    // 192x128
+  mudPuddle: './assets/terrain/mud_puddle.png',   // 192x128
+  ribbonYellow: './assets/ui/ts_ribbon_yellow.png' // 258x98 (3-slice: 97 | 64 | 97)
 };
 
 export const FX_SPRITES = {
@@ -105,7 +163,7 @@ export const FX_SPRITES = {
 
 // Mapeo de las 7 clases a los spritesheets de Tiny Swords
 export function getUnitSheetSpec(typeId, team) {
-  const t = team === 'red' ? 'red' : 'blue';
+  const t = team === 'red' ? 'red' : (team === 'black' ? 'black' : 'blue');
   switch (typeId) {
     case 'espadachin':
       return {
@@ -143,9 +201,9 @@ export function getUnitSheetSpec(typeId, team) {
       return {
         frameSize: 192,
         drawSize: 76,
-        idle: { src: `./assets/units/${t}/wizard_idle.png`, frames: 6 },
-        run: { src: `./assets/units/${t}/wizard_run.png`, frames: 4 },
-        attack: { src: `./assets/units/${t}/wizard_attack.png`, frames: 11 }
+        idle: { src: t === 'black' ? './assets/units/black/monk_idle.png' : `./assets/units/${t}/wizard_idle.png`, frames: 6 },
+        run: { src: t === 'black' ? './assets/units/black/monk_run.png' : `./assets/units/${t}/wizard_run.png`, frames: 4 },
+        attack: { src: t === 'black' ? './assets/units/black/monk_heal.png' : `./assets/units/${t}/wizard_attack.png`, frames: 11 }
       };
     case 'asesino':
       return {
@@ -175,7 +233,7 @@ export function preloadAllSprites() {
   loadImage(TERRAIN_SPRITES.bush2);
   loadImage(TERRAIN_SPRITES.bush3);
   loadImage(TERRAIN_SPRITES.bush4);
-  loadImage(TERRAIN_SPRITES.stump1);
+  TERRAIN_SPRITES.stumps.forEach(loadImage);
   TERRAIN_SPRITES.trees.forEach(loadImage);
   TERRAIN_SPRITES.rocks.forEach(loadImage);
   TERRAIN_SPRITES.waterRocks.forEach(loadImage);
@@ -184,17 +242,19 @@ export function preloadAllSprites() {
   loadImage(TERRAIN_SPRITES.waterFoam);
   loadImage(TERRAIN_SPRITES.waterBg);
   loadImage(TERRAIN_SPRITES.rubberDuck);
-  loadImage(TERRAIN_SPRITES.goldStone);
+  TERRAIN_SPRITES.goldStones.forEach(loadImage);
   loadImage(TERRAIN_SPRITES.woodPile);
+  loadImage(TERRAIN_SPRITES.meatResource);
   loadImage(TERRAIN_SPRITES.sheepIdle);
   loadImage(TERRAIN_SPRITES.sheepGrass);
   loadImage(TERRAIN_SPRITES.ruinWall);
   loadImage(TERRAIN_SPRITES.mudPuddle);
+  loadImage(TERRAIN_SPRITES.ribbonYellow);
   Object.values(FX_SPRITES).forEach(loadImage);
 
   const unitTypes = ['espadachin', 'escudero', 'lancero', 'arquero', 'mago', 'asesino', 'curandero'];
   unitTypes.forEach((typeId) => {
-    ['blue', 'red'].forEach((team) => {
+    ['blue', 'red', 'black'].forEach((team) => {
       const spec = getUnitSheetSpec(typeId, team);
       if (spec) {
         loadImage(spec.idle.src);

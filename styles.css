@@ -31,6 +31,37 @@ html, body {
   background: radial-gradient(circle at 50% 52%, rgba(10, 30, 34, 0.14) 0%, rgba(8, 24, 28, 0.44) 100%);
 }
 
+/* Cortina inicial + transición de entrada del menú principal */
+.boot-curtain {
+  background: radial-gradient(circle at 50% 45%, #2b8387 0%, #19555b 60%, #10383d 100%);
+  opacity: 1;
+  transition: opacity 0.38s ease-out;
+}
+
+.boot-curtain.is-ready {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.home-enter-header,
+.home-enter-menu {
+  transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1), transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.home-enter-menu {
+  transition-delay: 0.08s;
+}
+
+#homeOverlay.home-booting .home-enter-header {
+  opacity: 0;
+  transform: translateY(-10px) scale(0.96);
+}
+
+#homeOverlay.home-booting .home-enter-menu {
+  opacity: 0;
+  transform: translateY(14px) scale(0.96);
+}
+
 #gameCabinet.in-menu > header,
 #gameCabinet.in-menu > footer,
 #gameCabinet.in-menu #fightBtn,
@@ -157,24 +188,45 @@ canvas {
 
 .ts-blade-sheen {
   position: absolute;
-  top: 12px;
-  bottom: 12px;
-  left: -6px;
+  top: 14px;
+  bottom: 14px;
+  left: -12px;
   right: -54px;
   overflow: hidden;
   pointer-events: none;
-  clip-path: polygon(0% 0%, calc(100% - 46px) 0%, 100% 50%, calc(100% - 46px) 100%, 0% 100%);
+  clip-path: polygon(
+    4px 0%,
+    calc(100% - 29px) 0%,
+    calc(100% - 21px) 10%,
+    calc(100% - 12px) 27%,
+    100% 50%,
+    calc(100% - 12px) 73%,
+    calc(100% - 21px) 90%,
+    calc(100% - 29px) 100%,
+    4px 100%,
+    0% 90%,
+    0% 10%
+  );
 }
 
 .ts-blade-sheen::after {
   content: '';
   position: absolute;
-  top: -20%;
-  left: -55%;
-  width: 38%;
-  height: 140%;
-  background: linear-gradient(105deg, transparent 0%, rgba(255, 255, 255, 0.78) 50%, transparent 100%);
-  transform: skewX(-22deg);
+  top: -10%;
+  left: -45%;
+  width: 34%;
+  height: 120%;
+  background: linear-gradient(
+    105deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.14) 22%,
+    rgba(255, 253, 240, 0.85) 44%,
+    rgba(255, 255, 255, 0.92) 50%,
+    rgba(255, 253, 240, 0.25) 58%,
+    rgba(255, 255, 255, 0.55) 68%,
+    transparent 82%
+  );
+  transform: skewX(-24deg);
   animation: tsAmbientSheen 4.8s ease-in-out infinite;
 }
 
@@ -516,4 +568,50 @@ canvas {
   border: 1.5px solid #1e1b18;
   display: inline-block;
   flex-shrink: 0;
+}
+
+/* Globos de diálogo ambientales + easter eggs en el mapa de Campaña */
+.campaign-speech-bubble {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  background: #f6ebd2;
+  color: #2b170b;
+  border: 1.5px solid #2b170b;
+  border-radius: 5px;
+  padding: 2px 7px;
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 9.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 2px 2px 0 rgba(20, 12, 6, 0.35);
+  transition: opacity 0.2s ease;
+}
+
+.campaign-speech-bubble::after {
+  content: '';
+  position: absolute;
+  left: var(--tail-x, 50%);
+  bottom: -5px;
+  transform: translateX(-50%);
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid #2b170b;
+}
+
+/* Cartel de madera/pergamino integrado para edificios especiales construidos */
+.campaign-signpost {
+  transform: translateY(10px);
+  padding: 1.5px 6px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #faf0d7, #e8d5a7);
+  border: 1.5px solid #4a2c16;
+  color: #3a1f0d;
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  box-shadow: 0 2px 3px rgba(18, 10, 4, 0.45);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
 }

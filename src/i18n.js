@@ -43,7 +43,7 @@ const STRINGS = {
   es: {
     // Home
     mode_defense_title: 'Defiende la Torre',
-    mode_defense_sub: 'Campaña de 10 batallas y jefes',
+    mode_defense_sub: 'Campaña por actos y jefes',
     mode_skirmish_title: 'Escaramuza vs IA',
     mode_skirmish_sub: 'Elige mapa y derriba el castillo enemigo',
     mode_mp_title: '1v1 con Amigos',
@@ -141,6 +141,42 @@ const STRINGS = {
     bld_btn_need_stars: 'Faltan ⭐ ({avail}/{cost}⭐)',
     bld_locked_toast: 'Completa el Nivel {n} para desbloquear esta parcela.',
 
+    // Campaign Meta-Progression (Upgrades, Talents, Unit Unlocks & War Gold)
+    upg_btn: 'Mejoras',
+    upg_title: 'Cuartel de Mejoras',
+    upg_tab_troops: 'Tropas',
+    upg_tab_talents: 'Talentos',
+    upg_hint: 'Solo aplica en Campaña. Ganas Oro de Guerra incluso al caer.',
+    upg_lvl_badge: 'Nv.{lvl}/3',
+    upg_max_badge: '★ MÁX',
+    upg_troop_bonus: '+{pct}% Vida y Daño',
+    upg_healer_bonus: '+{pct}% Vida y Curación',
+    upg_troop_next: 'Siguiente: +{pct}%',
+    upg_locked_stage: 'Nivel {n}',
+    upg_locked_toast: 'Desbloquea esta tropa al llegar al Nivel {n} de Campaña.',
+    upg_need_gold: 'Necesitas {cost} de Oro de Guerra.',
+    upg_upgraded_toast: '{name} mejorado a Nv.{lvl}!',
+    upg_talent_treasury_name: 'Tesoro de Guerra',
+    upg_talent_treasury_desc: '+2 oro inicial por nivel en Campaña.',
+    upg_talent_bastion_name: 'Bastión Reforzado',
+    upg_talent_bastion_desc: '+60 HP máximo a tu Torre por nivel.',
+    upg_talent_spoils_name: 'Botín de Batalla',
+    upg_talent_spoils_desc: '+20% Oro de Guerra en victorias y derrotas.',
+    victory_war_gold: '+{n} Oro de Guerra',
+    victory_unlock_unit: '¡Nueva tropa desbloqueada: {name}!',
+    act_short_1: 'Acto I',
+    act_short_2: 'Acto II',
+    act_short_3: 'Acto III',
+    act_short_4: 'Acto IV',
+    campaign_side_badge: 'Desvío {n}',
+    mode_normal: 'Normal',
+    mode_heroic: 'Heroico',
+    mode_iron: 'Hierro',
+    mode_heroic_meta: 'HEROICO · Torre 1 HP · Enemigos +22% · +1★',
+    mode_iron_meta: 'HIERRO · 1 mega-oleada · Sin Magos · +1★',
+    iron_no_mage_toast: 'Modo Hierro: los Magos están prohibidos en este desafío.',
+    act_locked_toast: 'Derrota al Jefe del Acto anterior para desbloquear este Acto.',
+
     // Multiplayer modal
     mp_title: 'Multijugador 1v1',
     mp_create: '👑 Crear Sala (Equipo Azul)',
@@ -218,13 +254,40 @@ const STRINGS = {
     toast_wave_start: '🏰 ¡Oleada {w}: {title}!',
     toast_refunded: 'Reembolsado +{n}🪙',
     map_legend_defense: 'Nv.{id} · Ol.{w}/{max} ({title}): {preview}',
-    canvas_level_up: '¡NIVEL {n}!'
+    canvas_level_up: '¡NIVEL {n}!',
+
+    // Diálogos ambientales y easter eggs del mapa de Campaña
+    map_say_monk_1: '¡La luz nos guarda!',
+    map_say_monk_2: 'Paz en la aldea...',
+    map_say_miner_1: '¡Una veta de oro!',
+    map_say_miner_2: '¡Para el tesoro real!',
+    map_say_guard1_1: '¡Fuerte a la vista!',
+    map_say_guard1_2: '¡Nadie pasa hoy!',
+    map_say_ambush_1: '¡Shhh... ahí vienen!',
+    map_say_ambush_2: '¡Emboscada lista!',
+    map_say_bridge_1: '¡Este puente cruje!',
+    map_say_bridge_2: '¡Peaje o combate!',
+    map_say_lumber_1: '¿Oíste un ruido?',
+    map_say_lumber_2: '¡A cortar leña!',
+    map_say_sniper_1: '¡Te tengo en mira!',
+    map_say_sniper_2: '¡Un paso más...!',
+    map_say_pit_1: '¡De aquí no pasas!',
+    map_say_pit_2: '¡La fosa es nuestra!',
+    map_say_citadel_1: '¡La Ciudadela jamás cae!',
+    map_say_citadel_2: '¡Por el Rey de Hierro!',
+    map_egg_sheep_1: '¡Beee!',
+    map_egg_sheep_2: '¡Beee...!',
+    map_egg_sheep_3: '¿Otra vez?',
+    map_egg_sheep_4: '¡Para ya!',
+    map_egg_sheep_boom: '¡BEEE-OOM!',
+    map_egg_duck_quack: '¡Cuac!',
+    map_egg_duck_boss: '¡Soy el Jefe Secreto!'
   },
 
   en: {
     // Home
     mode_defense_title: 'Defend the Tower',
-    mode_defense_sub: '10-battle campaign & bosses',
+    mode_defense_sub: 'Story campaign & bosses',
     mode_skirmish_title: 'Skirmish vs AI',
     mode_skirmish_sub: 'Pick a map & destroy the enemy castle',
     mode_mp_title: '1v1 with Friends',
@@ -322,6 +385,42 @@ const STRINGS = {
     bld_btn_need_stars: 'Need ⭐ ({avail}/{cost}⭐)',
     bld_locked_toast: 'Complete Stage {n} to unlock this plot.',
 
+    // Campaign Meta-Progression (Upgrades, Talents, Unit Unlocks & War Gold)
+    upg_btn: 'Upgrades',
+    upg_title: 'War Upgrades',
+    upg_tab_troops: 'Troops',
+    upg_tab_talents: 'Talents',
+    upg_hint: 'Campaign only. Earn War Gold from every battle, even in defeat.',
+    upg_lvl_badge: 'Lv.{lvl}/3',
+    upg_max_badge: '★ MAX',
+    upg_troop_bonus: '+{pct}% HP & DMG',
+    upg_healer_bonus: '+{pct}% HP & Heal',
+    upg_troop_next: 'Next: +{pct}%',
+    upg_locked_stage: 'Stage {n}',
+    upg_locked_toast: 'Unlocks when reaching Campaign Stage {n}.',
+    upg_need_gold: 'Need {cost} War Gold.',
+    upg_upgraded_toast: '{name} upgraded to Lv.{lvl}!',
+    upg_talent_treasury_name: 'War Treasury',
+    upg_talent_treasury_desc: '+2 starting gold per level in Campaign.',
+    upg_talent_bastion_name: 'Fortified Bastion',
+    upg_talent_bastion_desc: '+60 max Tower HP per level.',
+    upg_talent_spoils_name: 'Battle Spoils',
+    upg_talent_spoils_desc: '+20% War Gold from victories & defeats.',
+    victory_war_gold: '+{n} War Gold',
+    victory_unlock_unit: 'New troop unlocked: {name}!',
+    act_short_1: 'Act I',
+    act_short_2: 'Act II',
+    act_short_3: 'Act III',
+    act_short_4: 'Act IV',
+    campaign_side_badge: 'Side {n}',
+    mode_normal: 'Normal',
+    mode_heroic: 'Heroic',
+    mode_iron: 'Iron',
+    mode_heroic_meta: 'HEROIC · 1 HP Tower · Enemies +22% · +1★',
+    mode_iron_meta: 'IRON · 1 mega-wave · No Mages · +1★',
+    iron_no_mage_toast: 'Iron Mode: Mages are forbidden in this challenge.',
+    act_locked_toast: 'Defeat the previous Act Boss to unlock this Act.',
+
     // Multiplayer modal
     mp_title: '1v1 Multiplayer',
     mp_create: '👑 Create Room (Blue Team)',
@@ -399,7 +498,34 @@ const STRINGS = {
     toast_wave_start: '🏰 Wave {w}: {title}!',
     toast_refunded: 'Refunded +{n}🪙',
     map_legend_defense: 'St.{id} · W.{w}/{max} ({title}): {preview}',
-    canvas_level_up: 'LEVEL {n}!'
+    canvas_level_up: 'LEVEL {n}!',
+
+    // Campaign map ambient dialogues & easter eggs
+    map_say_monk_1: 'The light protects us!',
+    map_say_monk_2: 'Peace in the village...',
+    map_say_miner_1: 'A vein of pure gold!',
+    map_say_miner_2: 'For the royal treasury!',
+    map_say_guard1_1: 'Fort up ahead!',
+    map_say_guard1_2: 'None shall pass today!',
+    map_say_ambush_1: 'Shhh... here they come!',
+    map_say_ambush_2: 'Ambush is ready!',
+    map_say_bridge_1: 'This bridge creaks!',
+    map_say_bridge_2: 'Pay toll or fight!',
+    map_say_lumber_1: 'Did you hear that?',
+    map_say_lumber_2: 'Time to chop wood!',
+    map_say_sniper_1: 'Got you in my sights!',
+    map_say_sniper_2: 'One more step...!',
+    map_say_pit_1: 'You shall not pass!',
+    map_say_pit_2: 'The pit is ours!',
+    map_say_citadel_1: 'The Citadel never falls!',
+    map_say_citadel_2: 'For the Iron King!',
+    map_egg_sheep_1: 'Baaa!',
+    map_egg_sheep_2: 'Baaa...!',
+    map_egg_sheep_3: 'Again?!',
+    map_egg_sheep_4: 'Stop that!',
+    map_egg_sheep_boom: 'BAA-OOM!',
+    map_egg_duck_quack: 'Quack!',
+    map_egg_duck_boss: 'I\'m the Secret Boss!'
   }
 };
 
@@ -675,17 +801,17 @@ export function tBuilding(buildingId) {
 const REGIONS_I18N = {
   es: {
     pradera: 'Pradera del Alba',
-    puentes: 'Piedragris',
+    puentes: 'Puentes de Piedragris',
     bosque: 'Sendas de Sombra',
     colina: 'Desfiladero',
-    ruinas: 'Ciudadela de Ceniza'
+    ruinas: 'Bastión de Hierro'
   },
   en: {
     pradera: 'Dawn Meadow',
-    puentes: 'Greystone',
+    puentes: 'Greystone Bridges',
     bosque: 'Shadow Trails',
     colina: 'High Pass',
-    ruinas: 'Ashen Citadel'
+    ruinas: 'Iron Bastion'
   }
 };
 
@@ -695,16 +821,30 @@ export function tRegion(biomeId) {
 }
 
 const STAGES_EN = {
-  1: { name: 'Dawn Trail', waves: ['Raiders', 'Escort', 'Final Assault'] },
-  2: { name: 'Mill Bend', waves: ['Vanguard', 'Swift Horde', 'Formation'] },
-  3: { name: 'Greystone Bridges', waves: ['Twin Crossing', 'River Leap', 'Armored Bridge'] },
-  4: { name: 'River Storm', waves: ['Spears & Steel', 'River Charge', 'Night Pincer', 'Bridge Siege'] },
-  5: { name: 'BOSS: Shadow Trail', waves: ['Shadows', 'Hunters', 'Heavy Guard', 'BOSS: Shield Captain'] },
-  6: { name: 'Cursed Thicket', waves: ['Ambush', 'Living Wall', 'Dark Blade', 'Forest Fury'] },
-  7: { name: 'Pass Rampart', waves: ['Summit Assault', 'Pass Wave', 'Heavy Ram', 'Supreme Phalanx'] },
-  8: { name: 'Hill Bastion', waves: ['Heavy Vanguard', 'Daggers in Mist', 'Steel Wall', 'MINIBOSS: Royal Charge'] },
-  9: { name: 'Swamp Ruins', waves: ['Mud Horde', 'Broken Walls', 'Mire Assassins', 'Ancient Legion', 'Final Clash'] },
-  10: { name: 'FINAL BOSS: Ashen Citadel', waves: ['Imperial Vanguard', 'Royal Shadows', 'Spear Wall', 'Ashen Assault', 'FINAL BOSS: Warlords'] }
+  1:  { name: 'Dawn Trail', waves: ['Raiders', 'Escort', 'Final Assault'] },
+  2:  { name: 'Mill Bend', waves: ['Vanguard', 'Swift Horde', 'Formation'] },
+  3:  { name: 'Oak Ford', waves: ['Scouts', 'Firm Line', 'Oak Charge'] },
+  4:  { name: 'BOSS: Green Fort', waves: ['Outriders', 'Green Wall', 'BOSS: Dawn Lord'] },
+  5:  { name: 'Smuggler Cove', waves: ['Corsairs', 'Ambush', 'Final Spoils'] },
+  6:  { name: 'Forgotten Tower', waves: ['Watchmen', 'High Assault', 'Last Guard'] },
+  7:  { name: 'North Pier', waves: ['Twin Crossing', 'Water Leap', 'Armored Bridge'] },
+  8:  { name: 'Twin Bridges', waves: ['Spears & Steel', 'River Charge', 'Night Pincer', 'Bridge Siege'] },
+  9:  { name: 'River Storm', waves: ['Iron Wave', 'River Shadows', 'Grey Phalanx', 'Final Storm'] },
+  10: { name: 'BOSS: King\'s Crossing', waves: ['Royal Escort', 'Ford Daggers', 'Bridge Wall', 'BOSS: River Captain'] },
+  11: { name: 'Toll Island', waves: ['Mercenaries', 'Armored', 'Final Toll'] },
+  12: { name: 'Broken Dam', waves: ['Breach', 'Avalanche', 'Containment'] },
+  13: { name: 'Dark Edge', waves: ['Shadows', 'Hunters', 'Heavy Guard', 'Green Fury'] },
+  14: { name: 'Cursed Thicket', waves: ['Ambush', 'Living Wall', 'Dark Blade', 'Forest Fury'] },
+  15: { name: 'Gorge Rampart', waves: ['Summit Assault', 'Pass Wave', 'Heavy Ram', 'Supreme Phalanx'] },
+  16: { name: 'BOSS: Shield Captain', waves: ['Heavy Vanguard', 'Daggers in Mist', 'Steel Wall', 'BOSS: Shield Captain'] },
+  17: { name: 'Wolf Den', waves: ['The Pack', 'The Hunt', 'Shadow Alpha'] },
+  18: { name: 'Hill Altar', waves: ['Guardians', 'Onslaught', 'Altar Trial'] },
+  19: { name: 'Broken Wall', waves: ['Mud Horde', 'Broken Walls', 'Mire Assassins', 'Ancient Legion'] },
+  20: { name: 'Ancient Swamp', waves: ['Mire & Steel', 'Swamp Shadows', 'Royal Charge', 'Final Clash'] },
+  21: { name: 'Iron Bastion', waves: ['Imperial Vanguard', 'Royal Shadows', 'Spear Wall', 'Iron Assault'] },
+  22: { name: 'FINAL BOSS: Ashen Citadel', waves: ['Imperial Vanguard', 'Royal Shadows', 'Spear Wall', 'Ashen Assault', 'FINAL BOSS: Warlords'] },
+  23: { name: 'Siege Pit', waves: ['The Pit', 'Relentless', 'Pit Lords'] },
+  24: { name: 'Kings\' Tower', waves: ['Eternal Guard', 'Royal Shadow', 'Judgment of Kings'] }
 };
 
 export function tStageName(stage) {

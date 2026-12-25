@@ -53,13 +53,15 @@ export function createMapDecor() {
   return { tiles, pebbles };
 }
 
-export function createInitialDefenseState(stageId = 1) {
+export function createInitialDefenseState(stageId = 1, challengeMode = 'normal') {
   const stage = getStageDef(stageId);
   const kb = getKingdomBonuses();
+  const mode = challengeMode === 'heroic' || challengeMode === 'iron' ? challengeMode : 'normal';
   return {
     stageId: stage.id,
+    challengeMode: mode,
     wave: 1,
-    maxWaves: stage.waves.length,
+    maxWaves: mode === 'iron' ? 1 : stage.waves.length,
     waveTime: 0,
     spawnQueue: [],
     towerCooldown: 0,
@@ -71,7 +73,10 @@ export function createInitialDefenseState(stageId = 1) {
     meleeHpMult: kb.meleeHpMult,
     archerDmgMult: kb.archerDmgMult,
     magicHealMult: kb.magicHealMult,
+    unitMults: kb.unitMults,
     earnedStars: 0,
+    earnedWarGold: 0,
+    unlockedUnit: null,
     awaitingPerk: false,
     perkChoices: []
   };
@@ -120,16 +125,20 @@ export function resetMatchState(state) {
   state.ready = { blue: false, red: false };
   const isDefense = state.gameMode === 'defense';
   const stage = isDefense ? getStageDef(state.defense?.stageId || 1) : null;
+  const challengeMode = isDefense ? (state.defense?.challengeMode || 'normal') : 'normal';
   const kb = isDefense ? getKingdomBonuses() : null;
-  state.blueGold = isDefense ? stage.startGold + kb.startGoldBonus : INITIAL_GOLD;
+  const modeGoldBonus = challengeMode === 'iron' ? 10 : (challengeMode === 'heroic' ? 4 : 0);
+  state.blueGold = isDefense ? stage.startGold + kb.startGoldBonus + modeGoldBonus : INITIAL_GOLD;
   state.redGold = INITIAL_GOLD;
-  state.banners.blue.maxHp = isDefense ? TOWER_BASE_HP + kb.towerHpBonus : BANNER_MAX_HP;
+  state.banners.blue.maxHp = isDefense
+    ? (challengeMode === 'heroic' ? 1 : TOWER_BASE_HP + kb.towerHpBonus)
+    : BANNER_MAX_HP;
   state.banners.blue.hp = state.banners.blue.maxHp;
   state.banners.blue.hitFlash = 0;
   state.banners.red.maxHp = BANNER_MAX_HP;
   state.banners.red.hp = state.banners.red.maxHp;
   state.banners.red.hitFlash = 0;
-  state.defense = createInitialDefenseState(stage ? stage.id : 1);
+  state.defense = createInitialDefenseState(stage ? stage.id : 1, challengeMode);
   if (isDefense && stage) {
     state.currentMap = stage.map;
   }

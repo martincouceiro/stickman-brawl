@@ -24,23 +24,37 @@ import {
   applySnapshot
 } from './network.js';
 import { getUnitSvg } from './icons.js';
-import { preloadAllSprites } from './sprites.js';
+import { preloadAllSprites, whenHomeSpritesReady } from './sprites.js';
 import { renderHomeClash, triggerHomeClash } from './homeClash.js';
 import { renderHomeScene } from './homeScene.js';
 import {
+  CAMPAIGN_ACTS,
   CAMPAIGN_STAGES,
   CAMPAIGN_BUILDINGS,
+  CAMPAIGN_TALENTS,
+  CAMPAIGN_UNIT_UPGRADE_COSTS,
   getStageDef,
+  getStagesByAct,
   buildStageWaveQueue,
   loadCampaignProgress,
+  getMaxCampaignStars,
   getTotalCampaignStars,
   getAvailableStars,
+  isStageUnlocked,
+  isActUnlocked,
+  isChallengeUnlocked,
   isBuildingPlotUnlocked,
   upgradeCampaignBuilding,
+  isCampaignUnitUnlocked,
+  getUnitUnlockStage,
+  upgradeCampaignUnit,
+  upgradeCampaignTalent,
+  hasAffordableCampaignUpgrade,
   getKingdomBonuses,
-  resetCampaignProgress
+  resetCampaignProgress,
+  unlockAllCampaignProgress
 } from './defense.js';
-import { renderCampaignBackdrop, triggerCampaignLevelUpFx } from './campaignMap.js';
+import { renderCampaignBackdrop, triggerCampaignLevelUpFx, handleCampaignMapClick } from './campaignMap.js';
 import {
   getLang,
   toggleLang,
@@ -57,8 +71,11 @@ import {
 } from './i18n.js';
 
 const state = createInitialState();
-let campaignUnlockedCache = 1;
+let campaignProgCache = loadCampaignProgress();
+let activeCampaignActId = 1;
+let selectedChallengeMode = 'normal';
 let activeBuildingModalId = null;
+let activeUpgradesTab = 'troops';
 let cachedCanvasRect = null;
 const lastNetSfxTime = {};
 const viewport = { scale: 1, offsetX: 0, offsetY: 0 };
@@ -380,7 +397,7 @@ function updateHomeStarsBadge() {
   const totalStars = getTotalCampaignStars();
   const badge = document.getElementById('homeBestWaveBadge');
   if (totalStars > 0) {
-    badge.textContent = `⭐ ${totalStars}/${CAMPAIGN_STAGES.length * 3}`;
+    badge.textContent = `★ ${totalStars}/${getMaxCampaignStars()}`;
     badge.classList.remove('hidden');
   } else {
     badge.classList.add('hidden');
@@ -435,48 +452,214 @@ function closeBuildingModal() {
   document.getElementById('buildingModal').classList.add('hidden');
 }
 
-function getCampaignBannerSvg(variant) {
-  // Banderín medieval estilo Kingdom Rush / Tiny Swords (contorno grueso #181425)
-  const palette = variant === 'blue'
-    ? { main: '#2563eb', dark: '#1d4ed8', light: '#60a5fa', trim: '#fbbf24' }
-    : variant === 'red'
-      ? { main: '#dc2626', dark: '#991b1b', light: '#f87171', trim: '#fbbf24' }
-      : { main: '#64748b', dark: '#475569', light: '#94a3b8', trim: '#cbd5e1' };
+function openCampaignUpgradesModal(tab = activeUpgradesTab) {
+  activeUpgradesTab = tab === 'talents' ? 'talents' : 'troops';
+  renderCampaignUpgradesModal();
+  document.getElementById('campaignUpgradesModal').classList.remove('hidden');
+}
 
-  return `<svg viewBox="0 0 44 52" class="w-10 h-12 drop-shadow-[0_4px_4px_rgba(0,0,0,0.45)]" aria-hidden="true">
-    <ellipse cx="14" cy="48" rx="8" ry="3" fill="rgba(0,0,0,0.28)"/>
-    <rect x="11" y="8" width="5" height="40" rx="2" fill="#8b5a2b" stroke="#181425" stroke-width="2.6"/>
-    <circle cx="13.5" cy="6.5" r="4.2" fill="${palette.trim}" stroke="#181425" stroke-width="2.4"/>
-    <path d="M16 11 L40 14 L34 23 L40 32 L16 34 Z" fill="${palette.main}" stroke="#181425" stroke-width="2.6" stroke-linejoin="round"/>
-    <path d="M16 25 L36 27 L40 32 L16 34 Z" fill="${palette.dark}"/>
-    <path d="M17 13 L37 15.5 L35 18.5 L17 16.5 Z" fill="${palette.light}" opacity="0.65"/>
-    <path d="M22 17 L29 18 L29 24 C29 27 25.5 28.5 25.5 28.5 C25.5 28.5 22 27 22 24 Z" fill="${palette.trim}" stroke="#181425" stroke-width="1.8" stroke-linejoin="round"/>
-  </svg>`;
+function closeCampaignUpgradesModal() {
+  document.getElementById('campaignUpgradesModal').classList.add('hidden');
+}
+
+function renderCampaignUpgradesModal() {
+  const prog = loadCampaignProgress();
+  const gold = prog.warGold || 0;
+  const goldEl = document.getElementById('upgModalWarGold');
+  if (goldEl) goldEl.textContent = String(gold);
+
+  const tabTroops = document.getElementById('upgTabTroops');
+  const tabTalents = document.getElementById('upgTabTalents');
+  if (tabTroops && tabTalents) {
+    tabTroops.className = `${activeUpgradesTab === 'troops' ? 'ts-btn-blue-sm' : 'ts-paper-btn-sm'} font-game text-xs py-0.5 leading-none`;
+    tabTalents.className = `${activeUpgradesTab === 'talents' ? 'ts-btn-blue-sm' : 'ts-paper-btn-sm'} font-game text-xs py-0.5 leading-none`;
+  }
+
+  const list = document.getElementById('campaignUpgradesList');
+  if (!list) return;
+  list.innerHTML = '';
+
+  if (activeUpgradesTab === 'troops') {
+    UNIT_ORDER.forEach((typeId) => {
+      const unlocked = isCampaignUnitUnlocked(typeId, prog);
+      const reqStage = getUnitUnlockStage(typeId);
+      const lvl = Math.min(3, Math.max(0, Number(prog.unitUpgrades?.[typeId] || 0)));
+      const maxed = lvl >= 3;
+      const cost = maxed ? 0 : CAMPAIGN_UNIT_UPGRADE_COSTS[lvl];
+      const canBuy = unlocked && !maxed && gold >= cost;
+      const uText = tUnit(typeId);
+      const bonusKey = typeId === 'curandero' ? 'upg_healer_bonus' : 'upg_troop_bonus';
+
+      const row = document.createElement('div');
+      row.className = `flex items-center justify-between gap-2 bg-[#efe2be] border-2 border-[#231d19] rounded-2xl px-2.5 py-2 text-[#2c1a0e] shadow-inner ${unlocked ? '' : 'opacity-65'}`;
+
+      const subText = !unlocked
+        ? t('upg_locked_toast', { n: reqStage })
+        : maxed
+          ? t(bonusKey, { pct: lvl * 10 })
+          : `${lvl > 0 ? t(bonusKey, { pct: lvl * 10 }) + ' · ' : ''}${t('upg_troop_next', { pct: (lvl + 1) * 10 })}`;
+
+      row.innerHTML = `
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="w-11 h-11 rounded-xl bg-[#e3cba0] border-2 border-[#5e361c] flex items-center justify-center shrink-0 overflow-hidden ${unlocked ? '' : 'grayscale'}">
+            ${getUnitSvg(typeId, 'blue')}
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="font-game text-xs font-bold text-[#2b170b] truncate">${uText.name}</span>
+              <span class="font-game text-[9px] px-1.5 py-0.5 rounded-md ${maxed ? 'bg-[#d9a648] text-[#2b170b]' : 'bg-[#3a200f] text-amber-200'} shrink-0">
+                ${!unlocked ? t('upg_locked_stage', { n: reqStage }) : (maxed ? t('upg_max_badge') : t('upg_lvl_badge', { lvl }))}
+              </span>
+            </div>
+            <div class="text-[10px] text-[#5c391d] leading-tight mt-0.5 truncate">${subText}</div>
+          </div>
+        </div>
+        <button data-upg-unit="${typeId}" class="${maxed ? 'ts-paper-btn-sm' : (canBuy ? 'ts-btn-blue-sm' : 'ts-paper-btn-sm')} font-game text-[11px] px-2 py-0 shrink-0 leading-none inline-flex items-center gap-1 whitespace-nowrap" ${(!unlocked || maxed || !canBuy) ? 'disabled' : ''}>
+          ${!unlocked ? t('upg_locked_stage', { n: reqStage }) : (maxed ? t('upg_max_badge') : `<img src="./assets/ui/icon_coin.png" alt="" class="ui-icon w-3 h-3"><span>${cost}</span>`)}
+        </button>
+      `;
+
+      const btn = row.querySelector('[data-upg-unit]');
+      if (btn && unlocked && !maxed) {
+        btn.addEventListener('click', () => {
+          Sound.init();
+          const res = upgradeCampaignUnit(typeId);
+          if (res.ok) {
+            Sound.play('win');
+            showToast(t('upg_upgraded_toast', { name: uText.name, lvl: res.newLevel }));
+            renderCampaignUpgradesModal();
+            renderCampaignMap();
+          } else {
+            Sound.play('invalid');
+            showToast(t('upg_need_gold', { cost }));
+          }
+        });
+      }
+      list.appendChild(row);
+    });
+  } else {
+    CAMPAIGN_TALENTS.forEach((tal) => {
+      const lvl = Math.min(3, Math.max(0, Number(prog.talents?.[tal.id] || 0)));
+      const maxed = lvl >= 3;
+      const cost = maxed ? 0 : tal.costs[lvl];
+      const canBuy = !maxed && gold >= cost;
+      const tName = t(`upg_talent_${tal.id}_name`);
+      const tDesc = t(`upg_talent_${tal.id}_desc`);
+
+      const row = document.createElement('div');
+      row.className = 'flex items-center justify-between gap-2 bg-[#efe2be] border-2 border-[#231d19] rounded-2xl px-2.5 py-2 text-[#2c1a0e] shadow-inner';
+      row.innerHTML = `
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-[#3a200f] border-2 border-[#c88d3a] flex items-center justify-center shrink-0">
+            <img src="${tal.icon}" alt="" class="ui-icon w-6 h-6">
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="font-game text-xs font-bold text-[#2b170b] truncate">${tName}</span>
+              <span class="font-game text-[9px] px-1.5 py-0.5 rounded-md ${maxed ? 'bg-[#d9a648] text-[#2b170b]' : 'bg-[#3a200f] text-amber-200'} shrink-0">
+                ${maxed ? t('upg_max_badge') : t('upg_lvl_badge', { lvl })}
+              </span>
+            </div>
+            <div class="text-[10px] text-[#5c391d] leading-tight mt-0.5">${tDesc}</div>
+          </div>
+        </div>
+        <button data-upg-talent="${tal.id}" class="${maxed ? 'ts-paper-btn-sm' : (canBuy ? 'ts-btn-blue-sm' : 'ts-paper-btn-sm')} font-game text-[11px] px-2 py-0 shrink-0 leading-none inline-flex items-center gap-1 whitespace-nowrap" ${(maxed || !canBuy) ? 'disabled' : ''}>
+          ${maxed ? t('upg_max_badge') : `<img src="./assets/ui/icon_coin.png" alt="" class="ui-icon w-3 h-3"><span>${cost}</span>`}
+        </button>
+      `;
+
+      const btn = row.querySelector('[data-upg-talent]');
+      if (btn && !maxed) {
+        btn.addEventListener('click', () => {
+          Sound.init();
+          const res = upgradeCampaignTalent(tal.id);
+          if (res.ok) {
+            Sound.play('win');
+            showToast(t('upg_upgraded_toast', { name: tName, lvl: res.newLevel }));
+            renderCampaignUpgradesModal();
+            renderCampaignMap();
+          } else {
+            Sound.play('invalid');
+            showToast(t('upg_need_gold', { cost }));
+          }
+        });
+      }
+      list.appendChild(row);
+    });
+  }
+}
+
+function getCampaignStageNodeHtml(st, unlocked, stars) {
+  if (st.isBossStage && !st.isSideStage) {
+    const bossSrc = (st.id === 22 || stars <= 0) ? './assets/buildings/black_castle.png' : './assets/buildings/blue_castle.png';
+    return `<img src="${bossSrc}" alt="Nivel ${st.id}" class="drop-shadow-[0_4px_4px_rgba(0,0,0,0.45)] ${unlocked ? '' : 'grayscale brightness-75 opacity-75'}" style="width:60px;height:auto;image-rendering:pixelated;">`;
+  }
+  if (st.isSideStage) {
+    return `<img src="./assets/buildings/red_tower.png" alt="Nivel ${st.id}" class="drop-shadow-[0_4px_4px_rgba(0,0,0,0.45)] ${unlocked ? '' : 'grayscale brightness-75 opacity-75'}" style="width:28px;height:auto;image-rendering:pixelated;">`;
+  }
+  const enemyTower = st.act === 4 ? './assets/buildings/black_tower.png' : './assets/buildings/red_tower.png';
+  const towerSrc = stars > 0 ? './assets/buildings/blue_tower.png' : enemyTower;
+  return `<img src="${towerSrc}" alt="Nivel ${st.id}" class="drop-shadow-[0_4px_4px_rgba(0,0,0,0.45)] ${unlocked ? '' : 'grayscale brightness-75 opacity-75'}" style="width:28px;height:auto;image-rendering:pixelated;">`;
 }
 
 function renderCampaignMap() {
   const prog = loadCampaignProgress();
-  campaignUnlockedCache = prog.unlockedStage;
+  campaignProgCache = prog;
   const totalStars = getTotalCampaignStars();
   const availStars = getAvailableStars();
-  document.getElementById('campaignTotalStars').textContent = `${totalStars}/${CAMPAIGN_STAGES.length * 3}`;
-  document.getElementById('campaignAvailStars').textContent = `${availStars}⭐`;
+  document.getElementById('campaignTotalStars').textContent = `${totalStars}/${getMaxCampaignStars()} ★`;
+  document.getElementById('campaignAvailStars').textContent = `${availStars} ★`;
+  const warGoldEl = document.getElementById('campaignWarGoldDisplay');
+  if (warGoldEl) warGoldEl.textContent = String(prog.warGold || 0);
+  const upgDot = document.getElementById('campaignUpgradesDot');
+  if (upgDot) upgDot.classList.toggle('hidden', !hasAffordableCampaignUpgrade(prog));
 
-  // Asegurar que el nivel seleccionado esté desbloqueado
-  if (selectedCampaignStageId > prog.unlockedStage) {
-    selectedCampaignStageId = prog.unlockedStage;
+  // Renderizar pestañas de los 4 Actos
+  const tabsEl = document.getElementById('campaignActTabs');
+  if (tabsEl) {
+    tabsEl.innerHTML = '';
+    CAMPAIGN_ACTS.forEach((act) => {
+      const unlocked = isActUnlocked(act.id, prog);
+      const isActive = act.id === activeCampaignActId;
+      const btn = document.createElement('button');
+      btn.className = `${isActive ? 'ts-btn-blue-sm' : 'ts-paper-btn-sm'} font-game text-[10px] py-0 leading-none truncate ${unlocked ? '' : 'opacity-55'}`;
+      btn.textContent = t(`act_short_${act.id}`);
+      btn.addEventListener('click', () => {
+        Sound.init();
+        if (!unlocked) {
+          Sound.play('invalid');
+          showToast(t('act_locked_toast'));
+          return;
+        }
+        activeCampaignActId = act.id;
+        const actStages = getStagesByAct(act.id);
+        const firstUnlocked = actStages.find((s) => isStageUnlocked(s, prog) && !prog.stars?.[s.id]) || actStages[0];
+        if (firstUnlocked) selectedCampaignStageId = firstUnlocked.id;
+        selectedChallengeMode = 'normal';
+        renderCampaignMap();
+      });
+      tabsEl.appendChild(btn);
+    });
   }
 
-  // 1. Renderizar fondo animado del archipiélago Tiny Swords en el Canvas
-  const campaignCanvas = document.getElementById('campaignCanvas');
-  renderCampaignBackdrop(campaignCanvas, prog.unlockedStage, performance.now() / 1000);
+  const actStages = getStagesByAct(activeCampaignActId);
+  if (!actStages.some((s) => s.id === selectedCampaignStageId) || !isStageUnlocked(selectedCampaignStageId, prog)) {
+    const fallback = actStages.find((s) => isStageUnlocked(s, prog)) || actStages[0];
+    if (fallback) selectedCampaignStageId = fallback.id;
+  }
 
-  // 2. Renderizar los 10 nodos clicables + las 5 parcelas de edificios
+  // 1. Renderizar fondo animado del archipiélago Tiny Swords del Acto activo
+  const campaignCanvas = document.getElementById('campaignCanvas');
+  const campaignFgCanvas = document.getElementById('campaignFgCanvas');
+  const campaignSpeechLayer = document.getElementById('campaignSpeechLayer');
+  renderCampaignBackdrop(campaignCanvas, prog, performance.now() / 1000, activeCampaignActId, campaignFgCanvas, campaignSpeechLayer);
+
+  // 2. Renderizar los nodos clicables y parcelas del Acto activo
   const layer = document.getElementById('campaignNodesLayer');
   layer.innerHTML = '';
 
-  // 2a. Parcelas construibles (1 fija por isla)
-  CAMPAIGN_BUILDINGS.forEach((bld) => {
+  // 2a. Parcelas construibles de este Acto
+  CAMPAIGN_BUILDINGS.filter((bld) => bld.act === activeCampaignActId).forEach((bld) => {
     const unlocked = isBuildingPlotUnlocked(bld, prog);
     const lvl = Math.min(3, Math.max(0, Number(prog.buildings[bld.id] || 0)));
     const nextCost = lvl < 3 ? bld.costs[lvl] : null;
@@ -488,7 +671,7 @@ function renderCampaignMap() {
     btn.style.transform = 'translate(-50%, -50%)';
     btn.disabled = !unlocked;
     btn.className = `absolute flex flex-col items-center transition-transform z-10 ${
-      unlocked ? 'cursor-pointer hover:scale-105' : 'opacity-60 cursor-not-allowed'
+      unlocked ? 'cursor-pointer hover:scale-105' : 'opacity-65 cursor-not-allowed'
     }`;
 
     const lvlPrefix = getLang() === 'en' ? 'Lv.' : 'Nv.';
@@ -497,36 +680,35 @@ function renderCampaignMap() {
 
     if (!unlocked) {
       btn.innerHTML = `
-        <div class="w-9 h-9 rounded-xl bg-[#2b170b]/75 border-2 border-dashed border-[#c88d3a]/60 flex items-center justify-center text-xs text-amber-200/80 shadow">
-          🔒
+        <div class="w-9 h-9 rounded-xl bg-[#2b170b]/80 border-2 border-dashed border-[#c88d3a]/60 flex items-center justify-center shadow">
+          <img src="./assets/ui/icon_hammer.png" alt="" class="ui-icon w-4 h-4 grayscale opacity-55">
         </div>
-        <div class="mt-0.5 px-1.5 py-0.5 rounded-full bg-[#2b170b]/80 text-[8.5px] leading-none text-amber-100/80 font-game whitespace-nowrap">
+        <div class="mt-0.5 px-1.5 py-0.5 rounded-full bg-[#2b170b]/85 border border-[#c88d3a]/40 text-[8.5px] leading-none text-amber-100/80 font-game whitespace-nowrap">
           ${lvlPrefix}${bld.unlockAfterStage}
         </div>
       `;
     } else if (lvl === 0) {
       btn.innerHTML = `
-        <div class="relative w-10 h-10 rounded-xl bg-[#f4e6c4]/95 border-2 border-dashed border-[#7a4b2a] flex items-center justify-center shadow-md ${canUpgrade ? 'campaign-node-current' : ''}">
+        <div class="relative w-10 h-10 rounded-xl bg-[#efe2be]/95 border-2 border-dashed border-[#5e361c] flex items-center justify-center shadow-md ${canUpgrade ? 'campaign-node-current' : ''}">
           <img src="./assets/ui/icon_hammer.png" alt="${buildWord}" class="ui-icon w-6 h-6">
-          ${canUpgrade ? `<span class="absolute -top-1.5 -right-1.5 font-game text-[9px] px-1 py-0.5 rounded-full bg-emerald-600 text-white border border-emerald-950 leading-none">${nextCost}⭐</span>` : ''}
+          ${canUpgrade ? `<span class="absolute -top-1.5 -right-1.5 font-game text-[9px] px-1.5 py-0.5 rounded-full bg-[#2f6f7e] text-[#fdf6e3] border border-[#1e1b18] leading-none">${nextCost}★</span>` : ''}
         </div>
         <div class="mt-0.5 px-1.5 py-0.5 rounded-full bg-[#3b200e]/90 border border-[#c88d3a]/70 text-[8.5px] leading-none text-amber-200 font-game whitespace-nowrap shadow">
           ${buildWord}
         </div>
       `;
     } else {
-      const spriteSrc = bld.sprites[Math.min(lvl - 1, bld.sprites.length - 1)];
+      // Edificio construido: el sprite con sombra real se dibuja Y-sorted en el canvas; aquí va el cartel integrado + hitbox
+      btn.style.width = '54px';
+      btn.style.height = '54px';
+      btn.className = `absolute flex flex-col items-center justify-end transition-transform z-10 cursor-pointer hover:scale-105`;
+      btn.title = bText.name;
+      const starMark = lvl >= 3 ? '★' : `${lvlPrefix}${lvl}`;
       btn.innerHTML = `
-        <div class="relative flex items-center justify-center ${canUpgrade ? 'campaign-node-current rounded-full' : ''}">
-          <img src="${spriteSrc}" alt="${bText.name}" class="w-11 h-12 object-contain drop-shadow-[0_4px_4px_rgba(0,0,0,0.45)]" style="image-rendering: pixelated;">
-          <span class="absolute -top-1 -right-2 font-game text-[9px] px-1.5 py-0.5 rounded-full border-2 leading-none shadow ${
-            lvl >= 3 ? 'bg-amber-400 text-[#2c1a0e] border-amber-950' : 'bg-emerald-600 text-white border-emerald-950'
-          }">
-            ${lvl >= 3 ? '★MAX' : `${lvlPrefix}${lvl}`}
-          </span>
-        </div>
-        <div class="mt-0.5 px-1.5 py-0.5 rounded-full bg-[#2b170b]/85 border border-emerald-400/60 text-[8.5px] leading-none text-emerald-200 font-game whitespace-nowrap shadow">
-          ${canUpgrade ? `⬆️ ${nextCost}⭐` : `${bld.icon} ${bText.name.split(' ')[0]}`}
+        <div class="campaign-signpost font-game ${canUpgrade ? 'campaign-node-current' : ''}">
+          ${canUpgrade
+            ? `<img src="./assets/ui/icon_hammer.png" alt="" class="ui-icon w-3 h-3"><span>${nextCost}★</span>`
+            : `<span style="color:#b45309;">${starMark}</span><span>${bText.name.split(' ')[0].toUpperCase()}</span>`}
         </div>
       `;
     }
@@ -540,24 +722,15 @@ function renderCampaignMap() {
     layer.appendChild(btn);
   });
 
-  CAMPAIGN_STAGES.forEach((st) => {
-    const unlocked = st.id <= prog.unlockedStage;
-    const stars = Number(prog.stars[st.id] || 0);
-    const isCurrent = st.id === prog.unlockedStage;
+  // 2b. Los 6 nodos del Acto (4 ruta principal + 2 desvíos)
+  actStages.forEach((st) => {
+    const unlocked = isStageUnlocked(st, prog);
+    const stars = Number(prog.stars?.[st.id] || 0);
+    const hasHeroic = Boolean(prog.heroic?.[st.id]);
+    const hasIron = Boolean(prog.iron?.[st.id]);
+    const isCurrent = unlocked && stars === 0 && !st.isSideStage;
     const isSelected = st.id === selectedCampaignStageId;
-
-    let nodeVisual = '';
-    if (!unlocked) {
-      nodeVisual = `<div class="relative flex items-center justify-center opacity-80">
-        ${getCampaignBannerSvg('locked')}
-        <span class="absolute bottom-1 right-0 text-xs drop-shadow">🔒</span>
-      </div>`;
-    } else if (st.isBossStage) {
-      const bossSrc = stars > 0 ? './assets/buildings/blue_castle.png' : './assets/buildings/black_castle.png';
-      nodeVisual = `<img src="${bossSrc}" alt="Nivel ${st.id}" class="w-14 h-12 object-contain drop-shadow-[0_4px_4px_rgba(0,0,0,0.45)]" style="image-rendering: pixelated;">`;
-    } else {
-      nodeVisual = getCampaignBannerSvg(stars > 0 ? 'blue' : 'red');
-    }
+    const nodeVisual = getCampaignStageNodeHtml(st, unlocked, stars);
 
     const btn = document.createElement('button');
     btn.style.left = `${st.x}%`;
@@ -565,27 +738,31 @@ function renderCampaignMap() {
     btn.style.transform = 'translate(-50%, -50%)';
     btn.disabled = !unlocked;
     btn.className = `absolute flex flex-col items-center transition-transform ${
-      unlocked ? 'cursor-pointer hover:scale-105' : 'opacity-70 cursor-not-allowed'
+      unlocked ? 'cursor-pointer hover:scale-105' : 'opacity-75 cursor-not-allowed'
     } ${isSelected ? 'campaign-node-selected z-20' : 'z-10'}`;
 
     const badgeBg = !unlocked
-      ? 'bg-slate-700 text-slate-300 border-slate-900'
-      : stars > 0
-        ? 'bg-blue-600 text-white border-blue-950'
-        : st.isBossStage
-          ? 'bg-rose-700 text-amber-200 border-rose-950'
-          : 'bg-amber-500 text-[#2c1a0e] border-amber-950';
+      ? 'bg-[#3b3733] text-[#c7bfb4] border-[#1e1b18]'
+      : st.isSideStage
+        ? 'bg-[#2f6f7e] text-[#fdf6e3] border-[#1e1b18]'
+        : stars > 0
+          ? 'bg-[#2f6f7e] text-[#fdf6e3] border-[#1e1b18]'
+          : st.isBossStage
+            ? 'bg-[#8f2424] text-[#fef08a] border-[#1e1b18]'
+            : 'bg-[#d9a648] text-[#2c1a0e] border-[#231d19]';
 
-    const stName = tStageName(st);
+    const extraMark = (hasHeroic ? 'H' : '') + (hasIron ? 'I' : '');
     btn.innerHTML = `
       <div class="relative flex items-center justify-center ${isCurrent ? 'campaign-node-current rounded-full' : ''}">
         ${nodeVisual}
-        <span class="absolute -top-1 -right-2 font-game text-[10px] px-1.5 py-0.5 rounded-full border-2 leading-none shadow ${badgeBg}">
-          ${st.isBossStage ? '👑' : ''}${st.id}
+        <span class="absolute -top-1 -right-2 font-game text-[10px] px-1.5 py-0.5 rounded-full border-2 leading-none shadow inline-flex items-center gap-0.5 ${badgeBg}">
+          ${st.isBossStage ? '<img src="./assets/ui/icon_sword.png" alt="" class="ui-icon w-2.5 h-2.5">' : ''}${st.id}
         </span>
       </div>
-      <div class="mt-0.5 px-1.5 py-0.5 rounded-full bg-[#2b170b]/85 border border-[#c88d3a]/70 text-[9px] leading-none text-amber-200 font-game whitespace-nowrap shadow">
-        ${unlocked ? (stars > 0 ? formatStars(stars) : (isCurrent ? t('campaign_next_badge') : stName.split(':')[0])) : t('campaign_level', { n: st.id })}
+      <div class="mt-0.5 px-1.5 py-0.5 rounded-full bg-[#2b170b]/90 border border-[#c88d3a]/75 text-[9px] leading-none text-amber-200 font-game whitespace-nowrap shadow">
+        ${unlocked
+          ? (stars > 0 ? `${formatStars(stars)}${extraMark ? ` · ${extraMark}` : ''}` : (isCurrent ? t('campaign_next_badge') : (st.isSideStage ? t('campaign_side_badge', { n: st.id }) : t('campaign_level', { n: st.id }))))
+          : t('campaign_level', { n: st.id })}
       </div>
     `;
 
@@ -593,27 +770,54 @@ function renderCampaignMap() {
       btn.addEventListener('click', () => {
         Sound.init();
         selectedCampaignStageId = st.id;
+        if (!isChallengeUnlocked(st.id, prog)) selectedChallengeMode = 'normal';
         renderCampaignMap();
       });
     }
     layer.appendChild(btn);
   });
 
-  // 3. Actualizar tarjeta inferior del nivel seleccionado
+  // 3. Actualizar tarjeta inferior del nivel seleccionado + modos Normal / Heroico / Hierro
   const sel = getStageDef(selectedCampaignStageId);
-  const selStars = Number(prog.stars[sel.id] || 0);
+  const selStars = Number(prog.stars?.[sel.id] || 0);
+  const canChallenge = isChallengeUnlocked(sel.id, prog);
+  if (!canChallenge) selectedChallengeMode = 'normal';
+
   const kb = getKingdomBonuses();
   const goldLabel = kb.startGoldBonus > 0
     ? `${sel.startGold + kb.startGoldBonus}🪙 (+${kb.startGoldBonus})`
     : t('campaign_gold_init', { n: sel.startGold });
-  document.getElementById('stageCardBadge').textContent = sel.isBossStage
+
+  const badgeEl = document.getElementById('stageCardBadge');
+  badgeEl.textContent = sel.isBossStage
     ? t('campaign_boss_level', { n: sel.id })
-    : t('campaign_level', { n: sel.id });
+    : (sel.isSideStage ? t('campaign_side_badge', { n: sel.id }) : t('campaign_level', { n: sel.id }));
+  badgeEl.className = `font-game text-[10px] px-1.5 py-0.5 rounded-md text-white shrink-0 ${
+    sel.isBossStage ? 'bg-[#8f2424]' : (sel.isSideStage ? 'bg-[#2f6f7e]' : 'bg-[#8c5a32]')
+  }`;
+
   const stageMapEl = document.getElementById('stageCardMap');
   stageMapEl.innerHTML = `<span class="inline-flex items-center gap-1"><img src="${MAPS[sel.map].icon}" alt="" class="ui-icon w-3.5 h-3.5 shrink-0"><span>${tMap(sel.map).name}</span></span>`;
   document.getElementById('stageCardTitle').textContent = tStageName(sel);
-  document.getElementById('stageCardMeta').textContent =
-    t('campaign_waves_meta', { waves: sel.waves.length, gold: goldLabel, stars: formatStars(selStars) });
+  document.getElementById('stageCardMeta').textContent = selectedChallengeMode === 'heroic'
+    ? t('mode_heroic_meta')
+    : selectedChallengeMode === 'iron'
+      ? t('mode_iron_meta')
+      : t('campaign_waves_meta', { waves: sel.waves.length, gold: goldLabel, stars: formatStars(selStars) });
+
+  const modeNormalBtn = document.getElementById('stageModeNormal');
+  const modeHeroicBtn = document.getElementById('stageModeHeroic');
+  const modeIronBtn = document.getElementById('stageModeIron');
+  if (modeNormalBtn && modeHeroicBtn && modeIronBtn) {
+    modeNormalBtn.textContent = `${t('mode_normal')}${selStars > 0 ? ' ✓' : ''}`;
+    modeHeroicBtn.textContent = `${t('mode_heroic')}${prog.heroic?.[sel.id] ? ' ✓' : ''}`;
+    modeIronBtn.textContent = `${t('mode_iron')}${prog.iron?.[sel.id] ? ' ✓' : ''}`;
+    modeHeroicBtn.disabled = !canChallenge;
+    modeIronBtn.disabled = !canChallenge;
+    modeNormalBtn.className = `${selectedChallengeMode === 'normal' ? 'ts-btn-blue-sm' : 'ts-paper-btn-sm'} font-game text-[10px] py-0 leading-none`;
+    modeHeroicBtn.className = `${selectedChallengeMode === 'heroic' ? 'ts-btn-red-sm' : 'ts-paper-btn-sm'} font-game text-[10px] py-0 leading-none`;
+    modeIronBtn.className = `${selectedChallengeMode === 'iron' ? 'ts-btn-red-sm' : 'ts-paper-btn-sm'} font-game text-[10px] py-0 leading-none`;
+  }
 }
 
 function openCampaignMap() {
@@ -636,29 +840,38 @@ function openCampaignMap() {
   document.getElementById('fightBtn').classList.add('hidden');
   document.getElementById('gameCabinet').classList.add('in-menu');
   const prog = loadCampaignProgress();
-  selectedCampaignStageId = Math.min(prog.unlockedStage, CAMPAIGN_STAGES.length);
+  campaignProgCache = prog;
+  // Enfocar automáticamente el Acto más avanzado desbloqueado y su siguiente nivel
+  const highestAct = [...CAMPAIGN_ACTS].reverse().find((a) => isActUnlocked(a.id, prog)) || CAMPAIGN_ACTS[0];
+  activeCampaignActId = highestAct.id;
+  const actStages = getStagesByAct(activeCampaignActId);
+  const nextStage = actStages.find((s) => isStageUnlocked(s, prog) && !prog.stars?.[s.id] && !s.isSideStage)
+    || actStages.find((s) => isStageUnlocked(s, prog))
+    || actStages[0];
+  selectedCampaignStageId = nextStage ? nextStage.id : 1;
+  selectedChallengeMode = 'normal';
   document.getElementById('campaignOverlay').classList.remove('hidden');
   renderCampaignMap();
-
-  // Desplazar el mapa suavemente hacia el nivel actual
-  const scrollEl = document.getElementById('campaignScroll');
-  const stage = getStageDef(selectedCampaignStageId);
-  requestAnimationFrame(() => {
-    const targetY = (stage.y / 100) * 940 - scrollEl.clientHeight / 2;
-    scrollEl.scrollTop = Math.max(0, targetY);
-  });
 }
 
-function startCampaignStage(stageId) {
+function startCampaignStage(stageId, challengeMode = 'normal') {
   if (state.multiplayer) leaveMultiplayerToSolo();
   const stage = getStageDef(stageId);
+  const mode = (challengeMode === 'heroic' || challengeMode === 'iron') ? challengeMode : 'normal';
   state.gameMode = 'defense';
   state.defense.stageId = stage.id;
+  state.defense.challengeMode = mode;
   state.currentMap = stage.map;
   syncMapSelectors(stage.map);
+  if (!isCampaignUnitUnlocked(state.selectedUnitType) || (mode === 'iron' && state.selectedUnitType === 'mago')) {
+    state.selectedUnitType = 'espadachin';
+  }
   document.getElementById('campaignOverlay').classList.add('hidden');
+  document.getElementById('campaignUpgradesModal').classList.add('hidden');
   hideHomeOverlay();
   resetGame();
+  buildUnitButtons();
+  updateUnitInspector();
   showToast(t('toast_stage_start', { id: stage.id, name: tStageName(stage) }));
 }
 
@@ -987,15 +1200,27 @@ function showVictoryBanner(winner) {
     icon.innerHTML = `<img src="${src}" alt="" class="ui-icon w-16 h-14 drop-shadow-[0_4px_4px_rgba(0,0,0,0.35)]">`;
   };
 
+  const rewardRow = document.getElementById('victoryRewardRow');
+  const warGoldText = document.getElementById('victoryWarGoldText');
+  const unlockBadge = document.getElementById('victoryUnlockBadge');
+  const unlockText = document.getElementById('victoryUnlockText');
+
   starsEl.classList.add('hidden');
   nextBtn.classList.add('hidden');
   campBtn.classList.add('hidden');
+  if (rewardRow) rewardRow.classList.add('hidden');
+  if (unlockBadge) unlockBadge.classList.add('hidden');
   title.className = 'font-game text-base sm:text-lg text-[#fdf6e3] leading-none tracking-wide drop-shadow-[0_2px_0_rgba(18,24,33,0.9)] whitespace-nowrap -mt-1';
 
   if (state.gameMode === 'defense') {
     const stage = getStageDef(state.defense.stageId);
     const stageName = tStageName(stage);
     campBtn.classList.remove('hidden');
+    if (rewardRow && warGoldText && (state.defense.earnedWarGold || 0) > 0) {
+      warGoldText.textContent = t('victory_war_gold', { n: state.defense.earnedWarGold });
+      rewardRow.classList.remove('hidden');
+      rewardRow.classList.add('flex');
+    }
     if (iWon) {
       setVictorySprite('./assets/buildings/blue_tower.png');
       setRibbon('ts-ribbon-yellow');
@@ -1003,6 +1228,10 @@ function showVictoryBanner(winner) {
       starsEl.classList.remove('hidden');
       title.textContent = t('victory_stage_cleared', { n: stage.id });
       sub.textContent = t('victory_stage_sub', { name: stageName, pct: Math.round((state.banners.blue.hp / state.banners.blue.maxHp) * 100) });
+      if (state.defense.unlockedUnit && unlockBadge && unlockText) {
+        unlockText.textContent = t('victory_unlock_unit', { name: tUnit(state.defense.unlockedUnit).name });
+        unlockBadge.classList.remove('hidden');
+      }
       if (stage.id < CAMPAIGN_STAGES.length) {
         nextBtn.innerHTML = `<img src="./assets/ui/icon_play.png" alt="" class="ui-icon w-4 h-4"><span>${t('victory_next_stage_num', { n: stage.id + 1 }).replace('➡️ ', '')}</span>`;
         nextBtn.classList.remove('hidden');
@@ -1035,21 +1264,31 @@ function buildUnitButtons() {
   const container = document.getElementById('unitButtons');
   container.innerHTML = '';
   const team = getMyTeam();
+  const isDefense = state.gameMode === 'defense';
+  const prog = isDefense ? loadCampaignProgress() : null;
 
   UNIT_ORDER.forEach((typeId, index) => {
     const u = UNIT_TYPES[typeId];
+    const ironBanned = isDefense && state.defense.challengeMode === 'iron' && typeId === 'mago';
+    const locked = (isDefense && !isCampaignUnitUnlocked(typeId, prog)) || ironBanned;
+    const reqStage = getUnitUnlockStage(typeId);
+    const upgLvl = isDefense ? Math.min(3, Math.max(0, Number(prog?.unitUpgrades?.[typeId] || 0))) : 0;
+
     const btn = document.createElement('button');
     btn.id = `btn-unit-${typeId}`;
     btn.addEventListener('click', () => selectUnit(typeId));
     btn.className =
-      'unit-card shrink-0 flex flex-col items-center justify-between rounded-2xl px-1 pt-1 pb-1 min-w-[58px] flex-1 max-w-[74px]';
+      `unit-card shrink-0 flex flex-col items-center justify-between rounded-2xl px-1 pt-1 pb-1 min-w-[58px] flex-1 max-w-[74px] ${locked ? 'opacity-55 grayscale' : ''}`;
     const uText = tUnit(typeId);
     btn.innerHTML = `
       <span class="hidden lg:inline-block absolute top-1 left-1.5 text-[9px] font-mono text-[#7a4b2a] font-bold leading-none">${index + 1}</span>
-      <span class="absolute top-0.5 right-0.5 z-10 font-game text-[9px] px-1 py-0.5 rounded-md bg-amber-500/30 text-amber-950 border border-amber-800/40 leading-none flex items-center gap-0.5">${u.cost}<img src="./assets/ui/icon_coin.png" alt="" class="ui-icon w-2.5 h-2.5"></span>
+      ${locked
+        ? `<span class="absolute top-0.5 right-0.5 z-10 font-game text-[8.5px] px-1 py-0.5 rounded-md bg-[#3a200f] text-amber-200 border border-[#c88d3a] leading-none">${ironBanned ? t('mode_iron') : t('upg_locked_stage', { n: reqStage })}</span>`
+        : `<span class="absolute top-0.5 right-0.5 z-10 font-game text-[9px] px-1 py-0.5 rounded-md bg-amber-500/30 text-amber-950 border border-amber-800/40 leading-none flex items-center gap-0.5">${u.cost}<img src="./assets/ui/icon_coin.png" alt="" class="ui-icon w-2.5 h-2.5"></span>`
+      }
       <div class="mt-3 flex items-center justify-center pointer-events-none">${getUnitSvg(typeId, team)}</div>
       <span class="font-game text-[9.5px] leading-tight mt-0.5 truncate w-full text-center text-[#2c1a0e]">${uText.name}</span>
-      <span class="text-[8px] text-[#6e4526] font-medium leading-none truncate w-full text-center">${uText.shortDesc}</span>
+      <span class="text-[8px] text-[#6e4526] font-medium leading-none truncate w-full text-center">${upgLvl > 0 ? `+${upgLvl * 10}%` : uText.shortDesc}</span>
     `;
     container.appendChild(btn);
   });
@@ -1061,6 +1300,16 @@ function buildUnitButtons() {
 // =========================================================================
 function selectUnit(typeId) {
   Sound.init();
+  if (state.gameMode === 'defense' && state.defense.challengeMode === 'iron' && typeId === 'mago') {
+    Sound.play('invalid');
+    showToast(t('iron_no_mage_toast'));
+    return;
+  }
+  if (state.gameMode === 'defense' && !isCampaignUnitUnlocked(typeId)) {
+    Sound.play('invalid');
+    showToast(t('upg_locked_toast', { n: getUnitUnlockStage(typeId) }));
+    return;
+  }
   const wasAlreadySelected = state.selectedUnitType === typeId;
   state.selectedUnitType = typeId;
   updateUnitButtonStyles();
@@ -1225,7 +1474,13 @@ function tryDeployAt(wx, wy) {
       Sound.play('invalid');
       return;
     }
-    const def = UNIT_TYPES[state.selectedUnitType];
+    if (state.gameMode === 'defense' && !isCampaignUnitUnlocked(state.selectedUnitType)) {
+    showToast(t('upg_locked_toast', { n: getUnitUnlockStage(state.selectedUnitType) }));
+    Sound.play('invalid');
+    return;
+  }
+
+  const def = UNIT_TYPES[state.selectedUnitType];
     if (state.redGold < def.cost) {
       showToast(t('toast_no_gold'));
       return;
@@ -1263,6 +1518,12 @@ function tryDeployAt(wx, wy) {
   const teamCount = state.units.filter((u) => u.team === myTeam && u.hp > 0).length;
   if (teamCount >= MAX_UNITS_PER_TEAM) {
     showToast(t('toast_unit_cap', { n: MAX_UNITS_PER_TEAM }));
+    return;
+  }
+
+  if (state.gameMode === 'defense' && !isCampaignUnitUnlocked(state.selectedUnitType)) {
+    showToast(t('upg_locked_toast', { n: getUnitUnlockStage(state.selectedUnitType) }));
+    Sound.play('invalid');
     return;
   }
 
@@ -1381,7 +1642,7 @@ function syncSettingsUI() {
   }
   const starsEl = document.getElementById('homeSettingsStars');
   if (starsEl) {
-    starsEl.textContent = `${getTotalCampaignStars()}/${CAMPAIGN_STAGES.length * 3} ★`;
+    starsEl.textContent = `${getTotalCampaignStars()}/${getMaxCampaignStars()} ★`;
   }
 }
 
@@ -1466,7 +1727,7 @@ function startBattleOrReady() {
   if (state.gameMode === 'defense') {
     const stage = getStageDef(state.defense.stageId);
     state.defense.waveTime = 0;
-    state.defense.spawnQueue = buildStageWaveQueue(stage.id, state.defense.wave);
+    state.defense.spawnQueue = buildStageWaveQueue(stage.id, state.defense.wave, state.defense.challengeMode);
     state.phase = 'battle';
     recalculateSynergies(state, renderSynergyBadges);
     updateHUD();
@@ -1586,6 +1847,22 @@ function setupEvents() {
   document.getElementById('buildingModal').addEventListener('click', (e) => {
     if (e.target.id === 'buildingModal') closeBuildingModal();
   });
+  document.getElementById('campaignUpgradesBtn').addEventListener('click', () => {
+    Sound.init();
+    openCampaignUpgradesModal();
+  });
+  document.getElementById('closeUpgradesModalBtn').addEventListener('click', closeCampaignUpgradesModal);
+  document.getElementById('campaignUpgradesModal').addEventListener('click', (e) => {
+    if (e.target.id === 'campaignUpgradesModal') closeCampaignUpgradesModal();
+  });
+  document.getElementById('upgTabTroops').addEventListener('click', () => {
+    Sound.init();
+    openCampaignUpgradesModal('troops');
+  });
+  document.getElementById('upgTabTalents').addEventListener('click', () => {
+    Sound.init();
+    openCampaignUpgradesModal('talents');
+  });
   document.getElementById('bldUpgradeBtn').addEventListener('click', () => {
     if (!activeBuildingModalId) return;
     Sound.init();
@@ -1600,15 +1877,33 @@ function setupEvents() {
     renderCampaignMap();
   });
 
+  document.getElementById('stageModeNormal').addEventListener('click', () => {
+    Sound.init();
+    selectedChallengeMode = 'normal';
+    renderCampaignMap();
+  });
+  document.getElementById('stageModeHeroic').addEventListener('click', () => {
+    Sound.init();
+    if (!isChallengeUnlocked(selectedCampaignStageId)) return;
+    selectedChallengeMode = 'heroic';
+    renderCampaignMap();
+  });
+  document.getElementById('stageModeIron').addEventListener('click', () => {
+    Sound.init();
+    if (!isChallengeUnlocked(selectedCampaignStageId)) return;
+    selectedChallengeMode = 'iron';
+    renderCampaignMap();
+  });
+
   document.getElementById('playSelectedStageBtn').addEventListener('click', () => {
     Sound.init();
-    startCampaignStage(selectedCampaignStageId);
+    startCampaignStage(selectedCampaignStageId, selectedChallengeMode);
   });
 
   document.getElementById('nextStageBtn').addEventListener('click', () => {
     Sound.init();
     const nextId = Math.min(CAMPAIGN_STAGES.length, state.defense.stageId + 1);
-    startCampaignStage(nextId);
+    startCampaignStage(nextId, 'normal');
   });
 
   document.getElementById('victoryCampaignBtn').addEventListener('click', () => {
@@ -1626,6 +1921,8 @@ function setupEvents() {
     if (state.multiplayer) leaveMultiplayerToSolo();
     state.gameMode = 'skirmish';
     hideHomeOverlay();
+    buildUnitButtons();
+    updateUnitInspector();
     resetGame();
   });
 
@@ -1639,13 +1936,19 @@ function setupEvents() {
   const logoSword = document.getElementById('homeLogoSword');
   const clashStage = document.getElementById('homeClashStage');
   if (logoSword) {
+    let lastLogoTriggerAt = 0;
+    const LOGO_COOLDOWN_MS = 1100;
     const triggerLogoShine = () => {
+      const now = performance.now();
+      if (now - lastLogoTriggerAt < LOGO_COOLDOWN_MS) return;
+      lastLogoTriggerAt = now;
       Sound.init();
       Sound.play('gold');
       triggerHomeClash(true);
       logoSword.classList.remove('ts-logo-pop');
       void logoSword.offsetWidth;
       logoSword.classList.add('ts-logo-pop');
+      logoSword.querySelectorAll('.ts-logo-spark').forEach((n) => n.remove());
       for (let i = 0; i < 8; i++) {
         const sp = document.createElement('span');
         sp.className = 'ts-logo-spark';
@@ -2051,8 +2354,11 @@ function gameLoop(timestamp) {
   if (inCampaign) {
     renderCampaignBackdrop(
       document.getElementById('campaignCanvas'),
-      campaignUnlockedCache,
-      timestamp / 1000
+      campaignProgCache,
+      timestamp / 1000,
+      activeCampaignActId,
+      document.getElementById('campaignFgCanvas'),
+      document.getElementById('campaignSpeechLayer')
     );
   } else if (inHome) {
     renderHomeScene(ctx, canvas, timestamp / 1000, dt);
@@ -2097,6 +2403,26 @@ window.addEventListener('DOMContentLoaded', () => {
   renderSynergyBadges();
   resizeCanvas();
   setupEvents();
+  const homeDevUnlockBtn = document.getElementById('homeDevUnlockBtn');
+  if (homeDevUnlockBtn) {
+    homeDevUnlockBtn.addEventListener('click', () => {
+      Sound.init();
+      Sound.play('victory');
+      unlockAllCampaignProgress();
+      updateHomeStarsBadge();
+      showToast('🔓 DEV: 4 Actos, 24 niveles, edificios y mejoras desbloqueados');
+    });
+  }
+  const campaignBoard = document.getElementById('campaignBoard');
+  if (campaignBoard) {
+    campaignBoard.addEventListener('click', (e) => {
+      if (e.target.closest('button')) return;
+      if (handleCampaignMapClick(campaignBoard, activeCampaignActId, e.clientX, e.clientY)) {
+        Sound.init();
+        Sound.play('click');
+      }
+    });
+  }
   syncMapSelectors(state.currentMap);
   updateMpButton();
   updateHUD();
@@ -2104,4 +2430,19 @@ window.addEventListener('DOMContentLoaded', () => {
   updateHomeStarsBadge();
   checkAutoJoinFromUrl();
   requestAnimationFrame(gameLoop);
+
+  // Revelar la pantalla principal cuando el fondo y sprites clave hayan pintado su primer frame
+  whenHomeSpritesReady(1400).then(() => {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const curtain = document.getElementById('bootCurtain');
+        const homeEl = document.getElementById('homeOverlay');
+        if (curtain) {
+          curtain.classList.add('is-ready');
+          setTimeout(() => curtain.classList.add('hidden'), 420);
+        }
+        if (homeEl) homeEl.classList.remove('home-booting');
+      });
+    });
+  });
 });

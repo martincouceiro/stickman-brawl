@@ -1,0 +1,4364 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai" />
+  <meta name="tdm-reservation" content="1" />
+  <title>Demo — Mapas de Campaña (Actos I–IV)</title>
+  <link rel="stylesheet" href="./styles.css?v=2" />
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #14110f;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Cinzel', Georgia, serif;
+      color: #f8edd1;
+      padding: 12px;
+      box-sizing: border-box;
+    }
+    .workspace-wrap {
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      width: 100%;
+      max-width: 820px;
+    }
+    .demo-frame {
+      width: 100%;
+      max-width: 430px;
+      height: 760px;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      background: #2c1e15;
+      border: 3px solid #5c3c24;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+      flex-shrink: 0;
+    }
+    .designer-panel {
+      width: 310px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: #24170f;
+      border: 2px solid #5c3c24;
+      border-radius: 14px;
+      padding: 12px;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 12px;
+      color: #efe2c6;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.6);
+      box-sizing: border-box;
+    }
+    .designer-panel.hidden { display: none; }
+    .dp-title {
+      font-family: 'Cinzel', Georgia, serif;
+      font-size: 13px;
+      font-weight: 800;
+      color: #fde047;
+      margin: 0 0 8px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .dp-sec {
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid #4a2f1c;
+      border-radius: 8px;
+      padding: 8px;
+      margin-bottom: 10px;
+    }
+    .dp-sec-lbl {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #c8ad84;
+      margin-bottom: 6px;
+    }
+    .dp-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 4px;
+    }
+    .dp-sub-lbl {
+      font-size: 9.5px;
+      font-weight: 700;
+      color: #a68c64;
+      margin: 7px 0 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .dp-sub-lbl:first-child { margin-top: 2px; }
+    .dp-btn {
+      cursor: pointer;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1.5px solid #6b4728;
+      background: #3a2416;
+      color: #f6e7c8;
+      font-size: 11px;
+      font-weight: 700;
+      text-align: center;
+    }
+    .dp-btn:hover { background: #4d301e; border-color: #d4a359; }
+    .dp-btn.active-brush { background: #b45309; border-color: #fde047; color: #fff; box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.25); }
+    .dp-btn.primary { background: #1d6b82; border-color: #7dd3fc; color: #fff; }
+    .dp-btn.danger { background: #7f1d1d; border-color: #f87171; color: #fff; }
+    .dp-btn.success { background: #166534; border-color: #86efac; color: #fff; }
+    .dp-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .dp-row input[type="range"] { flex: 1; accent-color: #eab308; }
+    .dp-coords {
+      font-family: ui-monospace, monospace;
+      font-size: 11px;
+      color: #bae6fd;
+      background: rgba(0, 0, 0, 0.35);
+      padding: 4px 7px;
+      border-radius: 5px;
+      margin-bottom: 6px;
+    }
+    .dp-hint {
+      font-size: 10.5px;
+      color: #bda47d;
+      line-height: 1.35;
+    }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .edit-toggle {
+      cursor: pointer;
+      font-size: 10px;
+      font-weight: 800;
+      font-family: system-ui, sans-serif;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1.5px solid #fde047;
+      background: #b45309;
+      color: #fff;
+    }
+    .edit-toggle.off {
+      background: rgba(0, 0, 0, 0.35);
+      border-color: #8a5e36;
+      color: #e7d5b0;
+    }
+    #editorOverlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 25;
+      cursor: grab;
+    }
+    #editorOverlay.hidden { display: none; }
+    #editorOverlay.dragging { cursor: grabbing; }
+    #editorOverlay.placing { cursor: crosshair; }
+    .demo-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: linear-gradient(180deg, #5e3b22, #3e2514);
+      border-bottom: 2px solid #23140b;
+    }
+    .demo-title {
+      font-weight: 800;
+      font-size: 14px;
+      letter-spacing: 0.08em;
+      color: #fef08a;
+    }
+    .demo-badge {
+      font-size: 10px;
+      font-family: system-ui, sans-serif;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid #8a5e36;
+      border-radius: 999px;
+      padding: 3px 9px;
+      color: #e7d5b0;
+    }
+    .demo-tabs {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+      padding: 6px 8px;
+      background: #2b1a10;
+      border-bottom: 1px solid #1d110a;
+    }
+    .demo-tabs.skirmish-tabs {
+      background: #21140c;
+      border-bottom: 2px solid #1d110a;
+      padding-top: 4px;
+    }
+    .demo-tab.skirmish-tab {
+      font-size: 9.5px;
+      padding: 5px 2px;
+      background: #e5d8bc;
+      border-color: #7c4d2a;
+    }
+    .demo-tab.skirmish-tab.active {
+      background: #9a3412;
+      border-color: #fdba74;
+      color: #fff;
+    }
+    .demo-tab {
+      cursor: pointer;
+      padding: 6px 4px;
+      font-family: 'Cinzel', Georgia, serif;
+      font-size: 11px;
+      font-weight: 800;
+      border-radius: 6px;
+      border: 2px solid #6b4728;
+      background: #efe3c6;
+      color: #3b2314;
+      transition: transform 0.1s ease;
+    }
+    .demo-tab.active {
+      background: #2e7d94;
+      border-color: #a5f3fc;
+      color: #fff;
+    }
+    .demo-tab:active { transform: scale(0.96); }
+    .bridge-bar {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 10px;
+      background: #22150d;
+      border-bottom: 2px solid #160d07;
+      font-family: system-ui, sans-serif;
+    }
+    .bridge-bar.hidden { display: none; }
+    .bridge-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: #d6c3a3;
+      margin-right: 2px;
+      white-space: nowrap;
+    }
+    .bridge-btn {
+      flex: 1;
+      cursor: pointer;
+      padding: 4px 4px;
+      font-size: 10px;
+      font-weight: 700;
+      border-radius: 5px;
+      border: 1.5px solid #6b4728;
+      background: #3a2416;
+      color: #e9d8b8;
+    }
+    .bridge-btn.active {
+      background: #b45309;
+      border-color: #fde047;
+      color: #fff;
+    }
+    .map-stage {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      overflow: hidden;
+      background: #47aba9;
+    }
+    #demoCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    #demoNodes {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+    }
+    #demoFgCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 12;
+    }
+    #demoSpeechLayer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+    }
+    .speech-bubble {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      background: #f6ebd2;
+      color: #2b170b;
+      border: 1.5px solid #2b170b;
+      border-radius: 5px;
+      padding: 2px 7px;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 9.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      box-shadow: 2px 2px 0 rgba(20, 12, 6, 0.35);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .speech-bubble::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      bottom: -5px;
+      transform: translateX(-50%);
+      border-left: 4px solid transparent;
+      border-right: 4px solid transparent;
+      border-top: 5px solid #2b170b;
+    }
+    .node-pin {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: auto;
+      cursor: pointer;
+    }
+    .node-icon-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .node-img {
+      image-rendering: pixelated;
+      filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.45));
+    }
+    .node-num {
+      position: absolute;
+      top: -6px;
+      right: -8px;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: #1d4e66;
+      border: 1.5px solid #fef08a;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: system-ui, sans-serif;
+    }
+    .node-num.boss { background: #8f1d1d; }
+    .node-pill {
+      margin-top: 2px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(38, 22, 12, 0.88);
+      border: 1px solid #b48a54;
+      color: #fde047;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      font-family: system-ui, sans-serif;
+    }
+    .node-pill.side { color: #bae6fd; border-color: #7dd3fc; }
+    .node-pill.aldea { color: #fef3c7; border-color: #d97706; }
+    .build-plot-pin {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      width: 54px;
+      height: 54px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      pointer-events: auto;
+      cursor: pointer;
+    }
+    .node-signpost {
+      transform: translateY(10px);
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: linear-gradient(180deg, #faf0d7, #e8d5a7);
+      border: 1.5px solid #4a2c16;
+      color: #3a1f0d;
+      font-size: 8.5px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      white-space: nowrap;
+      font-family: system-ui, -apple-system, sans-serif;
+      box-shadow: 0 2px 3px rgba(18, 10, 4, 0.45);
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .node-signpost .sp-star {
+      color: #b45309;
+      font-size: 9px;
+      line-height: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="workspace-wrap">
+    <div class="demo-frame">
+      <div class="demo-header">
+        <div class="demo-title">DEMO CAMPAÑA · EDITOR</div>
+        <div class="header-right">
+          <div class="demo-badge" id="actInfo">Acto I · Pradera</div>
+          <button class="edit-toggle" id="editorToggleBtn">✎ Editor ON</button>
+        </div>
+      </div>
+      <div class="demo-tabs" id="actTabs">
+        <button class="demo-tab" data-act="home">INICIO</button>
+        <button class="demo-tab active" data-act="1">ACTO I</button>
+        <button class="demo-tab" data-act="2">ACTO II</button>
+        <button class="demo-tab" data-act="3">ACTO III</button>
+        <button class="demo-tab" data-act="4">ACTO IV</button>
+      </div>
+      <div class="demo-tabs skirmish-tabs" id="skirmishTabs">
+        <button class="demo-tab skirmish-tab" data-act="sk_pradera">⚔ PRADERA</button>
+        <button class="demo-tab skirmish-tab" data-act="sk_puentes">⚔ PUENTES</button>
+        <button class="demo-tab skirmish-tab" data-act="sk_bosque">⚔ BOSQUE</button>
+        <button class="demo-tab skirmish-tab" data-act="sk_colina">⚔ COLINA</button>
+        <button class="demo-tab skirmish-tab" data-act="sk_ruinas">⚔ RUINAS</button>
+      </div>
+      <div class="bridge-bar hidden" id="bridgeBar">
+        <span class="bridge-label">PUENTE:</span>
+        <button class="bridge-btn" data-style="wood">Madera</button>
+        <button class="bridge-btn" data-style="stone">Piedra</button>
+        <button class="bridge-btn active" data-style="rope">Colgante</button>
+        <button class="bridge-btn" data-style="royal">Real</button>
+      </div>
+      <div class="map-stage">
+        <canvas id="demoCanvas"></canvas>
+        <div id="demoNodes"></div>
+        <canvas id="demoFgCanvas"></canvas>
+        <div id="demoSpeechLayer"></div>
+        <canvas id="editorOverlay"></canvas>
+      </div>
+    </div>
+
+    <aside class="designer-panel" id="designerPanel">
+      <div class="dp-title">
+        <span>🎨 Diseñador Visual</span>
+        <span id="dpStatus" style="font-size:10px;color:#86efac;font-family:system-ui;"></span>
+      </div>
+
+      <div class="dp-sec">
+        <div class="dp-sec-lbl">Elemento seleccionado</div>
+        <div class="dp-coords" id="dpSelInfo">Haz clic o arrastra cualquier elemento del mapa</div>
+        <div id="dpProps"></div>
+      </div>
+
+      <div class="dp-sec">
+        <div class="dp-sec-lbl">Herramienta / Añadir (clic en el mapa)</div>
+        <div class="dp-row" style="margin-top:0;margin-bottom:6px;">
+          <button class="dp-btn active-brush" id="dpToolSelect" style="width:100%;">↖ Seleccionar / Arrastrar (Esc)</button>
+        </div>
+        <div id="dpAddGrid">
+          <div class="dp-sub-lbl">Naturaleza & Terreno</div>
+          <div class="dp-grid">
+            <button class="dp-btn" data-add="pine0">+ 🌲 Pino 1</button>
+            <button class="dp-btn" data-add="pine1">+ 🌲 Pino 2</button>
+            <button class="dp-btn" data-add="oak2">+ 🌳 Roble 1</button>
+            <button class="dp-btn" data-add="oak3">+ 🍂 Roble 2</button>
+            <button class="dp-btn" data-add="shadow">+ 🌑 Sombra</button>
+            <button class="dp-btn" data-add="bush">+ 🌿 Arbusto</button>
+            <button class="dp-btn" data-add="rock">+ 🪨 Roca</button>
+            <button class="dp-btn" data-add="stump">+ 🪵 Tocón</button>
+            <button class="dp-btn" data-add="wood">+ 🪵 Leña</button>
+            <button class="dp-btn" data-add="gold">+ 🪙 Mina Oro</button>
+            <button class="dp-btn" data-add="meat">+ 🍖 Carne</button>
+            <button class="dp-btn" data-add="sheep">+ 🐑 Oveja</button>
+            <button class="dp-btn" data-add="mud">+ 🟤 Barro</button>
+            <button class="dp-btn" data-add="slot">+ 🎯 Casilla Tropa</button>
+          </div>
+          <div class="dp-sub-lbl">Agua</div>
+          <div class="dp-grid">
+            <button class="dp-btn" data-add="waterRock">+ 🌊 Roca Agua</button>
+            <button class="dp-btn" data-add="duck">+ 🦆 Patito</button>
+          </div>
+          <div class="dp-sub-lbl">Edificios</div>
+          <div class="dp-grid">
+            <button class="dp-btn" data-add="house1">+ 🏠 Casa 1</button>
+            <button class="dp-btn" data-add="house2">+ 🏠 Casa 2</button>
+            <button class="dp-btn" data-add="house3">+ 🏠 Casa 3</button>
+            <button class="dp-btn" data-add="monastery">+ ⛪ Iglesia</button>
+            <button class="dp-btn" data-add="barracks">+ 🏰 Cuartel</button>
+            <button class="dp-btn" data-add="archery">+ 🎯 Arquería</button>
+            <button class="dp-btn" data-add="blueTower">+ 🗼 Torre Az</button>
+            <button class="dp-btn" data-add="redTower">+ 🗼 Torre Rj</button>
+            <button class="dp-btn" data-add="blueCastle">+ 🏯 Cast. Az</button>
+            <button class="dp-btn" data-add="redCastle">+ 🏯 Cast. Rj</button>
+            <button class="dp-btn" data-add="blackCastle">+ ⬛ Cast. Ng</button>
+            <button class="dp-btn" data-add="blackTower">+ ⬛ Torre Ng</button>
+            <button class="dp-btn" data-add="blackBarracks">+ ⬛ Cuartel Ng</button>
+            <button class="dp-btn" data-add="blackArchery">+ ⬛ Arquer. Ng</button>
+            <button class="dp-btn" data-add="blackMonastery">+ ⬛ Iglesia Ng</button>
+            <button class="dp-btn" data-add="blackHouse1">+ ⬛ Casa Ng 1</button>
+            <button class="dp-btn" data-add="blackHouse2">+ ⬛ Casa Ng 2</button>
+            <button class="dp-btn" data-add="blackHouse3">+ ⬛ Casa Ng 3</button>
+          </div>
+          <div class="dp-sub-lbl">Peones & Tropas</div>
+          <div class="dp-grid">
+            <button class="dp-btn" data-add="pawnAxe">+ 🪓 Leñador</button>
+            <button class="dp-btn" data-add="pawnHammer">+ 🔨 Obrero</button>
+            <button class="dp-btn" data-add="pawnPick">+ ⛏️ Minero</button>
+            <button class="dp-btn" data-add="pawnMeat">+ 🍖 Peón Carne</button>
+            <button class="dp-btn" data-add="blueSword">+ 🔵 Espada</button>
+            <button class="dp-btn" data-add="blueShield">+ 🔵 Escudero</button>
+            <button class="dp-btn" data-add="blueArcher">+ 🔵 Arquero</button>
+            <button class="dp-btn" data-add="blueLancer">+ 🔵 Lancero</button>
+            <button class="dp-btn" data-add="blueKnife">+ 🔵 Asesino</button>
+            <button class="dp-btn" data-add="blueMonk">+ 🔵 Monje</button>
+            <button class="dp-btn" data-add="blueMage">+ 🔵 Mago</button>
+            <button class="dp-btn" data-add="redSword">+ 🔴 Espada</button>
+            <button class="dp-btn" data-add="redShield">+ 🔴 Escudero</button>
+            <button class="dp-btn" data-add="redArcher">+ 🔴 Arquero</button>
+            <button class="dp-btn" data-add="redLancer">+ 🔴 Lancero</button>
+            <button class="dp-btn" data-add="redKnife">+ 🔴 Asesino</button>
+            <button class="dp-btn" data-add="redMonk">+ 🔴 Monje</button>
+            <button class="dp-btn" data-add="redMage">+ 🔴 Mago</button>
+            <button class="dp-btn" data-add="blackSword">+ ⚫ Espada</button>
+            <button class="dp-btn" data-add="blackShield">+ ⚫ Escudero</button>
+            <button class="dp-btn" data-add="blackArcher">+ ⚫ Arquero</button>
+            <button class="dp-btn" data-add="blackLancer">+ ⚫ Lancero</button>
+            <button class="dp-btn" data-add="blackKnife">+ ⚫ Asesino</button>
+            <button class="dp-btn" data-add="blackMonk">+ ⚫ Monje</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="dp-sec">
+        <div class="dp-sec-lbl">Opciones visuales</div>
+        <label class="dp-row" style="cursor:pointer;">
+          <span id="dpGridLabel">Mostrar rejilla (10×13)</span>
+          <input type="checkbox" id="dpShowGrid" checked />
+        </label>
+        <label class="dp-row" style="cursor:pointer;">
+          <span>Mostrar puntos de ruta</span>
+          <input type="checkbox" id="dpShowWaypoints" checked />
+        </label>
+        <label class="dp-row" id="dpHomeGuideRow" style="cursor:pointer;display:none;">
+          <span>Guía UI Inicio (logo/menú)</span>
+          <input type="checkbox" id="dpShowHomeGuide" checked />
+        </label>
+        <label class="dp-row" id="dpSkirmishGuideRow" style="cursor:pointer;display:none;">
+          <span>Guía Arena Escaramuza</span>
+          <input type="checkbox" id="dpShowSkirmishGuide" checked />
+        </label>
+        <label class="dp-row" id="dpSlotsGuideRow" style="cursor:pointer;display:none;">
+          <span>Casillas de tropas & caminos</span>
+          <input type="checkbox" id="dpShowDefenseSlots" checked />
+        </label>
+      </div>
+
+      <div class="dp-sec">
+        <div class="dp-sec-lbl">Exportar / Guardar</div>
+        <div class="dp-grid">
+          <button class="dp-btn primary" id="dpCopyJson">📋 Copiar Acto</button>
+          <button class="dp-btn success" id="dpSaveLocal">💾 Guardar</button>
+        </div>
+        <div class="dp-row">
+          <button class="dp-btn danger" id="dpResetAct" style="width:100%;">↺ Restaurar Acto original</button>
+        </div>
+      </div>
+
+      <div class="dp-hint">
+        • <b>Arrastra</b> árboles, sombras, torres, edificios, guardias, rocas y puntos de ruta.<br/>
+        • <b>Supr / Backspace</b> borra el elemento seleccionado.<br/>
+        • Pulsa <b>Copiar Acto</b> y pégalo en el chat para aplicarlo al juego.
+      </div>
+    </aside>
+  </div>
+
+  <script type="module">
+    import {
+      BUILDING_SPRITES,
+      TERRAIN_SPRITES,
+      PAWN_WORK_SPRITES,
+      FX_SPRITES,
+      preloadAllSprites,
+      getSprite,
+      getSpriteLoadVersion,
+      getUnitSheetSpec,
+      drawSpriteFrame
+    } from './src/sprites.js';
+
+    preloadAllSprites();
+
+    const DEFAULT_GRID_COLS = 10;
+    const DEFAULT_GRID_ROWS = 13;
+    const SRC_TILE = 64;
+
+    function getGridCols(layout) { return layout?.cols || DEFAULT_GRID_COLS; }
+    function getGridRows(layout) { return layout?.rows || DEFAULT_GRID_ROWS; }
+
+    const ACT_META = {
+      home: { title: 'PANTALLA PRINCIPAL · ISLA REAL', badge: 'Inicio · Isla Real' },
+      1: { title: 'ACTO I · PRADERA DEL ALBA', badge: 'Acto I · Pradera' },
+      2: { title: 'ACTO II · PUENTES DE PIEDRAGRIS', badge: 'Acto II · Puentes' },
+      3: { title: 'ACTO III · SENDAS DE SOMBRA', badge: 'Acto III · Bosque' },
+      4: { title: 'ACTO IV · BASTIÓN DE HIERRO', badge: 'Acto IV · Bastión' },
+      sk_pradera: { title: 'ESCARAMUZA · PRADERA', badge: 'Escaramuza · Pradera' },
+      sk_puentes: { title: 'ESCARAMUZA · DOS PUENTES', badge: 'Escaramuza · Puentes' },
+      sk_bosque:  { title: 'ESCARAMUZA · BOSQUE EMBOSCADA', badge: 'Escaramuza · Bosque' },
+      sk_colina:  { title: 'ESCARAMUZA · COLINA CENTRAL', badge: 'Escaramuza · Colina' },
+      sk_ruinas:  { title: 'ESCARAMUZA · RUINAS PARTIDAS', badge: 'Escaramuza · Ruinas' }
+    };
+
+    // =========================================================================
+    // NODOS Y RUTAS DEL DEMO (con waypoints opcionales para respetar rampas!)
+    // =========================================================================
+    const DEMO_ACTS_DATA = {
+      home: {
+        isHome: true,
+        cols: 11,
+        rows: 18,
+        biome: 'pradera',
+        bleedLeft: true,
+        bleedRight: true,
+        bleedBottom: true,
+        elevatedBleedHorizontal: true,
+        mask: [
+          '...........',
+          '..1111111..',
+          '11111111111',
+          '11111111111',
+          '.1111111111',
+          '....1111111',
+          '11111111111',
+          '11111111111',
+          '111111111..',
+          '11111111...',
+          '11111111...',
+          '11111111111',
+          '11111111111',
+          '11111111111',
+          '.11111111.1',
+          '..111111...',
+          '...1111....',
+          '...1111.11.'
+        ],
+        elevatedRects: [
+          { c: 2, r: 1, w: 7, h: 2, bleedLeft: false, bleedRight: false },
+          { c: 8, r: 11, w: 3, h: 2, bleedLeft: false, bleedRight: true }
+        ],
+        elevatedMasks: [
+          [
+            '...........',
+            '...........',
+            '...........',
+            '...........',
+            '...........',
+            '...........',
+            '...........',
+            '...........',
+            '111111.....',
+            '111111.....',
+            '11111......',
+            '11.........',
+            '...........',
+            '...........',
+            '...........',
+            '...........',
+            '...........',
+            '...........'
+          ]
+        ],
+        elevatedRectsTop: [
+          { c: 0, r: 8, w: 4, h: 1, bleedLeft: true, bleedRight: false }
+        ],
+        ramps: [
+          { c: 9, r: 2, side: 'right' },
+          { c: 6, r: 8, side: 'right' },
+          { c: 7, r: 11, side: 'left' }
+        ],
+        stages: [],
+        buildings: [
+          { id: 'castle',    sprite: BUILDING_SPRITES.blue_castle,    c: 5.0,  r: 1.32, bw: 2.52 },
+          { id: 'barracks',  sprite: BUILDING_SPRITES.blue_barracks,  c: 1.75, r: 6.45, bw: 1.62 },
+          { id: 'archery',   sprite: BUILDING_SPRITES.blue_archery,   c: 9.05, r: 6.35, bw: 1.52 },
+          { id: 'tower',     sprite: BUILDING_SPRITES.blue_tower,     c: 9.25, r: 11.65, bw: 1.12 },
+          { id: 'monastery', sprite: BUILDING_SPRITES.blue_monastery, c: 3.25, r: 12.55, bw: 1.58 },
+          { id: 'house1',    sprite: BUILDING_SPRITES.blue_house1,    c: 3.65, r: 14.85, bw: 1.24 },
+          { id: 'house3',    sprite: BUILDING_SPRITES.blue_house3,    c: 6.45, r: 14.55, bw: 1.24 }
+        ],
+        trees: [
+          { c: 8.25, r: 1.85, idx: 2, scale: 1.04, flip: false },
+          { c: 0.78, r: 2.55, idx: 0, scale: 1.10, flip: false },
+          { c: 1.45, r: 2.38, idx: 3, scale: 0.94, flip: true },
+          { c: 1.52, r: 2.98, idx: 2, scale: 1.02, flip: false },
+          { c: 1.08, r: 3.30, idx: 1, scale: 0.98, flip: true },
+          { c: 9.35, r: 5.55, idx: 1, scale: 1.18, flip: false },
+          { c: 9.95, r: 6.75, idx: 2, scale: 0.96, flip: true },
+          { c: 0.68, r: 6.75, idx: 1, scale: 1.06, flip: false },
+          { c: 0.75, r: 8.45, idx: 0, scale: 1.12, flip: true },
+          { c: 1.65, r: 8.35, idx: 3, scale: 0.96, flip: false },
+          { c: 2.55, r: 8.55, idx: 2, scale: 1.02, flip: false },
+          { c: 3.45, r: 8.40, idx: 3, scale: 0.92, flip: true },
+          { c: 4.55, r: 8.65, idx: 0, scale: 1.04, flip: false },
+          { c: 0.85, r: 10.35, idx: 2, scale: 1.00, flip: false },
+          { c: 1.65, r: 10.65, idx: 1, scale: 0.94, flip: true },
+          { c: 2.75, r: 10.15, idx: 3, scale: 0.90, flip: false },
+          { c: 5.25, r: 5.05, idx: 3, scale: 0.92, flip: false },
+          { c: 1.68, r: 14.05, idx: 2, scale: 1.06, flip: false },
+          { c: 2.18, r: 14.12, idx: 0, scale: 1.02, flip: true },
+          { c: 1.92, r: 14.65, idx: 1, scale: 0.90, flip: false },
+          { c: 2.62, r: 14.42, idx: 3, scale: 0.92, flip: true },
+          { c: 3.78, r: 16.72, idx: 1, scale: 1.00, flip: false },
+          { c: 6.12, r: 16.35, idx: 3, scale: 0.94, flip: true },
+          { c: 9.05, r: 17.32, idx: 2, scale: 0.92, flip: false }
+        ],
+        bushes: [
+          { c: 1.65, r: 3.55, type: 'bush4', scale: 0.88 },
+          { c: 0.45, r: 3.25, type: 'bush1', scale: 0.80 },
+          { c: 8.45, r: 8.45, type: 'bush3', scale: 0.78 },
+          { c: 2.65, r: 2.35, type: 'bush1', scale: 0.88 },
+          { c: 3.15, r: 1.45, type: 'bush4', scale: 0.72 },
+          { c: 6.85, r: 1.45, type: 'bush3', scale: 0.74 },
+          { c: 7.55, r: 2.15, type: 'bush2', scale: 0.90 },
+          { c: 8.45, r: 1.65, type: 'bush1', scale: 0.78 },
+          { c: 2.55, r: 4.45, type: 'bush3', scale: 0.78 },
+          { c: 4.55, r: 5.35, type: 'bush4', scale: 0.88 },
+          { c: 5.85, r: 4.65, type: 'bush1', scale: 0.74 },
+          { c: 6.45, r: 5.45, type: 'bush2', scale: 0.82 },
+          { c: 8.65, r: 4.55, type: 'bush4', scale: 0.80 },
+          { c: 3.45, r: 6.65, type: 'bush2', scale: 0.78 },
+          { c: 5.45, r: 6.95, type: 'bush3', scale: 0.74 },
+          { c: 8.25, r: 6.95, type: 'bush1', scale: 0.86 },
+          { c: 10.15, r: 5.85, type: 'bush3', scale: 0.76 },
+          { c: 1.15, r: 8.85, type: 'bush2', scale: 0.76 },
+          { c: 2.85, r: 8.95, type: 'bush1', scale: 0.74 },
+          { c: 4.75, r: 9.75, type: 'bush2', scale: 0.74 },
+          { c: 0.42, r: 11.12, type: 'bush1', scale: 0.80 },
+          { c: 2.35, r: 10.82, type: 'bush4', scale: 0.78 },
+          { c: 8.45, r: 11.45, type: 'bush3', scale: 0.74 },
+          { c: 10.15, r: 12.15, type: 'bush2', scale: 0.82 },
+          { c: 1.55, r: 13.45, type: 'bush3', scale: 0.76 },
+          { c: 5.35, r: 12.95, type: 'bush1', scale: 0.76 },
+          { c: 10.45, r: 14.55, type: 'bush4', scale: 0.86 },
+          { c: 4.75, r: 15.65, type: 'bush3', scale: 0.88 },
+          { c: 5.45, r: 14.95, type: 'bush2', scale: 0.74 },
+          { c: 7.35, r: 15.15, type: 'bush1', scale: 0.84 },
+          { c: 4.15, r: 17.35, type: 'bush4', scale: 0.78 },
+          { c: 5.85, r: 17.15, type: 'bush1', scale: 0.74 },
+          { c: 8.65, r: 17.55, type: 'bush2', scale: 0.78 }
+        ],
+        rocks: [
+          { c: 0.55, r: 3.75, idx: 0, scale: 0.66 },
+          { c: 2.55, r: 15.65, idx: 3, scale: 0.64 },
+          { c: 6.25, r: 17.45, idx: 0, scale: 0.68 }
+        ],
+        resources: [
+          { kind: 'stump', idx: 0, c: 2.25, r: 14.92 },
+          { kind: 'wood',  c: 2.75, r: 15.10 },
+          { kind: 'gold',  idx: 0, c: 8.45, r: 13.78 },
+          { kind: 'sheep', grass: true,  c: 4.05, r: 15.85, flip: false },
+          { kind: 'sheep', grass: false, c: 4.75, r: 16.35, flip: true },
+          { kind: 'sheep', grass: true,  c: 5.65, r: 15.95, flip: false },
+          { kind: 'sheep', grass: false, c: 4.95, r: 17.05, flip: false },
+          { kind: 'sheep', grass: true,  c: 5.55, r: 16.75, flip: true },
+          { kind: 'sheep', grass: true,  c: 4.45, r: 14.05, flip: false },
+          { kind: 'sheep', grass: false, c: 5.25, r: 13.85, flip: true }
+        ],
+        workers: [
+          { action: 'axe',     c: 2.38, r: 15.05, flip: false },
+          { action: 'hammer',  c: 7.12, r: 14.70, flip: true },
+          { action: 'pickaxe', c: 7.88, r: 13.78, flip: false },
+          { action: 'hammer',  c: 4.15, r: 12.75, flip: true }
+        ],
+        guards: [
+          { type: 'arquero',    team: 'blue', c: 4.35, r: 1.20,  flip: false, roof: true,  sortY: 2.25 },
+          { type: 'espadachin', team: 'blue', c: 5.62, r: 1.20,  flip: true,  roof: true,  sortY: 2.25 },
+          { type: 'arquero',    team: 'blue', c: 9.25, r: 11.34, flip: true,  roof: true,  sortY: 12.6 },
+          { type: 'espadachin', team: 'blue', c: 1.75, r: 6.32,  flip: false, roof: true,  sortY: 7.35 },
+          { type: 'arquero',    team: 'blue', c: 8.15, r: 6.65,  flip: true,  roof: false },
+          { type: 'curandero',  team: 'blue', c: 4.28, r: 13.55, flip: false, roof: false }
+        ],
+        patrols: [
+          { kind: 'unit', type: 'espadachin', team: 'blue', speed: 0.82, pauseDur: 1.8, waypoints: [{ c: 3.15, r: 2.48 }, { c: 7.15, r: 2.48 }] },
+          { kind: 'pawnMeat', speed: 0.68, pauseDur: 2.2, waypoints: [{ c: 5.15, r: 16.35 }, { c: 5.95, r: 15.15 }] },
+          { kind: 'unit', type: 'espadachin', team: 'blue', speed: 0.92, pauseDur: 1.5, waypoints: [{ c: 4.35, r: 15.55 }, { c: 5.65, r: 15.35 }, { c: 5.15, r: 16.85 }, { c: 4.25, r: 16.45 }] },
+          { kind: 'unit', type: 'lancero', team: 'blue', speed: 0.78, pauseDur: 1.9, waypoints: [
+            { c: 6.45, r: 11.35 }, { c: 7.22, r: 10.15, noPause: true }, { c: 7.18, r: 9.22, noPause: true },
+            { c: 6.45, r: 8.88, noPause: true }, { c: 5.55, r: 8.62, noPause: true }, { c: 4.85, r: 9.35 },
+            { c: 5.55, r: 8.62, noPause: true }, { c: 6.45, r: 8.88, noPause: true }, { c: 7.18, r: 9.22, noPause: true }, { c: 7.22, r: 10.15, noPause: true }
+          ]},
+          { kind: 'unit', type: 'espadachin', team: 'blue', speed: 0.80, pauseDur: 1.9, waypoints: [
+            { c: 6.35, r: 13.15 }, { c: 6.75, r: 12.45, noPause: true }, { c: 7.45, r: 12.15, noPause: true },
+            { c: 8.25, r: 11.85, noPause: true }, { c: 8.35, r: 12.35 }, { c: 8.25, r: 11.85, noPause: true },
+            { c: 7.45, r: 12.15, noPause: true }, { c: 6.75, r: 12.45, noPause: true }
+          ]},
+          { kind: 'unit', type: 'arquero', team: 'blue', speed: 0.42, pauseDur: 3.0, waypoints: [{ c: 0.52, r: 11.52 }, { c: 1.62, r: 11.52 }] }
+        ],
+        waterProps: [
+          { kind: 'rock', idx: 0, c: 10.35, r: 1.35 },
+          { kind: 'rock', idx: 1, c: 0.95, r: 5.35 },
+          { kind: 'rock', idx: 2, c: 2.85, r: 5.35 },
+          { kind: 'rock', idx: 0, c: 9.85, r: 9.75 },
+          { kind: 'rock', idx: 1, c: 0.75, r: 16.45 },
+          { kind: 'rock', idx: 2, c: 10.25, r: 15.85 },
+          { kind: 'duck', c: 1.85, r: 16.85, flip: false },
+          { kind: 'duck', c: 10.05, r: 16.75, flip: true },
+          { kind: 'duck', c: 1.95, r: 5.35, flip: false }
+        ]
+      },
+      1: {
+        biome: 'pradera',
+        bleedLeft: true,
+        bleedBottom: true,
+        mask: [
+          '..........', // r00: mar abierto + cinta del Acto I
+          '..111111..', // r01: loma norte ampliada a la izquierda (c=2..7)
+          '.1111111..', // r02: acceso oeste + meseta jefe
+          '.111111.11', // r03: acceso oeste bajo rampa + islote noreste
+          '111111..11', // r04: península oeste anclada + islote noreste
+          '1111111...', // r05: aldea norte + Stage 3
+          '1111111...', // r06: plaza de la aldea viva (Zona 1)
+          '.111111111', // r07: cala oeste + plaza viva + paso ancho hacia islote sureste
+          '.111111111', // r08: paso ancho a islote sureste + ala alta Stage 2
+          '.1111111..', // r09: terraza elevada Stage 2 + rampa izquierda
+          '1111111...', // r10: costa suroeste + acantilado Stage 2
+          '111111....', // r11: pradera Stage 1
+          '11........'  // r12: anclaje orgánico esquina inferior izquierda
+        ],
+        // Meseta jefe ampliada hacia r=1 detrás del castillo para que el Jefe no pise el borde
+        elevatedMasks: [
+          [
+            '..........',
+            '....11....', // r01: loma trasera del fuerte (c=4..5)
+            '...1111...', // r02: terraza principal del fuerte (c=3..6), acantilado en r03
+            '..........',
+            '..........',
+            '..........',
+            '..........',
+            '..........',
+            '..........',
+            '..........',
+            '..........',
+            '..........',
+            '..........'
+          ],
+          [
+            '..........',
+            '..........',
+            '..........',
+            '..........',
+            '..........',
+            '..........',
+            '..........',
+            '..........',
+            '.....11...', // r08: ala alta derecha de Stage 2
+            '....111...', // r09: terraza principal Stage 2, acantilado en r10
+            '..........',
+            '..........',
+            '..........'
+          ]
+        ],
+        ramps: [
+          { c: 2, r: 2, side: 'left' }, // Rampa norte hacia el fuerte Jefe
+          { c: 3, r: 9, side: 'left' }  // Rampa de Stage 2 hacia Stage 1
+        ],
+        stages: [
+          {
+            id: 1, x: 20, y: 86, type: 'cleared', stars: 3,
+            edges: [
+              // Sube suavemente por la rampa izquierda hacia Stage 2
+              { to: 2, waypoints: [[31, 78], [43, 73]] }
+            ]
+          },
+          {
+            id: 2, x: 60, y: 71, type: 'cleared', stars: 3,
+            edges: [
+              // Sale hacia arriba de la meseta, cruza en horizontal bajo el pueblo y sube a Stage 3
+              { to: 3, waypoints: [[60, 62], [44, 62], [27, 61], [23, 55]] },
+              // Comparte salida norte de la meseta y gira a la derecha por el istmo ampliado hasta Stage 5
+              { to: 5, side: true, waypoints: [[60, 62], [72, 61], [80, 62]] }
+            ]
+          },
+          {
+            id: 3, x: 22, y: 47, type: 'cleared', stars: 3,
+            edges: [
+              // Ruta curva hacia el Jefe: rodea por la izquierda y sube por la rampa (c=2, r=2)
+              { to: 4, waypoints: [[15, 36], [19, 25], [32, 22]] },
+              // Curva limpia entre las casas norte y la iglesia hacia el islote de Stage 6
+              { to: 6, side: true, waypoints: [[36, 46], [46, 42], [62, 43], [76, 38]] }
+            ]
+          },
+          { id: 4, x: 50, y: 18, type: 'boss', label: '¡SIGUIENTE!', edges: [] },
+          { id: 5, x: 89, y: 62, type: 'side', label: 'DESVÍO 5', edges: [] },
+          { id: 6, x: 89, y: 32, type: 'side', label: 'DESVÍO 6', edges: [] }
+        ],
+        buildPlot: { x: 23, y: 67, label: 'ALDEA', sprite: BUILDING_SPRITES.blue_house2 },
+        buildings: [
+          // Dos casas norte flanqueando el camino
+          { sprite: BUILDING_SPRITES.blue_house1, c: 2.55, r: 4.15, bw: 1.08 },
+          { sprite: BUILDING_SPRITES.blue_house3, c: 5.45, r: 4.45, bw: 1.05 },
+          // ZONA 1 — Pueblo vivo con Iglesia + Casas
+          { sprite: BUILDING_SPRITES.blue_monastery, c: 4.55, r: 6.18, bw: 1.38 },
+          { sprite: BUILDING_SPRITES.blue_house1,    c: 6.08, r: 6.55, bw: 1.02 },
+          { sprite: BUILDING_SPRITES.blue_house2,    c: 3.72, r: 6.82, bw: 0.96 }
+        ],
+        trees: [
+          // Arboleda noroeste (junto al pato y acceso a la rampa)
+          { c: 1.52, r: 2.85, idx: 0, scale: 0.98 },
+          { c: 2.15, r: 2.25, idx: 2, scale: 0.90 },
+          { c: 2.72, r: 1.62, idx: 1, scale: 0.94 },
+          // Arboleda noreste (detrás y a la derecha de la meseta Jefe)
+          { c: 7.22, r: 1.68, idx: 0, scale: 0.96 },
+          { c: 6.48, r: 1.92, idx: 3, scale: 0.86 },
+          // Borde oeste y restos del mapa
+          { c: 0.72, r: 4.65, idx: 0, scale: 1.04 },
+          { c: 1.15, r: 5.55, idx: 2, scale: 0.90 },
+          { c: 0.65, r: 6.35, idx: 1, scale: 0.96 },
+          { c: 6.65, r: 5.25, idx: 3, scale: 0.90 },
+          { c: 6.58, r: 8.85, idx: 1, scale: 0.92 },
+          { c: 8.32, r: 4.55, idx: 3, scale: 0.86 },
+          { c: 8.15, r: 7.35, idx: 2, scale: 0.84 },
+          { c: 0.85, r: 10.65, idx: 2, scale: 0.96 },
+          { c: 0.72, r: 11.75, idx: 0, scale: 0.95 },
+          { c: 3.85, r: 11.45, idx: 3, scale: 0.88 }
+        ],
+        bushes: [
+          { c: 7.35, r: 2.35, type: 'bush3' },
+          { c: 6.72, r: 2.38, type: 'bush1' },
+          { c: 1.55, r: 4.45, type: 'bush1' },
+          { c: 3.45, r: 4.35, type: 'bush4' },
+          { c: 6.25, r: 4.75, type: 'bush2' },
+          { c: 3.10, r: 6.45, type: 'bush3' },
+          { c: 5.42, r: 7.28, type: 'bush1' },
+          { c: 6.38, r: 7.42, type: 'bush4' },
+          { c: 8.45, r: 8.55, type: 'bush4' },
+          { c: 4.65, r: 9.25, type: 'bush2' },
+          { c: 1.55, r: 11.65, type: 'bush3' },
+          { c: 6.55, r: 2.35, type: 'bush2' },
+          { c: 3.35, r: 1.45, type: 'bush1' }
+        ],
+        grassTufts: [
+          { c: 2.85, r: 1.55, flower: '#fef08a' }, { c: 6.35, r: 1.55 },
+          { c: 3.65, r: 2.45, flower: '#ffffff' }, { c: 1.65, r: 3.35 },
+          { c: 4.15, r: 5.15, flower: '#fef08a' }, { c: 5.35, r: 5.45 },
+          { c: 3.65, r: 7.65, flower: '#ffffff' }, { c: 4.85, r: 7.45 },
+          { c: 7.45, r: 8.35, flower: '#fef08a' }, { c: 2.85, r: 9.45 },
+          { c: 5.25, r: 8.55 }, { c: 1.35, r: 10.35, flower: '#ffffff' },
+          { c: 3.25, r: 10.65 }, { c: 5.15, r: 11.15, flower: '#fef08a' },
+          { c: 8.65, r: 3.75 }, { c: 9.35, r: 7.75, flower: '#ffffff' }
+        ],
+        rocks: [
+          { c: 6.45, r: 5.85, idx: 0 },
+          { c: 1.45, r: 12.15, idx: 1 },
+          { c: 5.65, r: 10.65, idx: 2 }
+        ],
+        resources: [
+          { kind: 'stump', c: 4.25, r: 11.20 },
+          { kind: 'wood',  c: 4.78, r: 11.30 },
+          { kind: 'wood',  c: 5.55, r: 7.05 },
+          // Rebaño de ovejas en la pradera y junto al pueblo
+          { kind: 'sheep', grass: true,  c: 3.55, r: 7.95, flip: false },
+          { kind: 'sheep', grass: false, c: 4.25, r: 8.25, flip: true },
+          { kind: 'sheep', grass: true,  c: 4.95, r: 7.72, flip: false }
+        ],
+        workers: [
+          { action: 'axe',      c: 4.48, r: 11.22, flip: false },
+          { action: 'hammer',   c: 5.52, r: 6.72,  flip: false },
+          { action: 'meatIdle', c: 4.35, r: 7.55,  flip: true },
+          {
+            action: 'pickaxe', c: 3.96, r: 4.15, flip: false,
+            speech: { lines: ['¡Una veta de oro!', '¡Para el tesoro real!'], period: 11.2, showDur: 3.4, phase: 3.2 }
+          }
+        ],
+        guards: [
+          { type: 'espadachin', team: 'blue', c: 4.15, r: 4.95, flip: false },
+          {
+            type: 'curandero', team: 'blue', c: 4.82, r: 6.78, flip: false,
+            speech: { lines: ['¡La luz nos guarda!', 'Paz en la aldea...'], period: 10.5, showDur: 3.5, phase: 0.6 }
+          }
+        ],
+        // Patrullas vivas caminando por el pueblo (Zona 1) y alrededores!
+        patrols: [
+          {
+            kind: 'pawnMeat',
+            speed: 0.42,
+            pauseDur: 1.6,
+            waypoints: [
+              { c: 3.95, r: 7.35 },
+              { c: 5.15, r: 7.30 },
+              { c: 5.15, r: 6.95 },
+              { c: 3.95, r: 7.05 }
+            ]
+          },
+          {
+            kind: 'unit',
+            type: 'espadachin',
+            team: 'blue',
+            speed: 0.48,
+            pauseDur: 1.9,
+            speech: { lines: ['¡Fuerte a la vista!', '¡Nadie pasa hoy!'], period: 11.5, showDur: 3.4, phase: 5.5 },
+            waypoints: [
+              { c: 3.55, r: 5.25 },
+              { c: 5.05, r: 5.35 }
+            ]
+          },
+          {
+            kind: 'unit',
+            type: 'arquero',
+            team: 'blue',
+            speed: 0.36,
+            pauseDur: 2.3,
+            waypoints: [
+              { c: 2.85, r: 9.75 },
+              { c: 3.75, r: 9.25 }
+            ]
+          }
+        ],
+        waterProps: [
+          { kind: 'duck', c: 0.65, r: 1.55, flip: false },
+          { kind: 'rock', idx: 0, c: 8.45, r: 1.65 },
+          // 3 rocas en la bahía este entre los dos islotes (puntos rojos del boceto!)
+          { kind: 'rock', idx: 0, c: 7.65, r: 5.45 },
+          { kind: 'rock', idx: 1, c: 8.85, r: 5.55 },
+          { kind: 'rock', idx: 2, c: 7.55, r: 6.15 },
+          // 3 rocas en el mar sureste
+          { kind: 'rock', idx: 0, c: 7.35, r: 11.35 },
+          { kind: 'rock', idx: 1, c: 8.95, r: 10.55 },
+          { kind: 'rock', idx: 2, c: 8.65, r: 12.05 }
+        ]
+      }
+    };
+
+    // Acto II — PUENTES DE PIEDRAGRIS (Archipiélago fluvial con Ciudadela Jefe al Noreste!)
+    DEMO_ACTS_DATA[2] = {
+      biome: 'puentes',
+      bleedLeft: true,
+      bleedRight: true,
+      bleedBottom: true,
+      mask: [
+        '..........', // r00: mar abierto + cinta del Acto II
+        '.111.11111', // r01: Isla Piedragris (c=1..3) + Isla Noreste del Rey (c=5..9)
+        '.111.11111', // r02: acantilado de Piedragris + pradera plana del Castillo (c=5..9)
+        '..........', // r03: CANAL FLUVIAL ABIERTO separando el Norte del Centro
+        '11..1111..', // r04: Islote Oeste (Presa Rota c=0..1) + Isla Central (c=4..7)
+        '11.11111..', // r05: Islote Oeste + Isla Central (Stage 9)
+        '...1111.11', // r06: Isla Central + Cabo Este del Peaje (Stage 11, c=8..9)
+        '........11', // r07: canal fluvial limpio + Cabo Este
+        '....111111', // r08: Isla Sureste (Stage 8, c=4..9)
+        '111.111111', // r09: Isla Suroeste (Stage 7, c=0..2) + Isla Sureste
+        '111.111111', // r10: Isla Suroeste + Isla Sureste ampliada al borde
+        '111....111', // r11: Isla Suroeste + península sureste ampliada (arquería)
+        '11......11'  // r12: anclaje orgánico en ambas esquinas inferiores
+      ],
+      elevatedMasks: [
+        // "PIEDRAGRIS" — Isla-meseta inaccesible de piedra gris al Noroeste (sin rampa ni puente!)
+        [
+          '..........',
+          '.111......', // r01: cumbre de Piedragris (c=1..3), acantilado de piedra en r02
+          '..........',
+          '..........',
+          '..........',
+          '..........',
+          '..........',
+          '..........',
+          '..........',
+          '..........',
+          '..........',
+          '..........',
+          '..........'
+        ]
+      ],
+      ramps: [],
+      // 4 puentes cruzando canales de agua REALES (eliminado el de Desvío 11!)
+      bridges: [
+        // Puente 1 (horizontal): Isla Suroeste (Stage 7) -> Isla Sureste (Stage 8)
+        { orientation: 'h', c1: 2.75, c2: 4.25, r: 9.85, thickness: 0.72 },
+        // Puente 2 (vertical): Isla Sureste (Stage 8) -> Isla Central (Stage 9)
+        { orientation: 'v', c: 5.55, r1: 6.75, r2: 8.25, thickness: 0.74 },
+        // Puente 3 (horizontal): Isla Central (Stage 9) -> Islote Oeste (Desvío 12)
+        { orientation: 'h', c1: 1.75, c2: 3.25, r: 5.25, thickness: 0.68 },
+        // Puente 4 (vertical): Isla Central -> Ciudadela Noreste del Rey (cruza canal r03!)
+        { orientation: 'v', c: 5.55, r1: 2.65, r2: 4.25, thickness: 0.76 }
+      ],
+      stages: [
+        {
+          id: 7, x: 16, y: 82, type: 'cleared', stars: 3,
+          edges: [
+            // Cruza limpiamente por el centro del Puente 1 hacia Stage 8
+            { to: 8, waypoints: [[25, 76], [36, 75], [52, 74]] }
+          ]
+        },
+        {
+          id: 8, x: 66, y: 74, type: 'cleared', stars: 3,
+          edges: [
+            // Sube por el Puente 2 hacia la Isla Central (Stage 9)
+            { to: 9, waypoints: [[57, 68], [55, 58], [54, 49]] },
+            // Sube limpiamente rodeando por debajo/derecha la casa ribereña hasta Desvío 11
+            { to: 11, side: true, waypoints: [[78, 74], [87, 68], [89, 61]] }
+          ]
+        },
+        {
+          id: 9, x: 54, y: 42, type: 'cleared', stars: 3,
+          edges: [
+            // Sube por el Puente 4 cruzando el canal norte directo al Castillo en terreno llano
+            { to: 10, waypoints: [[55, 32], [56, 20], [64, 17]] },
+            // Cruza recto hacia el oeste por el centro del Puente 3 hasta Desvío 12
+            { to: 12, side: true, waypoints: [[38, 41], [24, 40]] }
+          ]
+        },
+        { id: 10, x: 73, y: 15.5, type: 'boss', label: '¡SIGUIENTE!', edges: [] },
+        { id: 11, x: 89, y: 53, type: 'side', label: 'DESVÍO 11', edges: [] },
+        { id: 12, x: 10, y: 37, type: 'side', label: 'DESVÍO 12', edges: [] }
+      ],
+      buildPlot: { x: 88, y: 78, label: 'CUARTEL', sprite: BUILDING_SPRITES.blue_barracks },
+      buildings: [
+        // Aldea ribereña en Isla Sureste + Arquería bajada a la península sureste bajo el Cuartel
+        { sprite: BUILDING_SPRITES.blue_house1,   c: 7.75, r: 8.65, bw: 1.02 },
+        { sprite: BUILDING_SPRITES.blue_archery,  c: 9.18, r: 11.65, bw: 1.18 },
+        // Casas en Isla Central (casa oeste bajada para despejar el camino a Desvío 12)
+        { sprite: BUILDING_SPRITES.blue_house2,   c: 6.55, r: 4.85, bw: 0.98 },
+        { sprite: BUILDING_SPRITES.blue_house3,   c: 3.92, r: 6.22, bw: 0.94 },
+        // Cabaña en Isla Suroeste
+        { sprite: BUILDING_SPRITES.blue_house1,   c: 0.95, r: 9.45, bw: 0.98 }
+      ],
+      trees: [
+        // Cumbre de Piedragris (isla-meseta inaccesible NO)
+        { c: 1.55, r: 1.48, idx: 0, scale: 0.90 },
+        { c: 3.45, r: 1.52, idx: 1, scale: 0.86 },
+        // Isla Noreste del Rey (castillo a nivel del suelo, puente despejado)
+        { c: 5.98, r: 1.48, idx: 2, scale: 0.88 },
+        { c: 9.25, r: 1.65, idx: 0, scale: 0.96 },
+        { c: 9.35, r: 2.55, idx: 1, scale: 0.88 },
+        // Isla Central (despejada detrás de la casa oeste, pino añadido al sureste)
+        { c: 7.35, r: 4.45, idx: 1, scale: 0.92 },
+        { c: 6.58, r: 6.18, idx: 0, scale: 0.90 },
+        // Isla boscosa de Desvío 12 — SOLO PINOS densos y solapados rodeando la torre central!
+        { c: 0.32, r: 4.28, idx: 0, scale: 0.98 },
+        { c: 0.88, r: 4.18, idx: 1, scale: 0.92 },
+        { c: 1.48, r: 4.26, idx: 0, scale: 0.96 },
+        { c: 0.28, r: 4.92, idx: 1, scale: 0.94 },
+        { c: 1.62, r: 4.78, idx: 0, scale: 0.86 },
+        { c: 0.34, r: 5.42, idx: 0, scale: 0.96 },
+        { c: 0.88, r: 5.54, idx: 1, scale: 0.94 },
+        { c: 1.44, r: 5.52, idx: 0, scale: 0.90 },
+        // Cabo Este
+        { c: 8.45, r: 6.15, idx: 2, scale: 0.84 },
+        // Isla Sureste y península (pino en esquina NO + zona despejada para Cuartel y Arquería)
+        { c: 4.65, r: 8.52, idx: 1, scale: 0.88 },
+        { c: 9.25, r: 8.65, idx: 1, scale: 0.96 },
+        { c: 4.72, r: 10.72, idx: 3, scale: 0.88 },
+        { c: 7.82, r: 11.35, idx: 0, scale: 0.90 },
+        // Isla Suroeste (primera isla más boscosa, puente 1 despejado)
+        { c: 1.88, r: 9.28, idx: 1, scale: 0.88 },
+        { c: 0.42, r: 10.28, idx: 3, scale: 0.90 },
+        { c: 0.72, r: 11.38, idx: 0, scale: 0.98 },
+        { c: 2.35, r: 11.25, idx: 2, scale: 0.88 },
+        { c: 1.55, r: 11.82, idx: 1, scale: 0.92 },
+        { c: 0.58, r: 12.28, idx: 2, scale: 0.94 }
+      ],
+      bushes: [
+        { c: 1.95, r: 1.72, type: 'bush3' },
+        { c: 3.15, r: 1.78, type: 'bush1' },
+        { c: 6.25, r: 2.45, type: 'bush4' },
+        { c: 8.95, r: 2.45, type: 'bush2' },
+        { c: 6.85, r: 5.55, type: 'bush1' },
+        { c: 4.55, r: 6.45, type: 'bush3' },
+        { c: 7.25, r: 9.25, type: 'bush2' },
+        { c: 5.75, r: 10.55, type: 'bush4' },
+        { c: 8.35, r: 11.65, type: 'bush1' },
+        { c: 1.85, r: 9.55, type: 'bush1' },
+        { c: 1.45, r: 11.75, type: 'bush3' }
+      ],
+      grassTufts: [
+        { c: 5.55, r: 2.25, flower: '#fef08a' }, { c: 8.45, r: 1.85 },
+        { c: 4.85, r: 5.45, flower: '#fef08a' }, { c: 6.15, r: 6.15 },
+        { c: 5.45, r: 8.65, flower: '#ffffff' }, { c: 7.25, r: 8.95 },
+        { c: 6.25, r: 9.95, flower: '#fef08a' }, { c: 8.05, r: 11.35 },
+        { c: 1.45, r: 10.25 }, { c: 2.25, r: 10.65, flower: '#ffffff' },
+        { c: 8.95, r: 6.85 }
+      ],
+      rocks: [
+        { c: 2.15, r: 1.55, idx: 3 },
+        { c: 2.85, r: 1.65, idx: 1 },
+        { c: 8.65, r: 2.55, idx: 0 },
+        { c: 3.85, r: 4.55, idx: 2 },
+        { c: 7.45, r: 10.45, idx: 1 },
+        { c: 2.45, r: 10.75, idx: 3 }
+      ],
+      resources: [
+        { kind: 'wood',  c: 5.55, r: 10.15 },
+        { kind: 'stump', c: 5.05, r: 10.25 },
+        { kind: 'sheep', grass: true,  c: 5.45, r: 9.25, flip: false },
+        { kind: 'sheep', grass: false, c: 6.15, r: 9.55, flip: true }
+      ],
+      workers: [
+        { action: 'hammer', c: 7.45, r: 9.25, flip: true },
+        { action: 'axe',    c: 5.25, r: 10.28, flip: false }
+      ],
+      guards: [
+        { type: 'lancero', team: 'blue', c: 4.45, r: 5.05, flip: false },
+        { type: 'arquero', team: 'blue', c: 8.38, r: 11.85, flip: true },
+        // Soldado rojo vigilando el final del puente de Desvío 12
+        {
+          type: 'espadachin', team: 'red', c: 1.78, r: 5.28, flip: false,
+          speech: { lines: ['¡Shhh... ahí vienen!', '¡Emboscada lista!'], period: 9.5, showDur: 3.6, phase: 0.4 }
+        }
+      ],
+      patrols: [
+        {
+          // Lancero patrullando de norte a sur cruzando el puente colgante central!
+          kind: 'unit',
+          type: 'lancero',
+          team: 'blue',
+          speed: 0.42,
+          pauseDur: 1.5,
+          speech: { lines: ['¡Este puente cruje!', '¡Peaje o combate!'], period: 11.0, showDur: 3.4, phase: 5.2 },
+          waypoints: [
+            { c: 5.55, r: 8.65 },
+            { c: 5.55, r: 6.35 }
+          ]
+        },
+        {
+          kind: 'pawnMeat',
+          speed: 0.38,
+          pauseDur: 1.6,
+          waypoints: [
+            { c: 4.55, r: 6.05 },
+            { c: 6.25, r: 5.75 }
+          ]
+        }
+      ],
+      waterProps: [
+        { kind: 'duck', c: 7.25, r: 7.35, flip: true },
+        { kind: 'rock', idx: 0, c: 0.65, r: 2.75, scale: 0.85 },
+        // Rocas de distintos tamaños en el canal entre Piedragris y la Isla del Castillo
+        { kind: 'rock', idx: 1, c: 4.48, r: 1.35, scale: 1.12 },
+        { kind: 'rock', idx: 2, c: 4.32, r: 2.08, scale: 0.64 },
+        { kind: 'rock', idx: 0, c: 4.72, r: 2.58, scale: 0.92 },
+        { kind: 'rock', idx: 1, c: 4.22, r: 2.95, scale: 0.54 },
+        { kind: 'rock', idx: 1, c: 2.25, r: 7.25, scale: 0.90 },
+        { kind: 'rock', idx: 2, c: 1.15, r: 7.85, scale: 0.72 },
+        { kind: 'rock', idx: 0, c: 4.65, r: 11.75, scale: 0.88 },
+        { kind: 'rock', idx: 1, c: 6.35, r: 12.15, scale: 0.74 }
+      ]
+    };
+
+    // Acto III — SENDAS DE SOMBRA (Península boscosa profunda, dobles acantilados y Bastión Jefe al Noroeste!)
+    DEMO_ACTS_DATA[3] = {
+      biome: 'bosque',
+      cliffHeightScale: 0.72,
+      bleedLeft: true,
+      bleedRight: true,
+      bleedBottom: true,
+      mask: [
+        '..........', // r00: mar abierto + cinta del Acto III
+        '111111....', // r01: Bastión de Sombra NO (c=0..5)
+        '111111..11', // r02: meseta Jefe NO (c=1..4) + rampa este (c=5) + Islote Cripta NE (c=8..9)
+        '1111111.11', // r03: base acantilado NO + acceso este + Islote Cripta NE
+        '11...11.11', // r04: lago boscoso ampliado (c=2..4) + bosque este + islote Cripta NE
+        '11..1111..', // r05: Senda Oculta oeste + lago boscoso (c=2..3) + claro este (Stage 15)
+        '11111111..', // r06: bosque central profundo + pasillo de pinos
+        '.11111111.', // r07: garganta boscosa central + mina de oro
+        '.111111111', // r08: meseta suroeste (Stage 14, c=1..3) + rampa detrás (c=4) + pradera este
+        '.111111111', // r09: terraza Stage 14 (c=1..3) + aldea sureste
+        '.111111111', // r10: acantilado limpio Stage 14 + Galería al este
+        '...1111111', // r11: bosque sur + Stage 13
+        '.......111'  // r12: anclaje orgánico esquina inferior derecha
+      ],
+      elevatedMasks: [
+        // Bastión de Sombra en lo alto del Noroeste (con saliente en c=5, r=1 justo detrás de la rampa!)
+        [
+          '..........',
+          '.11111....', // r01: loma trasera + saliente detrás de la rampa (c=1..5)
+          '.1111.....', // r02: terraza del Jefe 16 (c=1..4), acantilado en r03
+          '..........',
+          '..........',
+          '..........',
+          '..........',
+          '..........',
+          '..........',
+          '..........',
+          '..........',
+          '..........',
+          '..........'
+        ],
+        // Meseta boscosa del Claro de los Cuervos (saliente arriba en c=4, r=8 y rampa al frente en c=4, r=9!)
+        [
+          '..........',
+          '..........',
+          '..........',
+          '..........',
+          '..........',
+          '..........',
+          '..........',
+          '..........',
+          '.1111.....', // r08: terraza superior + saliente detrás de la rampa (c=1..4)
+          '.111......', // r09: frente Stage 14 (c=1..3), rampa al frente en c=4, r=9
+          '..........',
+          '..........',
+          '..........'
+        ]
+      ],
+      ramps: [
+        { c: 5, r: 2, side: 'right' }, // Rampa este justo debajo del saliente (c=5, r=1)
+        { c: 4, r: 9, side: 'right' }  // Rampa al frente justo debajo del saliente (c=4, r=8)
+      ],
+      bridges: [
+        // Puente colgante corto hacia la Cripta del Roble (Islote Noreste)
+        { orientation: 'h', c1: 6.75, c2: 8.25, r: 3.45, thickness: 0.66 }
+      ],
+      // Sombras estrechas y centradas exactamente sobre la línea del camino Stage 14 -> Stage 15!
+      shadowCorridors: [
+        { c: 3.60, r: 7.42, rx: 0.65, ry: 0.34 },
+        { c: 4.30, r: 6.96, rx: 0.68, ry: 0.36 },
+        { c: 5.00, r: 6.50, rx: 0.68, ry: 0.36 },
+        { c: 5.65, r: 6.12, rx: 0.62, ry: 0.32 },
+        { c: 1.05, r: 4.75, rx: 0.85, ry: 0.62 }
+      ],
+      stages: [
+        {
+          id: 13, x: 80, y: 88, type: 'cleared', stars: 3,
+          edges: [
+            // Sube desde el Sureste recto hacia la rampa frontal (c=4, r=9) hasta Stage 14!
+            { to: 14, waypoints: [[62, 82], [45, 74], [35, 71]] }
+          ]
+        },
+        {
+          id: 14, x: 26, y: 70, type: 'cleared', stars: 3,
+          edges: [
+            // Atraviesa recto por el centro exacto del estrecho pasillo de pinos hacia Stage 15!
+            { to: 15, waypoints: [[34, 58], [43, 53.5], [52, 49.5]] },
+            // Sube hacia Desvío 17 en la espesura oeste
+            { to: 17, side: true, waypoints: [[24, 57], [15, 48]] }
+          ]
+        },
+        {
+          id: 15, x: 66, y: 46, type: 'cleared', stars: 3,
+          edges: [
+            // Sube hacia la rampa derecha del Bastión (c=5, r=2) y entra al Jefe 16!
+            { to: 16, waypoints: [[62, 34], [56, 22], [44, 17]] },
+            // Cruza el puente colgante noreste hacia la Cripta del Roble (Desvío 18)
+            { to: 18, side: true, waypoints: [[69, 32], [77, 27]] }
+          ]
+        },
+        { id: 16, x: 30, y: 16.5, type: 'boss', label: '¡SIGUIENTE!', edges: [] },
+        { id: 17, x: 11, y: 40, type: 'side', label: 'DESVÍO 17', edges: [] },
+        { id: 18, x: 89, y: 26, type: 'side', label: 'DESVÍO 18', edges: [] }
+      ],
+      buildPlot: { x: 89, y: 74, label: 'GALERÍA', sprite: BUILDING_SPRITES.blue_archery },
+      buildings: [
+        // Aldea reordenada: Monasterio al norte, casa junto al leñador y cabaña movida a la derecha del acantilado!
+        { sprite: BUILDING_SPRITES.blue_monastery, c: 7.35, r: 8.05, bw: 1.24 },
+        { sprite: BUILDING_SPRITES.blue_house3,    c: 6.85, r: 9.55, bw: 0.98 },
+        { sprite: BUILDING_SPRITES.blue_house2,    c: 6.18, r: 11.12, bw: 0.96 }
+      ],
+      trees: [
+        // Espesura bordeando el Bastión NO (+ pino sobre el saliente detrás de la rampa)
+        { c: 0.42, r: 1.55, idx: 0, scale: 1.02 },
+        { c: 0.45, r: 2.85, idx: 1, scale: 0.96 },
+        { c: 5.45, r: 1.48, idx: 0, scale: 0.90 },
+        // Bosques profundos alrededor de Senda Oculta (Desvío 17)
+        { c: 0.45, r: 3.95, idx: 0, scale: 0.98 },
+        { c: 1.72, r: 4.25, idx: 1, scale: 0.88 },
+        { c: 0.42, r: 5.35, idx: 0, scale: 0.96, fg: true },
+        { c: 1.48, r: 5.55, idx: 1, scale: 0.92, fg: true },
+        // === LA SENDA DE SOMBRA: dos líneas paralelas de PINOS dejando el camino limpio en el centro! ===
+        // Fila norte (troncos pegados justo arriba del camino Stage 14 -> Stage 15)
+        { c: 3.35, r: 7.12, idx: 0, scale: 0.90 },
+        { c: 4.05, r: 6.66, idx: 1, scale: 0.92 },
+        { c: 4.75, r: 6.22, idx: 0, scale: 0.94 },
+        { c: 5.45, r: 5.80, idx: 1, scale: 0.90 },
+        // Fila sur (troncos abajo para que las copas rocen el borde inferior sin tapar la ruta ni la Torre 15!)
+        { c: 3.88, r: 8.52, idx: 0, scale: 0.92 },
+        { c: 4.58, r: 8.06, idx: 1, scale: 0.94 },
+        { c: 5.28, r: 7.62, idx: 0, scale: 0.94 },
+        { c: 5.98, r: 7.18, idx: 1, scale: 0.90 },
+        // Arboleda este detrás/a la derecha de Stage 15 (sin tapar la torre!)
+        { c: 7.55, r: 5.55, idx: 0, scale: 0.96 },
+        { c: 7.58, r: 6.45, idx: 1, scale: 0.90 },
+        // Islote de la Cripta NE (pino bajado al borde sur, lejos de Torre 18 y puente!)
+        { c: 9.35, r: 2.35, idx: 0, scale: 0.94 },
+        { c: 8.52, r: 4.48, idx: 1, scale: 0.86 },
+        // Meseta Suroeste y bosque del Sur
+        { c: 1.35, r: 8.45, idx: 0, scale: 0.94 },
+        { c: 1.38, r: 9.35, idx: 1, scale: 0.90 },
+        { c: 9.35, r: 10.95, idx: 1, scale: 0.94 },
+        { c: 8.65, r: 11.95, idx: 0, scale: 0.92 }
+      ],
+      bushes: [
+        { c: 4.75, r: 3.75, type: 'bush1' },
+        { c: 3.15, r: 6.85, type: 'bush3' },
+        { c: 5.85, r: 5.25, type: 'bush2' },
+        { c: 7.85, r: 7.25, type: 'bush4' },
+        { c: 6.25, r: 8.75, type: 'bush1' },
+        { c: 4.55, r: 11.35, type: 'bush3' },
+        { c: 9.15, r: 11.75, type: 'bush2' }
+      ],
+      grassTufts: [
+        { c: 5.35, r: 4.35 },
+        { c: 2.85, r: 5.95, flower: '#ffffff' }, { c: 4.95, r: 6.95 },
+        { c: 6.65, r: 7.45, flower: '#fef08a' }, { c: 4.45, r: 8.35 },
+        { c: 6.25, r: 9.35, flower: '#ffffff' }, { c: 5.75, r: 10.85 },
+        { c: 7.85, r: 10.65, flower: '#fef08a' }
+      ],
+      rocks: [
+        { c: 5.25, r: 3.65, idx: 2 },
+        { c: 6.25, r: 6.95, idx: 1 },
+        { c: 4.55, r: 10.45, idx: 0 },
+        { c: 9.32, r: 4.35, idx: 3 }
+      ],
+      resources: [
+        { kind: 'stump', c: 7.55, r: 9.85 },
+        { kind: 'wood',  c: 7.95, r: 9.95 }
+      ],
+      workers: [
+        {
+          action: 'axe', c: 7.72, r: 9.88, flip: true,
+          speech: { lines: ['¿Oíste un ruido?', '¡A cortar leña!'], period: 11.0, showDur: 3.4, phase: 5.2 }
+        }
+      ],
+      guards: [
+        {
+          type: 'arquero', team: 'red', c: 5.85, r: 3.25, flip: true,
+          speech: { lines: ['¡Te tengo en mira!', '¡Un paso más...!'], period: 10.0, showDur: 3.5, phase: 0.5 }
+        },
+        // Soldado azul vigilando justo la entrada de la Senda de Sombra!
+        { type: 'espadachin', team: 'blue', c: 3.08, r: 7.42, flip: false }
+      ],
+      patrols: [
+        {
+          kind: 'unit',
+          type: 'arquero',
+          team: 'blue',
+          speed: 0.40,
+          pauseDur: 1.8,
+          waypoints: [
+            { c: 4.65, r: 7.55 },
+            { c: 5.85, r: 7.55 }
+          ]
+        }
+      ],
+      waterProps: [
+        { kind: 'rock', idx: 0, c: 6.95, r: 1.55, scale: 0.95 },
+        { kind: 'rock', idx: 1, c: 7.55, r: 2.25, scale: 0.65 },
+        { kind: 'rock', idx: 2, c: 3.15, r: 4.75, scale: 0.72 },
+        { kind: 'rock', idx: 2, c: 9.15, r: 5.85, scale: 0.88 },
+        { kind: 'rock', idx: 0, c: 0.75, r: 11.45, scale: 0.92 },
+        { kind: 'rock', idx: 1, c: 2.15, r: 12.05, scale: 0.68 },
+        { kind: 'duck', c: 1.35, r: 11.85, flip: false }
+      ]
+    };
+
+    // Acto IV — RUINAS DE HIERRO (Fortaleza de Hierro con edificios Negros Tiny Swords + acantilados escalonados!)
+    DEMO_ACTS_DATA[4] = {
+      _v: 6,
+      biome: 'ruinas',
+      cliffHeightScale: 0.78,
+      bleedLeft: true,
+      bleedRight: true,
+      bleedBottom: true,
+      mask: [
+        '..........', // r00: mar abierto + cinta del Acto IV
+        '..111111..', // r01: Gran Ciudadela de Hierro Norte (c=2..7)
+        '..111111..', // r02: Terraza Jefe Final 22 (c=3..6) + rampa der (c=7, r=2)
+        '11.111111.', // r03: Peñón Corona Oeste (c=0..1) + foso + base Ciudadela (c=3..8)
+        '11..11111.', // r04: Peñón Oeste (Desvío 24) + foso oeste (c=2..3) + meseta Bastión (c=5..8)
+        '11..11111.', // r05: Peñón Oeste + foso oeste + rampa izq (c=5) + terraza Bastión (c=6..8)
+        '....11111.', // r06: Valle arrasado + base acantilado Bastión
+        '.111111111', // r07: Valle de Hierro (Stage 20) + Fosa de Asedio SE (Stage 23)
+        '.111111111', // r08: Valle de Hierro + espolón rocoso + Fosa SE
+        '111111111.', // r09: Brecha Sur + promontorio Bastión azul SO
+        '11111111..', // r10: Desembarco Sur (Stage 19) + campamento de asedio azul
+        '1111111...', // r11: Costa sur de desembarco
+        '..1111....'  // r12: anclaje orgánico inferior central
+      ],
+      elevatedMasks: [
+        // Gran Ciudadela de Hierro (Jefe Final 22) coronando el Norte
+        [
+          '..........',
+          '...1111...', // r01: cumbre trasera de la Ciudadela (c=3..6)
+          '...1111...', // r02: terraza principal del Jefe Final 22 (c=3..6), acantilado en r03
+          '..........',
+          '..........',
+          '..........',
+          '..........',
+          '..........',
+          '..........',
+          '..........',
+          '..........',
+          '..........',
+          '..........'
+        ],
+        // Bastión de Hierro (Stage 21, meseta fortificada al Este)
+        [
+          '..........',
+          '..........',
+          '..........',
+          '..........',
+          '......111.', // r04: ala norte del Bastión (c=6..8)
+          '......111.', // r05: terraza principal Stage 21 (c=6..8), acantilado en r06
+          '..........',
+          '..........',
+          '..........',
+          '..........',
+          '..........',
+          '..........',
+          '..........'
+        ],
+        // Baluarte de piedra natural (muralla de acantilado protegiendo el flanco Oeste!)
+        [
+          '..........',
+          '..........',
+          '..........',
+          '..........',
+          '..........',
+          '..........',
+          '..........',
+          '.11.......', // r07: farallón natural de piedra (c=1..2), acantilado en r08
+          '..........',
+          '..........',
+          '..........',
+          '..........',
+          '..........'
+        ]
+      ],
+      ramps: [
+        { c: 7, r: 2, side: 'right' }, // Rampa derecha de ascenso a la Gran Ciudadela (Jefe 22)
+        { c: 5, r: 5, side: 'left' }   // Rampa izquierda de ascenso al Bastión de Hierro (Stage 21)
+      ],
+      bridges: [
+        // Único puente colgante dramático sobre el abismo marino oeste hacia la Torre de los Reyes (Desvío 24)
+        { orientation: 'h', c1: 1.75, c2: 4.25, r: 4.55, thickness: 0.70 }
+      ],
+      shadowCorridors: [
+        { c: 5.00, r: 2.10, rx: 1.45, ry: 0.55 },
+        { c: 3.85, r: 7.55, rx: 1.05, ry: 0.50 },
+        { c: 7.45, r: 4.75, rx: 0.95, ry: 0.45 }
+      ],
+      stages: [
+        {
+          id: 19, x: 50, y: 86, type: 'cleared', stars: 3,
+          edges: [
+            // Avanza desde la brecha sur hacia el Valle de Hierro
+            { to: 20, waypoints: [[46, 76], [40, 70]] }
+          ]
+        },
+        {
+          id: 20, x: 37, y: 63, type: 'cleared', stars: 3,
+          edges: [
+            // Sube hacia la rampa izquierda (c=5, r=5) hasta el Bastión de Hierro
+            { to: 21, waypoints: [[47, 56], [53, 46], [62, 42]] },
+            // Avanza al Este hacia la Fosa de Asedio (Desvío 23)
+            { to: 23, side: true, waypoints: [[58, 65], [72, 65]] }
+          ]
+        },
+        {
+          id: 21, x: 75, y: 40, type: 'cleared', stars: 3,
+          edges: [
+            // Sube al Norte por la rampa derecha (c=7, r=2) hasta la Gran Ciudadela (Jefe Final 22)!
+            { to: 22, waypoints: [[78, 29], [73, 20], [62, 18]] },
+            // Cruza el puente colgante sobre el abismo oeste hasta la Torre de los Reyes (Desvío 24)
+            { to: 24, side: true, waypoints: [[54, 41], [38, 36], [24, 35]] }
+          ]
+        },
+        { id: 22, x: 50, y: 15.5, type: 'boss', label: '¡JEFE FINAL!', edges: [] },
+        { id: 23, x: 87, y: 64, type: 'side', label: 'DESVÍO 23', edges: [] },
+        { id: 24, x: 11, y: 34, type: 'side', label: 'DESVÍO 24', edges: [] }
+      ],
+      buildPlot: { x: 18, y: 78, label: 'BASTIÓN', sprite: BUILDING_SPRITES.blue_castle, bw: 1.46 },
+      buildings: [
+        // Ciudadela de Hierro ocupada por la facción Negra (100% Tiny Swords!)
+        { sprite: BUILDING_SPRITES.black_barracks,  c: 3.35, r: 1.85, bw: 1.04 },
+        { sprite: BUILDING_SPRITES.black_archery,   c: 6.72, r: 1.85, bw: 1.00, flip: true },
+        // Peñón Oeste (Torre de los Reyes): santuario oscuro
+        { sprite: BUILDING_SPRITES.black_monastery, c: 1.15, r: 5.15, bw: 1.08 },
+        // Bastión Este y Valle de Hierro: puestos y barracones enemigos
+        { sprite: BUILDING_SPRITES.black_house1,    c: 6.65, r: 4.55, bw: 0.90 },
+        { sprite: BUILDING_SPRITES.black_house2,    c: 6.95, r: 7.45, bw: 0.94 },
+        { sprite: BUILDING_SPRITES.black_house3,    c: 5.55, r: 9.05, bw: 0.90, flip: true },
+        // Campamento de asedio azul en el flanco suroeste
+        { sprite: BUILDING_SPRITES.blue_barracks,   c: 2.35, r: 10.65, bw: 1.12 },
+        { sprite: BUILDING_SPRITES.blue_house1,     c: 0.95, r: 10.75, bw: 0.94 }
+      ],
+      trees: [
+        // Pinos oscuros escasos y barridos por la guerra
+        { c: 2.35, r: 1.65, idx: 0, scale: 0.94 },
+        { c: 2.45, r: 2.55, idx: 1, scale: 0.86 },
+        { c: 7.75, r: 1.62, idx: 0, scale: 0.90 },
+        // Peñón Oeste
+        { c: 0.45, r: 3.45, idx: 0, scale: 0.90 },
+        // Farallón natural Oeste (sobre la meseta c=1..2, r=7)
+        { c: 1.35, r: 7.35, idx: 0, scale: 0.90 },
+        // Borde Este y costa sur
+        { c: 8.65, r: 4.55, idx: 0, scale: 0.92 },
+        { c: 9.35, r: 7.35, idx: 1, scale: 0.90 },
+        { c: 8.95, r: 8.95, idx: 0, scale: 0.86 },
+        { c: 6.85, r: 10.45, idx: 3, scale: 0.88 },
+        { c: 6.25, r: 11.45, idx: 0, scale: 0.90 },
+        { c: 3.45, r: 11.95, idx: 1, scale: 0.86 }
+      ],
+      bushes: [
+        { c: 2.95, r: 2.65, type: 'bush3' },
+        { c: 7.15, r: 2.75, type: 'bush2' },
+        { c: 4.45, r: 4.65, type: 'bush1' },
+        { c: 6.15, r: 5.75, type: 'bush4' },
+        { c: 2.45, r: 7.45, type: 'bush2' },
+        { c: 7.55, r: 9.25, type: 'bush3' },
+        { c: 3.85, r: 10.65, type: 'bush1' }
+      ],
+      grassTufts: [
+        { c: 4.35, r: 3.45 }, { c: 6.25, r: 3.45 },
+        { c: 5.15, r: 6.35 }, { c: 3.15, r: 8.65 },
+        { c: 5.85, r: 8.25 }, { c: 7.55, r: 8.35 },
+        { c: 4.25, r: 11.25 }, { c: 5.55, r: 10.65 }
+      ],
+      rocks: [
+        // Pedregales de hierro rodeando la Ciudadela, el farallón y la Brecha Sur
+        { c: 3.65, r: 3.45, idx: 3 },
+        { c: 4.25, r: 3.65, idx: 0 },
+        { c: 6.85, r: 3.55, idx: 1 },
+        { c: 1.55, r: 5.55, idx: 2 },
+        { c: 2.15, r: 7.65, idx: 3 },
+        { c: 6.35, r: 5.85, idx: 0 },
+        { c: 7.85, r: 7.45, idx: 3 },
+        { c: 3.45, r: 9.25, idx: 1 },
+        { c: 6.45, r: 9.55, idx: 2 },
+        { c: 5.95, r: 10.25, idx: 0 }
+      ],
+      resources: [
+        // Bosque talado para máquinas de asedio + minas de hierro/oro!
+        { kind: 'stump', c: 4.55, r: 8.55 },
+        { kind: 'stump', c: 3.75, r: 9.05 },
+        { kind: 'stump', c: 6.15, r: 7.55 },
+        { kind: 'wood',  c: 2.95, r: 10.65 },
+        { kind: 'wood',  c: 4.95, r: 8.75 },
+        { kind: 'gold',  c: 7.75, r: 8.85 },
+        { kind: 'gold',  c: 2.35, r: 7.25 }
+      ],
+      workers: [
+        { action: 'hammer', c: 3.15, r: 10.45, flip: true }
+      ],
+      guards: [
+        {
+          type: 'escudero', team: 'black', c: 7.95, r: 8.15, flip: true,
+          speech: { lines: ['¡De aquí no pasas!', '¡La fosa es nuestra!'], period: 10.5, showDur: 3.5, phase: 0.4 }
+        },
+        { type: 'curandero', team: 'black', c: 1.55, r: 4.75, flip: false },
+        { type: 'lancero', team: 'blue', c: 4.15, r: 10.15, flip: false }
+      ],
+      patrols: [
+        {
+          // Escudero negro patrullando delante de la puerta de la Gran Ciudadela de Hierro!
+          kind: 'unit',
+          type: 'escudero',
+          team: 'black',
+          fg: true,
+          speed: 0.36,
+          pauseDur: 1.9,
+          speech: { lines: ['¡La Ciudadela jamás cae!', '¡Por el Rey de Hierro!'], period: 11.5, showDur: 3.6, phase: 5.2 },
+          waypoints: [
+            { c: 3.65, r: 2.74 },
+            { c: 6.35, r: 2.74 }
+          ]
+        },
+        {
+          // Asaltante rojo patrullando el puente colgante hacia la Torre de los Reyes
+          kind: 'unit',
+          type: 'espadachin',
+          team: 'red',
+          speed: 0.40,
+          pauseDur: 1.7,
+          waypoints: [
+            { c: 4.45, r: 4.55 },
+            { c: 1.65, r: 4.55 }
+          ]
+        }
+      ],
+      waterProps: [
+        { kind: 'rock', idx: 1, c: 0.75, r: 1.65, scale: 0.96 },
+        { kind: 'rock', idx: 2, c: 1.45, r: 2.35, scale: 0.68 },
+        { kind: 'rock', idx: 0, c: 8.85, r: 1.85, scale: 0.94 },
+        { kind: 'rock', idx: 1, c: 9.25, r: 3.35, scale: 0.72 },
+        { kind: 'rock', idx: 2, c: 2.85, r: 5.85, scale: 0.84 },
+        { kind: 'rock', idx: 0, c: 0.55, r: 6.75, scale: 0.86 },
+        { kind: 'rock', idx: 1, c: 8.45, r: 11.15, scale: 0.92 },
+        { kind: 'rock', idx: 2, c: 7.35, r: 12.05, scale: 0.70 },
+        { kind: 'duck', c: 2.75, r: 3.65, flip: true }
+      ]
+    };
+
+    // =========================================================================
+    // MAPAS DE ESCARAMUZA / 1v1 (9x14 tiles -> 1 tile = 50x50 px en 450x700)
+    // =========================================================================
+    const SKIRMISH_WATER_PROPS_BASE = [
+      { kind: 'rock', idx: 0, c: 0.10, r: 2.74, scale: 0.68 },
+      { kind: 'rock', idx: 0, c: 8.95, r: 10.74, scale: 0.68 },
+      { kind: 'rock', idx: 1, c: 8.92, r: 3.74, scale: 0.68 },
+      { kind: 'rock', idx: 1, c: 0.10, r: 11.14, scale: 0.68 }
+    ];
+
+    DEMO_ACTS_DATA.sk_pradera = {
+      isSkirmish: true,
+      skirmishKey: 'pradera',
+      cols: 9,
+      rows: 14,
+      biome: 'pradera',
+      defensePaths: [
+        [
+          { x: 225, y: 112 },
+          { x: 112, y: 185 },
+          { x: 106, y: 266 },
+          { x: 342, y: 340 },
+          { x: 342, y: 422 },
+          { x: 116, y: 492 },
+          { x: 225, y: 585 }
+        ]
+      ],
+      defenseSlots: [
+        { id: 'p1', x: 342, y: 418 }, { id: 'p2', x: 280, y: 432 },
+        { id: 'p3', x: 175, y: 404 }, { id: 'p4', x: 232, y: 398 },
+        { id: 'p5', x: 95, y: 416 },  { id: 'p6', x: 386, y: 454 },
+        { id: 'p7', x: 198, y: 462 }, { id: 'p8', x: 274, y: 488 }, { id: 'p9', x: 346, y: 504 },
+        { id: 'p10', x: 116, y: 492 }, { id: 'p11', x: 64, y: 472 },
+        { id: 'p12', x: 84, y: 554 }, { id: 'p13', x: 156, y: 544 },
+        { id: 'p14', x: 225, y: 534 }, { id: 'p15', x: 294, y: 546 }, { id: 'p16', x: 364, y: 556 }
+      ],
+      stages: [],
+      buildings: [],
+      trees: [
+        { c: 0.64, r: 1.00, idx: 0, scale: 0.92 },
+        { c: 8.36, r: 1.00, idx: 1, scale: 0.92 },
+        { c: 0.64, r: 12.96, idx: 1, scale: 0.92 },
+        { c: 8.36, r: 12.96, idx: 0, scale: 0.92 }
+      ],
+      bushes: [],
+      rocks: [],
+      resources: [
+        { kind: 'sheep', grass: false, c: 0.86, r: 1.50, flip: false },
+        { kind: 'sheep', grass: false, c: 8.14, r: 12.50, flip: true },
+        { kind: 'wood', c: 8.18, r: 1.26 }
+      ],
+      workers: [],
+      guards: [],
+      patrols: [],
+      waterProps: [
+        ...SKIRMISH_WATER_PROPS_BASE.map((p) => ({ ...p })),
+        { kind: 'duck', c: 8.92, r: 7.02, flip: true }
+      ]
+    };
+
+    DEMO_ACTS_DATA.sk_puentes = {
+      isSkirmish: true,
+      skirmishKey: 'puentes',
+      cols: 9,
+      rows: 14,
+      biome: 'puentes',
+      bridges: [
+        { orientation: 'v', c: 2.34, r1: 6.22, r2: 7.78, thickness: 1.40 },
+        { orientation: 'v', c: 6.66, r1: 6.22, r2: 7.78, thickness: 1.40 }
+      ],
+      defensePaths: [
+        [
+          { x: 225, y: 112 },
+          { x: 117, y: 205 },
+          { x: 117, y: 350 },
+          { x: 117, y: 462 },
+          { x: 225, y: 585 }
+        ],
+        [
+          { x: 225, y: 112 },
+          { x: 333, y: 205 },
+          { x: 333, y: 350 },
+          { x: 333, y: 462 },
+          { x: 225, y: 585 }
+        ]
+      ],
+      defenseSlots: [
+        { id: 'b1', x: 84, y: 416 },  { id: 'b2', x: 150, y: 416 }, { id: 'b3', x: 117, y: 466 },
+        { id: 'b4', x: 300, y: 416 }, { id: 'b5', x: 366, y: 416 }, { id: 'b6', x: 333, y: 466 },
+        { id: 'b7', x: 198, y: 446 }, { id: 'b8', x: 252, y: 446 },
+        { id: 'b9', x: 86, y: 518 },  { id: 'b10', x: 162, y: 518 },
+        { id: 'b11', x: 288, y: 518 }, { id: 'b12', x: 364, y: 518 },
+        { id: 'b13', x: 112, y: 572 }, { id: 'b14', x: 174, y: 564 },
+        { id: 'b15', x: 276, y: 564 }, { id: 'b16', x: 338, y: 572 }
+      ],
+      stages: [],
+      buildings: [],
+      trees: [
+        { c: 0.64, r: 1.00, idx: 0, scale: 0.92 },
+        { c: 8.36, r: 1.00, idx: 1, scale: 0.92 },
+        { c: 0.64, r: 12.96, idx: 1, scale: 0.92 },
+        { c: 8.36, r: 12.96, idx: 0, scale: 0.92 }
+      ],
+      bushes: [],
+      rocks: [],
+      resources: [],
+      workers: [],
+      guards: [],
+      patrols: [],
+      waterProps: [
+        ...SKIRMISH_WATER_PROPS_BASE.map((p) => ({ ...p })),
+        { kind: 'duck', c: 4.50, r: 7.04, flip: false }
+      ]
+    };
+
+    DEMO_ACTS_DATA.sk_bosque = {
+      isSkirmish: true,
+      skirmishKey: 'bosque',
+      cols: 9,
+      rows: 14,
+      biome: 'bosque',
+      defensePaths: [
+        [
+          { x: 225, y: 112 },
+          { x: 262, y: 196 },
+          { x: 132, y: 340 },
+          { x: 146, y: 472 },
+          { x: 225, y: 585 }
+        ],
+        [
+          { x: 225, y: 112 },
+          { x: 332, y: 230 },
+          { x: 332, y: 365 },
+          { x: 236, y: 482 },
+          { x: 225, y: 585 }
+        ]
+      ],
+      defenseSlots: [
+        { id: 'f1', x: 108, y: 438 }, { id: 'f2', x: 148, y: 462 },
+        { id: 'f3', x: 210, y: 408 }, { id: 'f4', x: 266, y: 408 },
+        { id: 'f5', x: 378, y: 422 }, { id: 'f6', x: 376, y: 492 },
+        { id: 'f7', x: 82, y: 504 },  { id: 'f8', x: 154, y: 514 },
+        { id: 'f9', x: 225, y: 478 }, { id: 'f10', x: 288, y: 514 }, { id: 'f11', x: 354, y: 524 },
+        { id: 'f12', x: 108, y: 568 }, { id: 'f13', x: 170, y: 564 },
+        { id: 'f14', x: 225, y: 552 }, { id: 'f15', x: 280, y: 564 }, { id: 'f16', x: 346, y: 572 }
+      ],
+      stages: [],
+      buildings: [],
+      trees: [
+        { c: 0.60, r: 1.08, idx: 0, scale: 0.94 },
+        { c: 8.40, r: 1.08, idx: 1, scale: 0.94 },
+        { c: 0.60, r: 12.92, idx: 1, scale: 0.94 },
+        { c: 8.40, r: 12.92, idx: 0, scale: 0.94 },
+        { c: 0.56, r: 4.30, idx: 0, scale: 0.92 },
+        { c: 8.44, r: 9.70, idx: 1, scale: 0.92 }
+      ],
+      bushes: [
+        { c: 6.20, r: 4.90, type: 'bush1', scale: 1.35 },
+        { c: 6.84, r: 5.30, type: 'bush2', scale: 1.05 },
+        { c: 2.80, r: 9.10, type: 'bush1', scale: 1.35 },
+        { c: 2.16, r: 8.70, type: 'bush2', scale: 1.05 },
+        { c: 1.84, r: 6.80, type: 'bush3', scale: 1.20 },
+        { c: 7.16, r: 7.20, type: 'bush3', scale: 1.20 }
+      ],
+      rocks: [
+        { c: 2.50, r: 4.90, idx: 0, scale: 1.04 },
+        { c: 2.96, r: 5.16, idx: 1, scale: 0.68 },
+        { c: 4.50, r: 7.00, idx: 2, scale: 1.12 },
+        { c: 4.08, r: 6.84, idx: 3, scale: 0.64 },
+        { c: 4.92, r: 7.16, idx: 3, scale: 0.64 },
+        { c: 6.50, r: 9.10, idx: 0, scale: 1.04 },
+        { c: 6.04, r: 8.84, idx: 1, scale: 0.68 }
+      ],
+      resources: [],
+      workers: [],
+      guards: [],
+      patrols: [],
+      waterProps: [
+        ...SKIRMISH_WATER_PROPS_BASE.map((p) => ({ ...p })),
+        { kind: 'duck', c: 8.92, r: 7.02, flip: true }
+      ]
+    };
+
+    DEMO_ACTS_DATA.sk_colina = {
+      isSkirmish: true,
+      skirmishKey: 'colina',
+      cols: 9,
+      rows: 14,
+      biome: 'colina',
+      defensePaths: [
+        [
+          { x: 225, y: 112 },
+          { x: 82, y: 215 },
+          { x: 72, y: 355 },
+          { x: 88, y: 495 },
+          { x: 225, y: 585 }
+        ],
+        [
+          { x: 225, y: 112 },
+          { x: 368, y: 215 },
+          { x: 378, y: 355 },
+          { x: 362, y: 495 },
+          { x: 225, y: 585 }
+        ]
+      ],
+      defenseSlots: [
+        { id: 'c1', x: 175, y: 412 }, { id: 'c2', x: 275, y: 412 },
+        { id: 'c3', x: 64, y: 440 },  { id: 'c4', x: 386, y: 440 },
+        { id: 'c5', x: 108, y: 484 }, { id: 'c6', x: 342, y: 484 },
+        { id: 'c7', x: 168, y: 484 }, { id: 'c8', x: 225, y: 484 }, { id: 'c9', x: 282, y: 484 },
+        { id: 'c10', x: 66, y: 522 }, { id: 'c11', x: 384, y: 522 },
+        { id: 'c12', x: 120, y: 554 }, { id: 'c13', x: 176, y: 556 },
+        { id: 'c14', x: 225, y: 556 }, { id: 'c15', x: 274, y: 556 }, { id: 'c16', x: 330, y: 554 }
+      ],
+      stages: [],
+      buildings: [],
+      trees: [
+        { c: 0.64, r: 1.00, idx: 0, scale: 0.92 },
+        { c: 8.36, r: 1.00, idx: 1, scale: 0.92 },
+        { c: 0.64, r: 12.96, idx: 1, scale: 0.92 },
+        { c: 8.36, r: 12.96, idx: 0, scale: 0.92 }
+      ],
+      bushes: [],
+      rocks: [],
+      resources: [
+        { kind: 'gold', idx: 0, c: 0.80, r: 1.28 },
+        { kind: 'gold', idx: 0, c: 8.20, r: 12.64 }
+      ],
+      workers: [],
+      guards: [],
+      patrols: [],
+      waterProps: [
+        ...SKIRMISH_WATER_PROPS_BASE.map((p) => ({ ...p })),
+        { kind: 'duck', c: 8.92, r: 7.02, flip: true }
+      ]
+    };
+
+    DEMO_ACTS_DATA.sk_ruinas = {
+      isSkirmish: true,
+      skirmishKey: 'ruinas',
+      cols: 9,
+      rows: 14,
+      biome: 'ruinas',
+      defensePaths: [
+        [
+          { x: 225, y: 112 },
+          { x: 215, y: 210 },
+          { x: 345, y: 225 },
+          { x: 225, y: 350 },
+          { x: 105, y: 465 },
+          { x: 225, y: 526 },
+          { x: 225, y: 585 }
+        ]
+      ],
+      defenseSlots: [
+        { id: 'r1', x: 88, y: 404 },  { id: 'r2', x: 218, y: 410 }, { id: 'r3', x: 266, y: 410 },
+        { id: 'r4', x: 198, y: 462 }, { id: 'r5', x: 260, y: 474 },
+        { id: 'r6', x: 326, y: 496 }, { id: 'r7', x: 378, y: 492 },
+        { id: 'r8', x: 172, y: 514 }, { id: 'r9', x: 232, y: 518 }, { id: 'r10', x: 292, y: 528 },
+        { id: 'r11', x: 74, y: 528 }, { id: 'r12', x: 120, y: 566 },
+        { id: 'r13', x: 178, y: 566 }, { id: 'r14', x: 272, y: 566 },
+        { id: 'r15', x: 332, y: 566 }, { id: 'r16', x: 378, y: 550 }
+      ],
+      stages: [],
+      buildings: [],
+      trees: [
+        { c: 0.64, r: 1.00, idx: 0, scale: 0.92 },
+        { c: 8.36, r: 1.00, idx: 1, scale: 0.92 },
+        { c: 0.64, r: 12.96, idx: 1, scale: 0.92 },
+        { c: 8.36, r: 12.96, idx: 0, scale: 0.92 }
+      ],
+      bushes: [],
+      rocks: [
+        { c: 2.10, r: 5.00, idx: 0, scale: 0.72 },
+        { c: 2.60, r: 5.16, idx: 1, scale: 0.68 },
+        { c: 3.10, r: 5.32, idx: 2, scale: 0.64 },
+        { c: 6.90, r: 9.00, idx: 0, scale: 0.72 },
+        { c: 6.40, r: 8.84, idx: 1, scale: 0.68 },
+        { c: 5.90, r: 8.68, idx: 2, scale: 0.64 },
+        { c: 5.84, r: 5.84, idx: 3, scale: 0.80 },
+        { c: 3.16, r: 8.16, idx: 3, scale: 0.80 }
+      ],
+      resources: [
+        { kind: 'mud', c: 4.50, r: 7.00 },
+        { kind: 'mud', c: 6.70, r: 4.70 },
+        { kind: 'mud', c: 2.30, r: 9.30 },
+        { kind: 'gold', idx: 0, c: 0.80, r: 1.28 },
+        { kind: 'gold', idx: 0, c: 8.20, r: 12.64 }
+      ],
+      workers: [],
+      guards: [],
+      patrols: [],
+      waterProps: [
+        ...SKIRMISH_WATER_PROPS_BASE.map((p) => ({ ...p })),
+        { kind: 'duck', c: 8.92, r: 7.02, flip: true }
+      ]
+    };
+
+    // Inicializar estado de patrullas por acto
+    function initPatrolStates() {
+      for (const act of Object.values(DEMO_ACTS_DATA)) {
+        act._patrolStates = (act.patrols || []).map((p) => ({
+          ...p,
+          segIdx: 0,
+          segT: 0,
+          pauseTimer: Math.random() * 1.2,
+          moving: false,
+          x: p.waypoints[0].c,
+          y: p.waypoints[0].r,
+          flipX: false
+        }));
+      }
+    }
+    initPatrolStates();
+
+    // Nubes suaves con sombra proporcional
+    const CLOUDS = [
+      { x: 40,  yNorm: 0.14, idx: 0, scale: 0.24, speed: 7.5, alpha: 0.34 },
+      { x: 260, yNorm: 0.56, idx: 1, scale: 0.22, speed: 6.2, alpha: 0.28 },
+      { x: 140, yNorm: 0.88, idx: 2, scale: 0.20, speed: 8.4, alpha: 0.26 }
+    ];
+    const cloudShadowCache = new Map();
+    function getCloudShadowSprite(src, img) {
+      if (cloudShadowCache.has(src)) return cloudShadowCache.get(src);
+      const off = document.createElement('canvas');
+      off.width = img.naturalWidth || 576;
+      off.height = img.naturalHeight || 256;
+      const octx = off.getContext('2d');
+      octx.drawImage(img, 0, 0);
+      octx.globalCompositeOperation = 'source-in';
+      octx.fillStyle = '#0c1f24';
+      octx.fillRect(0, 0, off.width, off.height);
+      cloudShadowCache.set(src, off);
+      return off;
+    }
+
+    function isActLand(layout, c, r) {
+      const cols = getGridCols(layout);
+      const rows = getGridRows(layout);
+      if (r < 0) return false;
+      if (r >= rows) {
+        if (!layout.bleedBottom) return false;
+        return layout.mask[rows - 1][Math.max(0, Math.min(cols - 1, c))] === '1';
+      }
+      if (c < 0) return Boolean(layout.bleedLeft) && layout.mask[r][0] === '1';
+      if (c >= cols) return Boolean(layout.bleedRight) && layout.mask[r][cols - 1] === '1';
+      return layout.mask[r][c] === '1';
+    }
+
+    function isElevatedSet(mask, c, r, cols, rows, bleedHorizontal = false) {
+      if (r < 0 || r >= rows) return false;
+      if (c < 0) return bleedHorizontal && mask[r][0] === '1';
+      if (c >= cols) return bleedHorizontal && mask[r][cols - 1] === '1';
+      return mask[r][c] === '1';
+    }
+
+    function computeCoast(layout) {
+      const cols = getGridCols(layout);
+      const rows = getGridRows(layout);
+      const coast = [];
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (layout.mask[r][c] !== '1') continue;
+          const isL = (cc, rr) => isActLand(layout, cc, rr);
+          if (
+            !isL(c - 1, r) || !isL(c + 1, r) || !isL(c, r - 1) || !isL(c, r + 1) ||
+            !isL(c - 1, r - 1) || !isL(c + 1, r - 1) || !isL(c - 1, r + 1) || !isL(c + 1, r + 1)
+          ) {
+            coast.push({ c, r });
+          }
+        }
+      }
+      return coast;
+    }
+
+    function drawTile(ctx, sheet, sc, sr, dx, dy, tw, th) {
+      ctx.drawImage(
+        sheet, sc * SRC_TILE, sr * SRC_TILE, SRC_TILE, SRC_TILE,
+        Math.floor(dx), Math.floor(dy), Math.ceil(tw) + 0.5, Math.ceil(th) + 0.5
+      );
+    }
+
+    function drawElevatedRect(ctx, sheet, rect, tw, th) {
+      const { c, r, w, h, bleedLeft, bleedRight } = rect;
+      for (let dr = 0; dr < h; dr++) {
+        for (let dc = 0; dc < w; dc++) {
+          let sc = 6;
+          if (w === 1 && !bleedLeft && !bleedRight) sc = 8;
+          else if (dc === 0 && !bleedLeft) sc = 5;
+          else if (dc === w - 1 && !bleedRight) sc = 7;
+
+          let sr = 1;
+          if (h === 1) sr = 3;
+          else if (dr === 0) sr = 0;
+          else if (dr === h - 1) sr = 2;
+
+          drawTile(ctx, sheet, sc, sr, (c + dc) * tw, (r + dr) * th, tw, th);
+        }
+      }
+      for (let dc = 0; dc < w; dc++) {
+        let sc = 6;
+        if (w === 1 && !bleedLeft && !bleedRight) sc = 8;
+        else if (dc === 0 && !bleedLeft) sc = 5;
+        else if (dc === w - 1 && !bleedRight) sc = 7;
+        drawTile(ctx, sheet, sc, 4, (c + dc) * tw, (r + h) * th, tw, th);
+      }
+    }
+
+    function drawElevatedMask(ctx, sheet, mask, tw, th, cliffScale = 1, bleedHorizontal = false) {
+      const rows = mask.length;
+      const cols = mask[0].length;
+      const cliffH = th * cliffScale;
+      for (let r = 0; r < rows - 1; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (mask[r][c] !== '1' || mask[r + 1][c] === '1') continue;
+          const leftHasCliff = isElevatedSet(mask, c - 1, r, cols, rows, bleedHorizontal) && !isElevatedSet(mask, c - 1, r + 1, cols, rows, bleedHorizontal);
+          const rightHasCliff = isElevatedSet(mask, c + 1, r, cols, rows, bleedHorizontal) && !isElevatedSet(mask, c + 1, r + 1, cols, rows, bleedHorizontal);
+          const leftHasGrass = isElevatedSet(mask, c - 1, r + 1, cols, rows, bleedHorizontal);
+          const rightHasGrass = isElevatedSet(mask, c + 1, r + 1, cols, rows, bleedHorizontal);
+          const leftSolid = leftHasCliff || leftHasGrass;
+          const rightSolid = rightHasCliff || rightHasGrass;
+
+          let sc = 6;
+          if (!leftSolid && !rightSolid) sc = 8;
+          else if (!leftSolid) sc = 5;
+          else if (!rightSolid) sc = 7;
+
+          const padL = leftHasGrass ? tw * 0.16 : 0;
+          const padR = rightHasGrass ? tw * 0.16 : 0;
+          drawTile(ctx, sheet, sc, 4, c * tw - padL, (r + 1) * th, tw + padL + padR, cliffH);
+        }
+      }
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (mask[r][c] !== '1') continue;
+          const up = isElevatedSet(mask, c, r - 1, cols, rows, bleedHorizontal);
+          const down = isElevatedSet(mask, c, r + 1, cols, rows, bleedHorizontal);
+          const left = isElevatedSet(mask, c - 1, r, cols, rows, bleedHorizontal);
+          const right = isElevatedSet(mask, c + 1, r, cols, rows, bleedHorizontal);
+
+          let sc = 6;
+          if (!left && !right) sc = 8;
+          else if (!left) sc = 5;
+          else if (!right) sc = 7;
+
+          let sr = 1;
+          if (!up && !down) sr = 3;
+          else if (!up) sr = 0;
+          else if (!down) sr = 2;
+
+          drawTile(ctx, sheet, sc, sr, c * tw, r * th, tw, th);
+        }
+      }
+    }
+
+    let currentBridgeStyle = 'rope';
+
+    function drawBridge(ctx, br, tw, th, style = 'wood') {
+      ctx.save();
+      const isH = br.orientation === 'h';
+      const x1 = isH ? br.c1 * tw : (br.c * tw - ((br.thickness || 0.72) * tw) / 2);
+      const y1 = isH ? (br.r * th - ((br.thickness || 0.72) * th) / 2) : br.r1 * th;
+      const bw = isH ? Math.max(14, (br.c2 - br.c1) * tw) : (br.thickness || 0.72) * tw;
+      const bh = isH ? (br.thickness || 0.72) * th : Math.max(14, (br.r2 - br.r1) * th);
+      const x2 = x1 + bw;
+      const y2 = y1 + bh;
+
+      if (style === 'stone') {
+        // ESTILO 2: PIEDRA GRIS (Puente medieval de piedra con almenas y arco sombreado)
+        ctx.fillStyle = 'rgba(12, 42, 50, 0.48)';
+        if (isH) {
+          ctx.fillRect(Math.round(x1 + 2), Math.round(y2 - 1), Math.round(bw - 4), 8);
+        } else {
+          ctx.fillRect(Math.round(x1 + 4), Math.round(y1 + 2), Math.round(bw + 2), Math.round(bh - 2));
+        }
+
+        // Contorno tinta Tiny Swords
+        ctx.fillStyle = '#1f262c';
+        ctx.fillRect(Math.round(x1 - 2), Math.round(y1 - 2), Math.round(bw + 4), Math.round(bh + 4));
+
+        // Calzada de adoquines grises
+        ctx.fillStyle = '#7e8c97';
+        ctx.fillRect(Math.round(x1), Math.round(y1), Math.round(bw), Math.round(bh));
+
+        const step = 8;
+        if (isH) {
+          for (let px = x1 + 3; px < x2 - 3; px += step) {
+            const wBlk = Math.min(step - 1, x2 - px - 2);
+            const rowOff = (Math.floor(px / step) % 2) * 3;
+            ctx.fillStyle = '#9aa8b2';
+            ctx.fillRect(Math.round(px), Math.round(y1 + 5), Math.max(2, Math.round(wBlk)), Math.round(bh * 0.42 - 3));
+            ctx.fillStyle = '#8b99a4';
+            ctx.fillRect(Math.round(px + (rowOff ? 1 : 0)), Math.round(y1 + bh * 0.5), Math.max(2, Math.round(wBlk - 1)), Math.round(bh * 0.5 - 5));
+            ctx.fillStyle = '#53606a';
+            ctx.fillRect(Math.round(px + wBlk), Math.round(y1 + 4), 1, Math.round(bh - 8));
+          }
+          // Pretiles de piedra superior e inferior
+          ctx.fillStyle = '#5b6873';
+          ctx.fillRect(Math.round(x1), Math.round(y1), Math.round(bw), 4);
+          ctx.fillRect(Math.round(x1), Math.round(y2 - 4), Math.round(bw), 4);
+          ctx.fillStyle = '#bac6ce';
+          ctx.fillRect(Math.round(x1 + 1), Math.round(y1), Math.round(bw - 2), 2);
+          ctx.fillRect(Math.round(x1 + 1), Math.round(y2 - 4), Math.round(bw - 2), 1);
+          // Pilares de piedra
+          for (const px of [x1 + 1, (x1 + x2) / 2 - 3, x2 - 7]) {
+            ctx.fillStyle = '#1f262c';
+            ctx.fillRect(Math.round(px - 1), Math.round(y1 - 3), 8, 7);
+            ctx.fillRect(Math.round(px - 1), Math.round(y2 - 4), 8, 7);
+            ctx.fillStyle = '#b4c1ca';
+            ctx.fillRect(Math.round(px), Math.round(y1 - 2), 6, 5);
+            ctx.fillRect(Math.round(px), Math.round(y2 - 3), 6, 5);
+            ctx.fillStyle = '#6c7a85';
+            ctx.fillRect(Math.round(px), Math.round(y1 + 1), 6, 2);
+            ctx.fillRect(Math.round(px), Math.round(y2), 6, 2);
+          }
+        } else {
+          for (let py = y1 + 3; py < y2 - 3; py += step) {
+            const hBlk = Math.min(step - 1, y2 - py - 2);
+            ctx.fillStyle = '#9aa8b2';
+            ctx.fillRect(Math.round(x1 + 5), Math.round(py), Math.round(bw * 0.45 - 3), Math.max(2, Math.round(hBlk)));
+            ctx.fillStyle = '#8b99a4';
+            ctx.fillRect(Math.round(x1 + bw * 0.5), Math.round(py + 1), Math.round(bw * 0.5 - 5), Math.max(2, Math.round(hBlk - 1)));
+            ctx.fillStyle = '#53606a';
+            ctx.fillRect(Math.round(x1 + 4), Math.round(py + hBlk), Math.round(bw - 8), 1);
+          }
+          ctx.fillStyle = '#5b6873';
+          ctx.fillRect(Math.round(x1), Math.round(y1), 4, Math.round(bh));
+          ctx.fillRect(Math.round(x2 - 4), Math.round(y1), 4, Math.round(bh));
+          ctx.fillStyle = '#bac6ce';
+          ctx.fillRect(Math.round(x1 + 1), Math.round(y1), 2, Math.round(bh));
+          ctx.fillRect(Math.round(x2 - 3), Math.round(y1), 2, Math.round(bh));
+          for (const py of [y1 + 1, (y1 + y2) / 2 - 3, y2 - 7]) {
+            ctx.fillStyle = '#1f262c';
+            ctx.fillRect(Math.round(x1 - 3), Math.round(py - 1), 7, 8);
+            ctx.fillRect(Math.round(x2 - 4), Math.round(py - 1), 7, 8);
+            ctx.fillStyle = '#b4c1ca';
+            ctx.fillRect(Math.round(x1 - 2), Math.round(py), 5, 6);
+            ctx.fillRect(Math.round(x2 - 3), Math.round(py), 5, 6);
+          }
+        }
+      } else if (style === 'rope') {
+        // ESTILO 3: PUENTE COLGANTE REFINADO (Catenaria sutil, tablones envejecidos, cuerdas trenzadas y postes anclados)
+        const plankTones = ['#c78d52', '#b3783f', '#a16834'];
+
+        if (isH) {
+          const steps = Math.max(5, Math.floor((bw - 8) / 7));
+          const stepW = (bw - 8) / steps;
+          const sagAt = (t) => Math.round(Math.sin(t * Math.PI) * 3.2);
+
+          // 1. Sombra suave sobre el agua siguiendo la caída del puente
+          ctx.fillStyle = 'rgba(10, 40, 48, 0.38)';
+          for (let i = 0; i < steps; i++) {
+            const t = (i + 0.5) / steps;
+            const px = Math.round(x1 + 4 + i * stepW);
+            const sag = sagAt(t);
+            ctx.fillRect(px, Math.round(y2 + sag + 1), Math.max(3, Math.round(stepW - 1)), 5);
+          }
+
+          // 2. Cuerdas inferiores bajo los tablones (guías de sujeción)
+          ctx.fillStyle = '#5c3c20';
+          for (let i = 0; i < steps; i++) {
+            const t = (i + 0.5) / steps;
+            const px = Math.round(x1 + 4 + i * stepW);
+            const sag = sagAt(t);
+            ctx.fillRect(px, Math.round(y1 + 6 + sag), Math.ceil(stepW) + 1, 2);
+            ctx.fillRect(px, Math.round(y2 - 8 + sag), Math.ceil(stepW) + 1, 2);
+          }
+
+          // 3. Tablones de madera rústicos con ligeras rendijas dejando ver el agua
+          for (let i = 0; i < steps; i++) {
+            const t = (i + 0.5) / steps;
+            const px = Math.round(x1 + 4 + i * stepW);
+            const pw = Math.max(3, Math.round(stepW - 2));
+            const sag = sagAt(t);
+            const py = Math.round(y1 + 4 + sag);
+            const ph = Math.round(bh - 8);
+
+            // Contorno oscuro del tablón
+            ctx.fillStyle = '#24150c';
+            ctx.fillRect(px - 1, py - 1, pw + 2, ph + 2);
+            // Cuerpo del tablón con variación de tono
+            ctx.fillStyle = plankTones[i % plankTones.length];
+            ctx.fillRect(px, py, pw, ph);
+            // Luz superior + sombra inferior del tablón
+            ctx.fillStyle = '#e3b074';
+            ctx.fillRect(px, py, pw, 2);
+            ctx.fillStyle = '#6e4320';
+            ctx.fillRect(px, py + ph - 2, pw, 2);
+            // Clavos/amarres de cuerda en ambos extremos del tablón
+            ctx.fillStyle = '#3b2414';
+            ctx.fillRect(px + 1, py + 2, 1, 1);
+            ctx.fillRect(px + 1, py + ph - 3, 1, 1);
+          }
+
+          // 4. Barandillas de cuerda trenzada (superior e inferior) + amarres verticales
+          for (let i = 0; i <= steps; i++) {
+            const t = i / steps;
+            const px = Math.round(x1 + 3 + i * stepW);
+            const sag = sagAt(t);
+            const topY = Math.round(y1 - 1 + sag);
+            const botY = Math.round(y2 - 3 + sag);
+
+            // Tirante vertical entre barandilla y tablón cada 2 tablones
+            if (i > 0 && i < steps && i % 2 === 0) {
+              ctx.fillStyle = '#24150c';
+              ctx.fillRect(px, topY + 2, 2, 5);
+              ctx.fillStyle = '#d9b578';
+              ctx.fillRect(px, topY + 2, 1, 4);
+            }
+            if (i < steps) {
+              const segW = Math.ceil(stepW) + 1;
+              // Sombra/contorno cuerda
+              ctx.fillStyle = '#24150c';
+              ctx.fillRect(px, topY - 1, segW, 4);
+              ctx.fillRect(px, botY - 1, segW, 4);
+              // Fibra trenzada de cáñamo
+              ctx.fillStyle = (i % 2 === 0) ? '#e5c687' : '#c69e5c';
+              ctx.fillRect(px, topY, segW, 2);
+              ctx.fillRect(px, botY, segW, 2);
+            }
+          }
+
+          // 5. Postes robustos anclados en ambas orillas con atadura de cuerda
+          for (const postX of [Math.round(x1 - 1), Math.round(x2 - 6)]) {
+            for (const postY of [Math.round(y1 - 4), Math.round(y2 - 4)]) {
+              ctx.fillStyle = '#24150c';
+              ctx.fillRect(postX - 1, postY - 1, 8, 9);
+              ctx.fillStyle = '#8b5a2b';
+              ctx.fillRect(postX, postY, 6, 7);
+              ctx.fillStyle = '#c99052';
+              ctx.fillRect(postX, postY, 6, 2);
+              // Vuelta de cuerda atada al poste
+              ctx.fillStyle = '#ead098';
+              ctx.fillRect(postX, postY + 3, 6, 2);
+            }
+          }
+        } else {
+          const steps = Math.max(5, Math.floor((bh - 8) / 7));
+          const stepH = (bh - 8) / steps;
+
+          // 1. Sombra suave sobre el agua
+          ctx.fillStyle = 'rgba(10, 40, 48, 0.36)';
+          ctx.fillRect(Math.round(x1 + 5), Math.round(y1 + 3), Math.round(bw - 2), Math.round(bh - 6));
+
+          // 2. Cuerdas guía longitudinales bajo los tablones
+          ctx.fillStyle = '#5c3c20';
+          ctx.fillRect(Math.round(x1 + 6), Math.round(y1 + 2), 2, Math.round(bh - 4));
+          ctx.fillRect(Math.round(x2 - 8), Math.round(y1 + 2), 2, Math.round(bh - 4));
+
+          // 3. Tablones horizontales envejecidos con rendijas de agua
+          for (let i = 0; i < steps; i++) {
+            const py = Math.round(y1 + 4 + i * stepH);
+            const ph = Math.max(3, Math.round(stepH - 2));
+            // Ligero estrechamiento orgánico en el centro (sensación colgante)
+            const pinch = Math.round(Math.sin(((i + 0.5) / steps) * Math.PI) * 1.5);
+            const px = Math.round(x1 + 4 + pinch);
+            const pw = Math.round(bw - 8 - pinch * 2);
+
+            ctx.fillStyle = '#24150c';
+            ctx.fillRect(px - 1, py - 1, pw + 2, ph + 2);
+            ctx.fillStyle = plankTones[i % plankTones.length];
+            ctx.fillRect(px, py, pw, ph);
+            ctx.fillStyle = '#e3b074';
+            ctx.fillRect(px, py, pw, 2);
+            ctx.fillStyle = '#6e4320';
+            ctx.fillRect(px, py + ph - 1, pw, 1);
+            // Amarres laterales
+            ctx.fillStyle = '#3b2414';
+            ctx.fillRect(px + 2, py + 1, 1, 1);
+            ctx.fillRect(px + pw - 3, py + 1, 1, 1);
+          }
+
+          // 4. Barandillas de cuerda trenzada a izquierda y derecha
+          for (let i = 0; i < steps; i++) {
+            const py = Math.round(y1 + 3 + i * stepH);
+            const segH = Math.ceil(stepH) + 1;
+            const pinch = Math.round(Math.sin(((i + 0.5) / steps) * Math.PI) * 1.5);
+            const lx = Math.round(x1 + pinch);
+            const rx = Math.round(x2 - 4 - pinch);
+
+            ctx.fillStyle = '#24150c';
+            ctx.fillRect(lx - 1, py, 4, segH);
+            ctx.fillRect(rx - 1, py, 4, segH);
+            ctx.fillStyle = (i % 2 === 0) ? '#e5c687' : '#c69e5c';
+            ctx.fillRect(lx, py, 2, segH);
+            ctx.fillRect(rx, py, 2, segH);
+          }
+
+          // 5. Postes anclados en orilla norte, centro y sur con atadura de cuerda
+          for (const postY of [Math.round(y1 - 1), Math.round((y1 + y2) / 2 - 3), Math.round(y2 - 6)]) {
+            const isMid = postY === Math.round((y1 + y2) / 2 - 3);
+            const sz = isMid ? 5 : 6;
+            const lx = Math.round(x1 - (isMid ? 1 : 3));
+            const rx = Math.round(x2 - (isMid ? 4 : 3));
+            for (const postX of [lx, rx]) {
+              ctx.fillStyle = '#24150c';
+              ctx.fillRect(postX - 1, postY - 1, sz + 2, sz + 3);
+              ctx.fillStyle = '#8b5a2b';
+              ctx.fillRect(postX, postY, sz, sz + 1);
+              ctx.fillStyle = '#c99052';
+              ctx.fillRect(postX, postY, sz, 2);
+              ctx.fillStyle = '#ead098';
+              ctx.fillRect(postX, postY + 3, sz, 2);
+            }
+          }
+        }
+      } else if (style === 'royal') {
+        // ESTILO 4: PUENTE REAL (Tablero de roble + pilares de piedra gris y remaches de hierro)
+        ctx.fillStyle = 'rgba(12, 42, 50, 0.45)';
+        if (isH) ctx.fillRect(Math.round(x1 + 2), Math.round(y2 - 1), Math.round(bw - 4), 8);
+        else ctx.fillRect(Math.round(x1 + 4), Math.round(y1 + 2), Math.round(bw + 2), Math.round(bh - 2));
+
+        ctx.fillStyle = '#1f2326';
+        ctx.fillRect(Math.round(x1 - 2), Math.round(y1 - 2), Math.round(bw + 4), Math.round(bh + 4));
+        ctx.fillStyle = '#7e5028';
+        ctx.fillRect(Math.round(x1), Math.round(y1), Math.round(bw), Math.round(bh));
+
+        if (isH) {
+          for (let px = x1 + 3; px < x2 - 3; px += 7) {
+            const pw = Math.min(5.5, x2 - px - 2);
+            ctx.fillStyle = ((Math.floor(px / 7) % 2) === 0) ? '#c78c4e' : '#b2773d';
+            ctx.fillRect(Math.round(px), Math.round(y1 + 4), Math.max(2, Math.round(pw)), Math.round(bh - 8));
+            ctx.fillStyle = '#dfa869';
+            ctx.fillRect(Math.round(px), Math.round(y1 + 4), Math.max(2, Math.round(pw)), 2);
+          }
+          // Barandilla de piedra gris con remaches
+          ctx.fillStyle = '#6c7a85';
+          ctx.fillRect(Math.round(x1), Math.round(y1), Math.round(bw), 4);
+          ctx.fillRect(Math.round(x1), Math.round(y2 - 4), Math.round(bw), 4);
+          ctx.fillStyle = '#aebbc4';
+          ctx.fillRect(Math.round(x1), Math.round(y1), Math.round(bw), 2);
+          // 4 pilares de piedra en las cabeceras
+          for (const px of [x1 - 1, x2 - 7]) {
+            ctx.fillStyle = '#1f2326';
+            ctx.fillRect(Math.round(px - 1), Math.round(y1 - 4), 9, 8);
+            ctx.fillRect(Math.round(px - 1), Math.round(y2 - 4), 9, 8);
+            ctx.fillStyle = '#b4c1ca';
+            ctx.fillRect(Math.round(px), Math.round(y1 - 3), 7, 6);
+            ctx.fillRect(Math.round(px), Math.round(y2 - 3), 7, 6);
+            ctx.fillStyle = '#eab308';
+            ctx.fillRect(Math.round(px + 2), Math.round(y1 - 1), 3, 2);
+            ctx.fillRect(Math.round(px + 2), Math.round(y2 - 1), 3, 2);
+          }
+        } else {
+          for (let py = y1 + 3; py < y2 - 3; py += 7) {
+            const ph = Math.min(5.5, y2 - py - 2);
+            ctx.fillStyle = ((Math.floor(py / 7) % 2) === 0) ? '#c78c4e' : '#b2773d';
+            ctx.fillRect(Math.round(x1 + 4), Math.round(py), Math.round(bw - 8), Math.max(2, Math.round(ph)));
+            ctx.fillStyle = '#dfa869';
+            ctx.fillRect(Math.round(x1 + 4), Math.round(py), Math.round(bw - 8), 2);
+          }
+          ctx.fillStyle = '#6c7a85';
+          ctx.fillRect(Math.round(x1), Math.round(y1), 4, Math.round(bh));
+          ctx.fillRect(Math.round(x2 - 4), Math.round(y1), 4, Math.round(bh));
+          ctx.fillStyle = '#aebbc4';
+          ctx.fillRect(Math.round(x1 + 1), Math.round(y1), 2, Math.round(bh));
+          ctx.fillRect(Math.round(x2 - 3), Math.round(y1), 2, Math.round(bh));
+          for (const py of [y1 - 1, y2 - 7]) {
+            ctx.fillStyle = '#1f2326';
+            ctx.fillRect(Math.round(x1 - 4), Math.round(py - 1), 8, 9);
+            ctx.fillRect(Math.round(x2 - 4), Math.round(py - 1), 8, 9);
+            ctx.fillStyle = '#b4c1ca';
+            ctx.fillRect(Math.round(x1 - 3), Math.round(py), 6, 7);
+            ctx.fillRect(Math.round(x2 - 3), Math.round(py), 6, 7);
+            ctx.fillStyle = '#eab308';
+            ctx.fillRect(Math.round(x1 - 1), Math.round(py + 2), 2, 3);
+            ctx.fillRect(Math.round(x2 - 1), Math.round(py + 2), 2, 3);
+          }
+        }
+      } else {
+        // ESTILO 1: MADERA (Roble clásico con tablones y postes)
+        ctx.fillStyle = 'rgba(14, 48, 56, 0.42)';
+        if (isH) ctx.fillRect(Math.round(x1 + 2), Math.round(y2 - 1), Math.round(bw - 4), 7);
+        else ctx.fillRect(Math.round(x1 + 4), Math.round(y1 + 2), Math.round(bw + 2), Math.round(bh - 2));
+
+        ctx.fillStyle = '#26170e';
+        ctx.fillRect(Math.round(x1 - 2), Math.round(y1 - 2), Math.round(bw + 4), Math.round(bh + 4));
+        ctx.fillStyle = '#8b5a2b';
+        ctx.fillRect(Math.round(x1), Math.round(y1), Math.round(bw), Math.round(bh));
+
+        if (isH) {
+          const plankW = 7;
+          for (let px = x1 + 2; px < x2 - 2; px += plankW) {
+            const pw = Math.min(plankW - 1.5, x2 - px - 1);
+            ctx.fillStyle = ((Math.floor(px / plankW) % 2) === 0) ? '#c98f52' : '#b87d43';
+            ctx.fillRect(Math.round(px), Math.round(y1 + 3), Math.max(2, Math.round(pw)), Math.round(bh - 6));
+            ctx.fillStyle = '#e0ab6b';
+            ctx.fillRect(Math.round(px), Math.round(y1 + 3), Math.max(2, Math.round(pw)), 2);
+            ctx.fillStyle = '#523219';
+            ctx.fillRect(Math.round(px + pw), Math.round(y1 + 3), 1, Math.round(bh - 6));
+          }
+          ctx.fillStyle = '#6b4220';
+          ctx.fillRect(Math.round(x1), Math.round(y1), Math.round(bw), 3);
+          ctx.fillRect(Math.round(x1), Math.round(y2 - 3), Math.round(bw), 3);
+          for (const postX of [x1 + 2, (x1 + x2) / 2 - 2, x2 - 6]) {
+            ctx.fillStyle = '#26170e';
+            ctx.fillRect(Math.round(postX - 1), Math.round(y1 - 3), 6, 6);
+            ctx.fillRect(Math.round(postX - 1), Math.round(y2 - 3), 6, 6);
+            ctx.fillStyle = '#d49a5a';
+            ctx.fillRect(Math.round(postX), Math.round(y1 - 2), 4, 4);
+            ctx.fillRect(Math.round(postX), Math.round(y2 - 2), 4, 4);
+          }
+        } else {
+          const plankH = 7;
+          for (let py = y1 + 2; py < y2 - 2; py += plankH) {
+            const ph = Math.min(plankH - 1.5, y2 - py - 1);
+            ctx.fillStyle = ((Math.floor(py / plankH) % 2) === 0) ? '#c98f52' : '#b87d43';
+            ctx.fillRect(Math.round(x1 + 3), Math.round(py), Math.round(bw - 6), Math.max(2, Math.round(ph)));
+            ctx.fillStyle = '#e0ab6b';
+            ctx.fillRect(Math.round(x1 + 3), Math.round(py), Math.round(bw - 6), 2);
+            ctx.fillStyle = '#523219';
+            ctx.fillRect(Math.round(x1 + 3), Math.round(py + ph), Math.round(bw - 6), 1);
+          }
+          ctx.fillStyle = '#6b4220';
+          ctx.fillRect(Math.round(x1), Math.round(y1), 3, Math.round(bh));
+          ctx.fillRect(Math.round(x2 - 3), Math.round(y1), 3, Math.round(bh));
+          for (const postY of [y1 + 2, (y1 + y2) / 2 - 2, y2 - 6]) {
+            ctx.fillStyle = '#26170e';
+            ctx.fillRect(Math.round(x1 - 3), Math.round(postY - 1), 6, 6);
+            ctx.fillRect(Math.round(x2 - 3), Math.round(postY - 1), 6, 6);
+            ctx.fillStyle = '#d49a5a';
+            ctx.fillRect(Math.round(x1 - 2), Math.round(postY), 4, 4);
+            ctx.fillRect(Math.round(x2 - 2), Math.round(postY), 4, 4);
+          }
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawGrassTufts(ctx, tufts, tw, th) {
+      if (!tufts) return;
+      ctx.save();
+      for (const g of tufts) {
+        const x = Math.round(g.c * tw);
+        const y = Math.round(g.r * th);
+        ctx.fillStyle = '#3b6e3c';
+        ctx.fillRect(x - 4, y + 1, 9, 2);
+        ctx.fillStyle = '#4f8f44';
+        ctx.fillRect(x - 4, y - 3, 2, 4);
+        ctx.fillRect(x - 1, y - 5, 2, 6);
+        ctx.fillRect(x + 2, y - 3, 2, 4);
+        ctx.fillStyle = '#8ad15e';
+        ctx.fillRect(x - 4, y - 4, 2, 2);
+        ctx.fillRect(x - 1, y - 6, 2, 2);
+        ctx.fillRect(x + 2, y - 4, 2, 2);
+        if (g.flower) {
+          ctx.fillStyle = g.flower;
+          ctx.fillRect(x + 4, y - 4, 2, 2);
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawSmoothPath(ctx, pts) {
+      if (pts.length < 2) return;
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0], pts[0][1]);
+      if (pts.length === 2) {
+        ctx.lineTo(pts[1][0], pts[1][1]);
+      } else {
+        for (let i = 1; i < pts.length - 1; i++) {
+          const xc = (pts[i][0] + pts[i + 1][0]) / 2;
+          const yc = (pts[i][1] + pts[i + 1][1]) / 2;
+          ctx.quadraticCurveTo(pts[i][0], pts[i][1], xc, yc);
+        }
+        const last = pts[pts.length - 1];
+        ctx.lineTo(last[0], last[1]);
+      }
+    }
+
+    function drawRoutes(ctx, w, h, layout) {
+      const stages = layout.stages || [];
+      for (const st of stages) {
+        for (const edge of (st.edges || [])) {
+          const target = stages.find((s) => s.id === edge.to);
+          if (!target) continue;
+          const pts = [[(st.x / 100) * w, (st.y / 100) * h]];
+          if (edge.waypoints && edge.waypoints.length) {
+            for (const wp of edge.waypoints) {
+              pts.push([(wp[0] / 100) * w, (wp[1] / 100) * h]);
+            }
+          } else {
+            const x1 = (st.x / 100) * w, y1 = (st.y / 100) * h;
+            const x2 = (target.x / 100) * w, y2 = (target.y / 100) * h;
+            pts.push([(x1 + x2) / 2 + (edge.side ? 14 : -10), (y1 + y2) / 2]);
+          }
+          pts.push([(target.x / 100) * w, (target.y / 100) * h]);
+
+          ctx.save();
+          ctx.lineCap = 'round';
+          ctx.setLineDash(edge.side ? [5, 7] : [7, 6]);
+          ctx.strokeStyle = 'rgba(28, 16, 8, 0.58)';
+          ctx.lineWidth = edge.side ? 4.5 : 6;
+          drawSmoothPath(ctx, pts);
+          ctx.stroke();
+
+          ctx.strokeStyle = edge.side ? '#bae6fd' : '#fde047';
+          ctx.lineWidth = edge.side ? 2.5 : 3.5;
+          drawSmoothPath(ctx, pts);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+    }
+
+    function drawRibbon(ctx, label, w) {
+      ctx.save();
+      ctx.font = '800 10px Cinzel, Georgia, serif';
+      const textW = ctx.measureText(label).width;
+      const ribbonImg = getSprite(TERRAIN_SPRITES.ribbonYellow);
+      const by = 24;
+      if (ribbonImg) {
+        const bh = 32;
+        const capW = Math.round(97 * (bh / 98));
+        const midW = Math.max(40, Math.ceil(textW + 18));
+        const totalW = capW * 2 + midW;
+        const cx = Math.round(w / 2);
+        const x0 = Math.round(cx - totalW / 2);
+        const y0 = Math.round(by - bh / 2);
+        ctx.imageSmoothingEnabled = false;
+        ctx.shadowColor = 'rgba(18, 12, 6, 0.42)';
+        ctx.shadowBlur = 4;
+        ctx.shadowOffsetY = 2;
+        ctx.drawImage(ribbonImg, 0, 0, 97, 98, x0, y0, capW, bh);
+        ctx.drawImage(ribbonImg, 97, 0, 64, 98, x0 + capW, y0, midW, bh);
+        ctx.drawImage(ribbonImg, 161, 0, 97, 98, x0 + capW + midW, y0, capW, bh);
+        ctx.shadowColor = 'transparent';
+        ctx.fillStyle = '#2b170b';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, cx, by - 1.5);
+      }
+      ctx.restore();
+    }
+
+    let currentAct = 1;
+    let staticCache = { canvas: null, key: '' };
+    let waterPat = null;
+    const coastCache = {};
+
+    function renderNodesDOM(actId) {
+      const layout = DEMO_ACTS_DATA[actId];
+      const container = document.getElementById('demoNodes');
+      container.innerHTML = '';
+
+      if (layout.buildPlot) {
+        const bp = layout.buildPlot;
+        const el = document.createElement('div');
+        el.className = 'build-plot-pin';
+        el.style.left = `${bp.x}%`;
+        el.style.top = `${bp.y}%`;
+        el.title = `${bp.label} (Edificio especial)`;
+        el.innerHTML = `
+          <div class="node-signpost"><span class="sp-star">★</span><span>${bp.label}</span></div>
+        `;
+        container.appendChild(el);
+      }
+
+      for (const st of (layout.stages || [])) {
+        const el = document.createElement('div');
+        el.className = 'node-pin';
+        el.style.left = `${st.x}%`;
+        el.style.top = `${st.y}%`;
+        const isBoss = st.type === 'boss';
+        const isSide = st.type === 'side';
+        const sprite = isBoss
+          ? BUILDING_SPRITES.black_castle
+          : (isSide ? BUILDING_SPRITES.red_tower : BUILDING_SPRITES.blue_tower);
+        const widthPx = isBoss ? 64 : 28;
+        const pillText = st.stars ? '★'.repeat(st.stars) : (st.label || '');
+        const pillCls = isSide ? 'node-pill side' : 'node-pill';
+        el.innerHTML = `
+          <div class="node-icon-wrap">
+            <img class="node-img" src="${sprite}" style="width:${widthPx}px;height:auto;" />
+            <span class="node-num ${isBoss ? 'boss' : ''}">${st.id}</span>
+          </div>
+          ${pillText ? `<div class="${pillCls}">${pillText}</div>` : ''}
+        `;
+        container.appendChild(el);
+      }
+    }
+
+    function drawSkirmishPlateauRect(ctx, sheet, x, y, w, h, cols, rows, cliffRow = 5, cliffH = 24) {
+      const tw = w / cols;
+      const th = h / rows;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const sc = c === 0 ? 5 : c === cols - 1 ? 7 : 6;
+          const sr = r === 0 ? 0 : r === rows - 1 ? 2 : 1;
+          drawTile(ctx, sheet, sc, sr, x + c * tw, y + r * th, tw, th);
+        }
+      }
+      if (cliffH > 0) {
+        for (let c = 0; c < cols; c++) {
+          const sc = c === 0 ? 5 : c === cols - 1 ? 7 : 6;
+          drawTile(ctx, sheet, sc, cliffRow, x + c * tw, y + h - 4, tw, cliffH);
+        }
+      }
+    }
+
+    function drawSkirmishBaseTerrain(cctx, layout, sheet, w, h) {
+      const sx = w / 450;
+      const sy = h / 700;
+      const sk = layout.skirmishKey;
+      if (sheet) {
+        if (sk === 'puentes') {
+          const northH = (322 - 16) * sy;
+          const southY = (378 + 2) * sy;
+          const southH = (700 - 380 - 26) * sy;
+          drawSkirmishPlateauRect(cctx, sheet, 12 * sx, 12 * sy, (450 - 24) * sx, northH, 8, 6, 5, 24 * sy);
+          drawSkirmishPlateauRect(cctx, sheet, 12 * sx, southY, (450 - 24) * sx, southH, 8, 6, 5, 24 * sy);
+        } else {
+          drawSkirmishPlateauRect(cctx, sheet, 12 * sx, 12 * sy, (450 - 24) * sx, (700 - 36) * sy, 8, 12, 5, 24 * sy);
+        }
+      }
+
+      // Caminos reales que siguen los enemigos (editables vía defensePaths!)
+      if (layout.defensePaths && layout.defensePaths.length) {
+        const baseW = sk === 'pradera' ? 38 : sk === 'puentes' ? 32 : 30;
+        const pathEdge = sk === 'bosque' ? '#947c4c' : (sk === 'ruinas' ? '#9c936d' : '#b59054');
+        const pathMain = sk === 'bosque' ? '#b89f6b' : (sk === 'ruinas' ? '#c2b992' : '#d9b97e');
+        const strokeRoads = (lw, col, dash = null) => {
+          cctx.save();
+          cctx.lineCap = 'round';
+          cctx.lineJoin = 'round';
+          cctx.strokeStyle = col;
+          cctx.lineWidth = lw * sx;
+          if (dash) cctx.setLineDash(dash);
+          for (const road of layout.defensePaths) {
+            if (!road || road.length < 2) continue;
+            const pts = road.map((p) => [p.x * sx, p.y * sy]);
+            drawSmoothPath(cctx, pts);
+            cctx.stroke();
+          }
+          cctx.restore();
+        };
+        cctx.save();
+        cctx.globalAlpha = 0.86;
+        strokeRoads(baseW + 10, 'rgba(54, 34, 18, 0.45)');
+        strokeRoads(baseW + 5, pathEdge);
+        strokeRoads(baseW, pathMain);
+        strokeRoads(Math.max(8, baseW * 0.34), 'rgba(255, 248, 225, 0.28)', [10 * sx, 14 * sx]);
+        cctx.restore();
+      }
+
+      // Colina Central + 2 rampas simétricas
+      if (sk === 'colina' && sheet) {
+        drawSkirmishPlateauRect(cctx, sheet, 122 * sx, 255 * sy, (328 - 122) * sx, (445 - 255) * sy, 5, 3, 4, 24 * sy);
+        const ramps = [
+          { xMin: 84, xMax: 132, yMin: 368, yMax: 424, isLeft: true },
+          { xMin: 318, xMax: 366, yMin: 276, yMax: 332, isLeft: false }
+        ];
+        for (const r of ramps) {
+          const sc = r.isLeft ? 0 : 3;
+          const drawX = (r.isLeft ? r.xMin - 4 : r.xMin - 2) * sx;
+          const drawW = (r.xMax - r.xMin + 8) * sx;
+          const tileH = ((r.yMax - r.yMin + 24) / 2) * sy;
+          drawTile(cctx, sheet, sc, 4, drawX, (r.yMin - 6) * sy, drawW, tileH);
+          drawTile(cctx, sheet, sc, 5, drawX, (r.yMin - 6) * sy + tileH - 1, drawW, tileH);
+        }
+      }
+
+      // Castillos de referencia (Rojo arriba, Azul abajo)
+      const redCastle = getSprite(BUILDING_SPRITES.red_castle);
+      const blueCastle = getSprite(BUILDING_SPRITES.blue_castle);
+      if (redCastle && redCastle.naturalWidth) {
+        const cw = 96 * sx;
+        const ch = cw * (redCastle.naturalHeight / redCastle.naturalWidth);
+        cctx.drawImage(redCastle, 225 * sx - cw / 2, 56 * sy - ch / 2, cw, ch);
+      }
+      if (blueCastle && blueCastle.naturalWidth) {
+        const cw = 96 * sx;
+        const ch = cw * (blueCastle.naturalHeight / blueCastle.naturalWidth);
+        cctx.drawImage(blueCastle, 225 * sx - cw / 2, 644 * sy - ch / 2, cw, ch);
+      }
+    }
+
+    function getStaticCanvas(w, h, actId, dpr) {
+      const ver = getSpriteLoadVersion();
+      const key = `${Math.round(w)}x${Math.round(h)}|${actId}|${currentBridgeStyle}|${ver}|${dpr}`;
+      if (staticCache.canvas && staticCache.key === key) return staticCache.canvas;
+
+      if (!staticCache.canvas) staticCache.canvas = document.createElement('canvas');
+      const c = staticCache.canvas;
+      c.width = Math.max(1, Math.round(w * dpr));
+      c.height = Math.max(1, Math.round(h * dpr));
+      const cctx = c.getContext('2d');
+      cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cctx.clearRect(0, 0, w, h);
+      cctx.imageSmoothingEnabled = false;
+
+      const layout = DEMO_ACTS_DATA[actId];
+      const cols = getGridCols(layout);
+      const rows = getGridRows(layout);
+      const tw = w / cols;
+      const th = h / rows;
+      const sheet = getSprite(TERRAIN_SPRITES.tilemaps[layout.biome]);
+
+      if (layout.isSkirmish) {
+        drawSkirmishBaseTerrain(cctx, layout, sheet, w, h);
+      } else if (sheet) {
+        const isL = (cc, rr) => isActLand(layout, cc, rr);
+        for (let r = 0; r < rows; r++) {
+          for (let col = 0; col < cols; col++) {
+            if (layout.mask[r][col] !== '1') continue;
+            const u = isL(col, r - 1), d = isL(col, r + 1), l = isL(col - 1, r), rg = isL(col + 1, r);
+            const sc = (!l && !rg) ? 3 : (!l ? 0 : (!rg ? 2 : 1));
+            const sr = (!u && !d) ? 3 : (!u ? 0 : (!d ? 2 : 1));
+            drawTile(cctx, sheet, sc, sr, col * tw, r * th, tw, th);
+          }
+        }
+        const cliffScale = layout.cliffHeightScale || 1;
+        const drawRamp = (rm) => {
+          const sc = rm.side === 'left' ? 0 : 3;
+          const tuckX = rm.side === 'left' ? tw * 0.14 : -tw * 0.14;
+          drawTile(cctx, sheet, sc, 4, rm.c * tw + tuckX, rm.r * th, tw, th);
+          drawTile(cctx, sheet, sc, 5, rm.c * tw + tuckX, (rm.r + 1) * th, tw, th * cliffScale);
+        };
+        for (const rm of (layout.ramps || [])) {
+          if (rm.behind) drawRamp(rm);
+        }
+        for (const rect of (layout.elevatedRects || [])) {
+          drawElevatedRect(cctx, sheet, rect, tw, th);
+        }
+        for (const em of (layout.elevatedMasks || [])) {
+          drawElevatedMask(cctx, sheet, em, tw, th, cliffScale, Boolean(layout.elevatedBleedHorizontal));
+        }
+        for (const rect of (layout.elevatedRectsTop || [])) {
+          drawElevatedRect(cctx, sheet, rect, tw, th);
+        }
+        for (const rm of (layout.ramps || [])) {
+          if (!rm.behind) drawRamp(rm);
+        }
+      }
+
+      for (const br of (layout.bridges || [])) {
+        drawBridge(cctx, br, tw, th, currentBridgeStyle);
+      }
+
+      // Sombras de bosque profundo (p. ej. pasillo de pinos en Acto III "Sendas de Sombra")
+      if (layout.shadowCorridors && layout.shadowCorridors.length) {
+        cctx.save();
+        for (const sc of layout.shadowCorridors) {
+          const cx = sc.c * tw;
+          const cy = sc.r * th;
+          const rx = sc.rx * tw;
+          const ry = sc.ry * th;
+          const grad = cctx.createRadialGradient(cx, cy, Math.min(rx, ry) * 0.15, cx, cy, Math.max(rx, ry));
+          grad.addColorStop(0, 'rgba(11, 26, 28, 0.44)');
+          grad.addColorStop(0.65, 'rgba(14, 34, 34, 0.26)');
+          grad.addColorStop(1, 'rgba(14, 34, 34, 0)');
+          cctx.fillStyle = grad;
+          cctx.beginPath();
+          cctx.ellipse(cx, cy, rx, ry, -0.45, 0, Math.PI * 2);
+          cctx.fill();
+        }
+        cctx.restore();
+      }
+
+      drawRoutes(cctx, w, h, layout);
+
+      // Plazuela / cimiento integrado en el terreno bajo el edificio especial del acto
+      if (layout.buildPlot) {
+        const bp = layout.buildPlot;
+        const bx = (bp.x / 100) * w;
+        const by = (bp.y / 100) * h + th * 0.24;
+        const rx = tw * ((bp.bw || 1.24) * 0.56);
+        const ry = th * 0.34;
+        const isStone = layout.biome === 'ruinas';
+        const padInner = isStone ? 'rgba(136, 130, 118, 0.56)' : 'rgba(209, 174, 114, 0.52)';
+        const padMid = isStone ? 'rgba(104, 98, 90, 0.32)' : 'rgba(180, 144, 88, 0.28)';
+        const grad = cctx.createRadialGradient(bx, by, rx * 0.15, bx, by, rx);
+        grad.addColorStop(0, padInner);
+        grad.addColorStop(0.68, padMid);
+        grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        cctx.save();
+        cctx.fillStyle = grad;
+        cctx.beginPath();
+        cctx.ellipse(bx, by, rx, ry, 0, 0, Math.PI * 2);
+        cctx.fill();
+        // Pequeños adoquines / lajas pixeladas integrando el borde de la plazuela
+        const stoneColor = isStone ? 'rgba(175, 170, 160, 0.65)' : 'rgba(226, 200, 148, 0.62)';
+        const stoneEdge = 'rgba(42, 28, 16, 0.28)';
+        const pebbles = [
+          [-0.58, 0.15, 5, 3], [0.52, 0.18, 5, 3], [-0.28, 0.58, 6, 3],
+          [0.24, 0.54, 5, 3], [0.0, 0.72, 4, 2]
+        ];
+        for (const [ox, oy, pw, ph] of pebbles) {
+          const px = Math.round(bx + ox * rx);
+          const py = Math.round(by + oy * ry);
+          cctx.fillStyle = stoneEdge;
+          cctx.fillRect(px - 1, py, pw + 1, ph + 1);
+          cctx.fillStyle = stoneColor;
+          cctx.fillRect(px, py, pw, ph);
+        }
+        cctx.restore();
+      }
+
+      for (const r of (layout.rocks || [])) {
+        const img = getSprite(TERRAIN_SPRITES.rocks[r.idx % TERRAIN_SPRITES.rocks.length]);
+        if (!img) continue;
+        const sz = tw * (r.scale || (layout.isHome ? 0.68 : 0.6));
+        cctx.drawImage(img, r.c * tw - sz / 2, r.r * th - sz / 2, sz, sz);
+      }
+      for (const res of (layout.resources || [])) {
+        if (res.kind === 'gold') {
+          const list = TERRAIN_SPRITES.goldStones;
+          const img = getSprite(list[(res.idx || 0) % list.length]);
+          const sz = tw * (layout.isHome ? 1.12 : 0.96);
+          if (img) cctx.drawImage(img, res.c * tw - sz / 2, res.r * th - sz / 2, sz, sz);
+        } else if (res.kind === 'wood') {
+          const img = getSprite(TERRAIN_SPRITES.woodPile);
+          const sz = tw * (layout.isHome ? 0.84 : 0.68);
+          if (img) cctx.drawImage(img, res.c * tw - sz / 2, res.r * th - sz / 2, sz, sz);
+        } else if (res.kind === 'meat') {
+          const img = getSprite(TERRAIN_SPRITES.meatResource);
+          if (img) cctx.drawImage(img, res.c * tw - tw * 0.34, res.r * th - th * 0.34, tw * 0.68, tw * 0.68);
+        } else if (res.kind === 'stump') {
+          const list = TERRAIN_SPRITES.stumps;
+          const img = getSprite(list[(res.idx || 0) % list.length]);
+          if (img) {
+            const sw = tw * (layout.isHome ? 0.95 : 0.80);
+            const sh = sw * (256 / 192);
+            cctx.drawImage(img, res.c * tw - sw / 2, res.r * th - sh * 0.72, sw, sh);
+          }
+        } else if (res.kind === 'ruin') {
+          const img = getSprite(TERRAIN_SPRITES.ruinWall);
+          if (img) {
+            const rw = tw * 1.45;
+            const rh = rw * (112 / 160);
+            cctx.drawImage(img, res.c * tw - rw / 2, res.r * th - rh * 0.55, rw, rh);
+          }
+        } else if (res.kind === 'mud') {
+          const img = getSprite(TERRAIN_SPRITES.mudPuddle);
+          if (img) {
+            const mw = tw * 1.25;
+            const mh = mw * (128 / 192);
+            cctx.drawImage(img, res.c * tw - mw / 2, res.r * th - mh / 2, mw, mh);
+          }
+        }
+      }
+
+      staticCache.key = key;
+      return c;
+    }
+
+    function updatePatrols(layout, dt) {
+      for (const p of (layout._patrolStates || [])) {
+        if (p.pauseTimer > 0) {
+          p.pauseTimer = Math.max(0, p.pauseTimer - dt);
+          p.moving = false;
+          continue;
+        }
+        const from = p.waypoints[p.segIdx];
+        const to = p.waypoints[(p.segIdx + 1) % p.waypoints.length];
+        const dist = Math.max(0.01, Math.hypot(to.c - from.c, to.r - from.r));
+        p.segT += (p.speed * dt) / dist;
+        p.moving = true;
+        if (p.segT >= 1) {
+          p.segT = 0;
+          p.segIdx = (p.segIdx + 1) % p.waypoints.length;
+          p.x = to.c;
+          p.y = to.r;
+          if (to.noPause) {
+            p.pauseTimer = 0;
+            p.moving = true;
+          } else {
+            p.pauseTimer = p.pauseDur;
+            p.moving = false;
+          }
+        } else {
+          p.x = from.c + (to.c - from.c) * p.segT;
+          p.y = from.r + (to.r - from.r) * p.segT;
+          if (Math.abs(to.c - from.c) > 0.04) p.flipX = to.c < from.c;
+        }
+      }
+    }
+
+    const canvas = document.getElementById('demoCanvas');
+    const ctx = canvas.getContext('2d');
+    const fgCanvas = document.getElementById('demoFgCanvas');
+    const fgCtx = fgCanvas.getContext('2d');
+    let lastTs = performance.now();
+
+    // =========================================================================
+    // EASTER EGGS ESTILO KINGDOM RUSH (ovejas explosivas + patito cuac!)
+    // =========================================================================
+    const activeExplosions = []; // { x, y, startSec, dur, particles }
+    const tempBubbles = [];      // { id, x, y, text, endSec }
+    let tempBubbleSeq = 1;
+
+    function spawnTempBubble(x, y, text, durSec = 1.6) {
+      tempBubbles.push({
+        id: `egg_${tempBubbleSeq++}`,
+        x, y, text,
+        endSec: performance.now() / 1000 + durSec
+      });
+    }
+
+    canvas.addEventListener('click', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      const layout = DEMO_ACTS_DATA[currentAct];
+      const tw = rect.width / getGridCols(layout);
+      const th = rect.height / getGridRows(layout);
+      const nowSec = performance.now() / 1000;
+
+      // 1. Clic en ovejas (5 clics -> ¡BEEE-OOM! explosión Tiny Swords + respawn 8s)
+      for (const res of (layout.resources || [])) {
+        if (res.kind !== 'sheep') continue;
+        if (res._respawnAt && nowSec < res._respawnAt) continue;
+        const sx = res.c * tw;
+        const sy = res.r * th;
+        if (Math.hypot(mx - sx, my - sy) <= tw * 0.55) {
+          res._clicks = (res._clicks || 0) + 1;
+          res._hopUntil = nowSec + 0.25;
+          if (res._clicks >= 5) {
+            res._clicks = 0;
+            res._respawnAt = nowSec + 8.0;
+            const particles = [];
+            for (let i = 0; i < 14; i++) {
+              const ang = (Math.PI * 2 * i) / 14 + Math.random() * 0.3;
+              const spd = 24 + Math.random() * 48;
+              particles.push({ vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 22, r: 2.5 + Math.random() * 2.5 });
+            }
+            activeExplosions.push({ x: sx, y: sy, startSec: nowSec, dur: 0.65, particles });
+            spawnTempBubble(sx, sy - tw * 0.45, '¡BEEE-OOM!', 1.8);
+          } else {
+            const lines = ['¡Beee!', '¡Beee...!', '¿Otra vez?', '¡Para ya!'];
+            spawnTempBubble(sx, sy - tw * 0.35, lines[res._clicks - 1], 1.2);
+          }
+          return;
+        }
+      }
+
+      // 2. Clic en patitos de goma en el agua
+      for (const wp of (layout.waterProps || [])) {
+        if (wp.kind !== 'duck') continue;
+        const dx = wp.c * tw;
+        const dy = wp.r * th;
+        if (Math.hypot(mx - dx, my - dy) <= tw * 0.55) {
+          wp._clicks = (wp._clicks || 0) + 1;
+          wp._hopUntil = nowSec + 0.3;
+          const msg = wp._clicks % 5 === 0 ? '¡Soy el Jefe Secreto!' : '¡Cuac!';
+          spawnTempBubble(dx, dy - tw * 0.35, msg, 1.5);
+          return;
+        }
+      }
+    });
+
+    function frame(ts) {
+      const dt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+      const timeSec = ts / 1000;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = canvas.clientWidth || 400;
+      const h = canvas.clientHeight || 640;
+      const targetW = Math.round(w * dpr);
+      const targetH = Math.round(h * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      if (fgCanvas.width !== targetW || fgCanvas.height !== targetH) {
+        fgCanvas.width = targetW;
+        fgCanvas.height = targetH;
+      }
+      fgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      fgCtx.clearRect(0, 0, w, h);
+      fgCtx.imageSmoothingEnabled = false;
+
+      const layout = DEMO_ACTS_DATA[currentAct];
+      updatePatrols(layout, dt);
+
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.imageSmoothingEnabled = false;
+
+      const tw = w / getGridCols(layout);
+      const th = h / getGridRows(layout);
+
+      // 1. Agua
+      const waterImg = getSprite(TERRAIN_SPRITES.waterBg);
+      if (waterImg) {
+        if (!waterPat) waterPat = ctx.createPattern(waterImg, 'repeat');
+        ctx.fillStyle = waterPat || '#47aba9';
+      } else {
+        ctx.fillStyle = '#47aba9';
+      }
+      ctx.fillRect(0, 0, w, h);
+
+      // 2. Espuma animada
+      const foamImg = getSprite(TERRAIN_SPRITES.waterFoam);
+      if (foamImg) {
+        const f = Math.floor(timeSec * 9) % 16;
+        if (layout.isSkirmish) {
+          const sx = w / 450, sy = h / 700;
+          const drawFoamBox = (bx, by, bw, bh, fcols, frows) => {
+            const ftw = bw / fcols, fth = bh / frows;
+            const fw = ftw * 2.15, fh = fth * 2.15;
+            for (let r = 0; r < frows; r++) {
+              for (let c = 0; c < fcols; c++) {
+                if (r !== 0 && r !== frows - 1 && c !== 0 && c !== fcols - 1) continue;
+                ctx.drawImage(foamImg, f * 192, 0, 192, 192, bx + (c + 0.5) * ftw - fw / 2, by + (r + 0.5) * fth - fh / 2, fw, fh);
+              }
+            }
+          };
+          if (layout.skirmishKey === 'puentes') {
+            drawFoamBox(12 * sx, 12 * sy, (450 - 24) * sx, (322 - 16 + 14) * sy, 8, 6);
+            drawFoamBox(12 * sx, 380 * sy, (450 - 24) * sx, (700 - 380 - 26 + 14) * sy, 8, 6);
+          } else {
+            drawFoamBox(12 * sx, 12 * sy, (450 - 24) * sx, (700 - 26) * sy, 8, 12);
+          }
+        } else {
+          if (!coastCache[currentAct]) coastCache[currentAct] = computeCoast(layout);
+          const fw = tw * 3.05, fh = th * 3.05;
+          for (const tile of coastCache[currentAct]) {
+            ctx.drawImage(foamImg, f * 192, 0, 192, 192, (tile.c + 0.5) * tw - fw / 2, (tile.r + 0.5) * th - fh / 2, fw, fh);
+          }
+        }
+      }
+
+      // 3. Terreno horneado
+      ctx.drawImage(getStaticCanvas(w, h, currentAct, dpr), 0, 0, w, h);
+
+      // 4. Rocas acuáticas y patitos
+      for (const wp of (layout.waterProps || [])) {
+        const x = wp.c * tw, y = wp.r * th;
+        if (wp.kind === 'rock') {
+          const img = getSprite(TERRAIN_SPRITES.waterRocks[wp.idx % TERRAIN_SPRITES.waterRocks.length]);
+          if (!img) continue;
+          const f = Math.floor(timeSec * 8 + wp.r + wp.c) % 16;
+          const sz = tw * 0.85 * (wp.scale || 1);
+          ctx.drawImage(img, f * 64, 0, 64, 64, x - sz / 2, y - sz / 2, sz, sz);
+        } else if (wp.kind === 'duck') {
+          const img = getSprite(TERRAIN_SPRITES.rubberDuck);
+          if (!img) continue;
+          const f = Math.floor(timeSec * 4.5 + wp.c) % 3;
+          const hop = (wp._hopUntil && timeSec < wp._hopUntil) ? -Math.sin(((wp._hopUntil - timeSec) / 0.3) * Math.PI) * 8 : 0;
+          const bob = Math.sin(timeSec * 2.5 + wp.c) * 2 + hop;
+          const sz = tw * 0.55;
+          ctx.save();
+          ctx.translate(x, y + bob);
+          if (wp.flip) ctx.scale(-1, 1);
+          ctx.drawImage(img, f * 32, 0, 32, 32, -sz / 2, -sz / 2, sz, sz);
+          ctx.restore();
+        }
+      }
+
+      // 5. Entidades Y-sorted (edificios, edificio especial, árboles, arbustos, ovejas, peones, guardias, patrullas)
+      const drawables = [];
+
+      if (layout.buildPlot) {
+        const bp = layout.buildPlot;
+        const img = getSprite(bp.sprite);
+        if (img && img.naturalWidth) {
+          const defaultBw = bp.sprite === BUILDING_SPRITES.blue_castle ? 1.52 : 1.24;
+          const bw = (bp.bw || defaultBw) * tw;
+          const bh = bw * (img.naturalHeight / img.naturalWidth);
+          const bx = (bp.x / 100) * w;
+          const by = (bp.y / 100) * h;
+          drawables.push({
+            y: by + bh * 0.32,
+            draw: () => {
+              // Sombra real en el suelo igual que el resto de edificios del mapa
+              ctx.fillStyle = 'rgba(18, 30, 22, 0.28)';
+              ctx.beginPath();
+              ctx.ellipse(bx, by + bh * 0.34, bw * 0.44, bh * 0.13, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.save();
+              ctx.translate(bx, by);
+              if (bp.flip) ctx.scale(-1, 1);
+              ctx.drawImage(img, -bw / 2, -bh / 2, bw, bh);
+              ctx.restore();
+              // Sutil destello dorado animado indicando que es un hito mejorable
+              const pulse = 0.45 + 0.55 * Math.sin(timeSec * 3.2);
+              const sx = bx + bw * 0.28;
+              const sy = by - bh * 0.30;
+              ctx.save();
+              ctx.globalAlpha = 0.45 + pulse * 0.55;
+              ctx.fillStyle = '#fef08a';
+              ctx.fillRect(Math.round(sx - 1), Math.round(sy - 4), 2, 8);
+              ctx.fillRect(Math.round(sx - 4), Math.round(sy - 1), 8, 2);
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(Math.round(sx - 1), Math.round(sy - 1), 2, 2);
+              ctx.restore();
+            }
+          });
+        }
+      }
+
+      for (const b of (layout.buildings || [])) {
+        const img = getSprite(b.sprite);
+        if (!img || !img.naturalWidth) continue;
+        const bw = (b.bw || 1.15) * tw;
+        const bh = bw * (img.naturalHeight / img.naturalWidth);
+        const bx = b.c * tw, by = b.r * th;
+        drawables.push({
+          y: by + bh * 0.32,
+          draw: () => {
+            ctx.fillStyle = 'rgba(18, 30, 22, 0.24)';
+            ctx.beginPath();
+            ctx.ellipse(bx, by + bh * 0.34, bw * 0.42, bh * 0.12, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.save();
+            ctx.translate(bx, by);
+            if (b.flip) ctx.scale(-1, 1);
+            ctx.drawImage(img, -bw / 2, -bh / 2, bw, bh);
+            ctx.restore();
+          }
+        });
+      }
+
+      for (const tr of (layout.trees || [])) {
+        const img = getSprite(TERRAIN_SPRITES.trees[tr.idx % TERRAIN_SPRITES.trees.length]);
+        if (!img || !img.naturalHeight) continue;
+        const sw = tw * (layout.isHome ? 1.38 : 1.25) * (tr.scale || 1);
+        const sh = sw * (img.naturalHeight / 192);
+        const drawTree = (targetCtx) => {
+          const f = Math.floor(timeSec * 6.5 + tr.c * 1.7 + tr.r) % 8;
+          targetCtx.save();
+          targetCtx.translate(tr.c * tw, tr.r * th);
+          if (tr.flip) targetCtx.scale(-1, 1);
+          targetCtx.drawImage(img, f * 192, 0, 192, img.naturalHeight, -sw / 2, -sh * 0.78, sw, sh);
+          targetCtx.restore();
+        };
+        if (tr.fg) {
+          drawTree(fgCtx);
+          continue;
+        }
+        drawables.push({ y: tr.r * th, draw: () => drawTree(ctx) });
+      }
+
+      for (const bu of (layout.bushes || [])) {
+        const img = getSprite(TERRAIN_SPRITES[bu.type]);
+        if (!img) continue;
+        const sz = tw * (layout.isHome ? 0.94 : 0.78) * (bu.scale || 1);
+        drawables.push({
+          y: bu.r * th,
+          draw: () => {
+            const f = Math.floor(timeSec * 6 + bu.c) % 8;
+            ctx.drawImage(img, f * 128, 0, 128, 128, bu.c * tw - sz / 2, bu.r * th - sz * 0.6, sz, sz);
+          }
+        });
+      }
+
+      for (const res of (layout.resources || [])) {
+        if (res.kind !== 'sheep') continue;
+        if (res._respawnAt && timeSec < res._respawnAt) continue;
+        const img = getSprite(res.grass ? TERRAIN_SPRITES.sheepGrass : TERRAIN_SPRITES.sheepIdle);
+        if (!img) continue;
+        const frames = res.grass ? 12 : 6;
+        const sz = tw * (layout.isHome ? 0.90 : 0.85);
+        const hop = (res._hopUntil && timeSec < res._hopUntil) ? -Math.sin(((res._hopUntil - timeSec) / 0.25) * Math.PI) * 7 : 0;
+        drawables.push({
+          y: res.r * th,
+          draw: () => {
+            const f = Math.floor(timeSec * 6 + res.c * 2) % frames;
+            ctx.save();
+            ctx.translate(res.c * tw, res.r * th + hop);
+            if (res.flip) ctx.scale(-1, 1);
+            ctx.drawImage(img, f * 128, 0, 128, 128, -sz / 2, -sz / 2, sz, sz);
+            ctx.restore();
+          }
+        });
+      }
+
+      for (const wk of (layout.workers || [])) {
+        const img = getSprite(PAWN_WORK_SPRITES[wk.action]);
+        if (!img) continue;
+        const frames = wk.action === 'hammer' ? 3 : (wk.action === 'meatIdle' ? 8 : 6);
+        const sz = tw * (layout.isHome ? 1.46 : 1.18);
+        drawables.push({
+          y: wk.r * th,
+          draw: () => {
+            const f = Math.floor(timeSec * 8 + wk.c) % frames;
+            ctx.save();
+            ctx.translate(wk.c * tw, wk.r * th);
+            if (wk.flip) ctx.scale(-1, 1);
+            ctx.drawImage(img, f * 192, 0, 192, 192, -sz / 2, -sz * 0.65, sz, sz);
+            ctx.restore();
+          }
+        });
+      }
+
+      for (const gd of (layout.guards || [])) {
+        const spec = getUnitSheetSpec(gd.type, gd.team);
+        if (!spec) continue;
+        const img = getSprite(spec.idle.src);
+        if (!img) continue;
+        const baseScale = layout.isHome ? (gd.roof ? 1.18 : 1.48) : (spec.frameSize === 320 ? 1.85 : 1.22);
+        const sz = tw * baseScale;
+        drawables.push({
+          y: (gd.sortY || gd.r) * th,
+          draw: () => {
+            const f = Math.floor(timeSec * 8 + gd.c) % spec.idle.frames;
+            ctx.save();
+            ctx.translate(gd.c * tw, gd.r * th);
+            if (gd.flip) ctx.scale(-1, 1);
+            ctx.drawImage(img, f * spec.frameSize, 0, spec.frameSize, spec.frameSize, -sz / 2, -sz * 0.65, sz, sz);
+            ctx.restore();
+          }
+        });
+      }
+
+      for (const p of (layout._patrolStates || [])) {
+        const x = p.x * tw, y = p.y * th;
+        const drawPatrol = (targetCtx) => {
+          targetCtx.fillStyle = 'rgba(15, 25, 20, 0.26)';
+          targetCtx.beginPath();
+          targetCtx.ellipse(x, y + 1, tw * 0.22, th * 0.07, 0, 0, Math.PI * 2);
+          targetCtx.fill();
+          if (p.kind === 'pawnMeat') {
+            const src = p.moving ? PAWN_WORK_SPRITES.meatRun : PAWN_WORK_SPRITES.meatIdle;
+            const img = getSprite(src);
+            if (!img) return;
+            const frames = p.moving ? 6 : 8;
+            const f = Math.floor(timeSec * 8) % frames;
+            drawSpriteFrame(targetCtx, img, f, 192, x, y - tw * 0.22, tw * 1.18, tw * 1.18, p.flipX);
+          } else {
+            const spec = getUnitSheetSpec(p.type, p.team);
+            if (!spec) return;
+            const anim = p.moving ? spec.run : spec.idle;
+            const img = getSprite(anim.src);
+            if (!img) return;
+            const f = Math.floor(timeSec * 8) % anim.frames;
+            const sz = tw * (spec.frameSize === 320 ? 1.95 : 1.22);
+            drawSpriteFrame(targetCtx, img, f, spec.frameSize, x, y - sz * 0.16, sz, sz, p.flipX);
+          }
+        };
+        if (p.fg) {
+          drawPatrol(fgCtx);
+        } else {
+          drawables.push({ y, draw: () => drawPatrol(ctx) });
+        }
+      }
+
+      drawables.sort((a, b) => a.y - b.y);
+      for (const d of drawables) d.draw();
+
+      // 5a. Explosiones de ovejas (easter egg estilo Kingdom Rush!)
+      const expImg = getSprite(FX_SPRITES.explosion);
+      for (let i = activeExplosions.length - 1; i >= 0; i--) {
+        const ex = activeExplosions[i];
+        const age = timeSec - ex.startSec;
+        if (age >= ex.dur) {
+          activeExplosions.splice(i, 1);
+          continue;
+        }
+        const p = age / ex.dur;
+        if (expImg) {
+          const ef = Math.min(7, Math.floor(p * 8));
+          const esz = tw * 1.9;
+          fgCtx.drawImage(expImg, ef * 192, 0, 192, 192, ex.x - esz / 2, ex.y - esz * 0.55, esz, esz);
+        }
+        fgCtx.save();
+        fgCtx.globalAlpha = Math.max(0, 1 - p);
+        fgCtx.fillStyle = '#fffbeb';
+        for (const pt of ex.particles) {
+          fgCtx.beginPath();
+          fgCtx.arc(ex.x + pt.vx * age, ex.y + pt.vy * age + 42 * age * age, pt.r, 0, Math.PI * 2);
+          fgCtx.fill();
+        }
+        fgCtx.restore();
+      }
+
+      // 5b. Globos de diálogo ambientales en capa DOM (siempre encima de las torres!)
+      const speechLayer = document.getElementById('demoSpeechLayer');
+      const activeSpeakers = [];
+      for (const gd of (layout.guards || [])) {
+        if (gd.speech) activeSpeakers.push({ id: `gd_${gd.c}_${gd.r}`, x: gd.c * tw, y: gd.r * th - tw * 0.45, speech: gd.speech });
+      }
+      for (const wk of (layout.workers || [])) {
+        if (wk.speech) activeSpeakers.push({ id: `wk_${wk.c}_${wk.r}`, x: wk.c * tw, y: wk.r * th - tw * 0.45, speech: wk.speech });
+      }
+      for (let i = 0; i < (layout._patrolStates || []).length; i++) {
+        const p = layout._patrolStates[i];
+        if (p.speech) activeSpeakers.push({ id: `pt_${i}`, x: p.x * tw, y: p.y * th - tw * 0.55, speech: p.speech });
+      }
+      const seenIds = new Set();
+      for (const sp of activeSpeakers) {
+        const period = sp.speech.period || 10;
+        const showDur = sp.speech.showDur || 3.5;
+        const tLocal = (timeSec + (sp.speech.phase || 0)) % period;
+        let el = speechLayer.querySelector(`[data-sp="${sp.id}"]`);
+        if (tLocal > showDur) {
+          if (el) el.remove();
+          continue;
+        }
+        seenIds.add(sp.id);
+        const fadeIn = Math.min(1, tLocal / 0.22);
+        const fadeOut = Math.min(1, (showDur - tLocal) / 0.30);
+        const alpha = Math.max(0, Math.min(fadeIn, fadeOut));
+        const cycleIdx = Math.floor((timeSec + (sp.speech.phase || 0)) / period);
+        const text = sp.speech.lines[cycleIdx % sp.speech.lines.length];
+        if (!el) {
+          el = document.createElement('div');
+          el.className = 'speech-bubble';
+          el.dataset.sp = sp.id;
+          speechLayer.appendChild(el);
+        }
+        if (el.textContent !== text) el.textContent = text;
+        const clampedX = Math.max(54, Math.min(w - 54, sp.x));
+        const clampedY = Math.max(28, sp.y);
+        el.style.left = `${clampedX}px`;
+        el.style.top = `${clampedY}px`;
+        el.style.opacity = alpha.toFixed(2);
+      }
+      // Globos temporales de easter eggs (ovejas explosivas + patito cuac!)
+      for (let i = tempBubbles.length - 1; i >= 0; i--) {
+        const tb = tempBubbles[i];
+        if (timeSec >= tb.endSec) {
+          tempBubbles.splice(i, 1);
+          continue;
+        }
+        seenIds.add(tb.id);
+        let el = speechLayer.querySelector(`[data-sp="${tb.id}"]`);
+        if (!el) {
+          el = document.createElement('div');
+          el.className = 'speech-bubble';
+          el.dataset.sp = tb.id;
+          el.textContent = tb.text;
+          speechLayer.appendChild(el);
+        }
+        el.style.left = `${Math.max(54, Math.min(w - 54, tb.x))}px`;
+        el.style.top = `${Math.max(28, tb.y)}px`;
+        el.style.opacity = Math.min(1, (tb.endSec - timeSec) / 0.25).toFixed(2);
+      }
+
+      speechLayer.querySelectorAll('.speech-bubble').forEach((node) => {
+        if (!seenIds.has(node.dataset.sp)) node.remove();
+      });
+
+      // 6. Nubes suaves con sombra proporcionada
+      for (const cl of CLOUDS) {
+        const src = TERRAIN_SPRITES.clouds[cl.idx % TERRAIN_SPRITES.clouds.length];
+        const img = getSprite(src);
+        const cw = 576 * cl.scale;
+        const ch = 256 * cl.scale;
+        cl.x += cl.speed * dt;
+        if (cl.x - cw * 0.55 > w) cl.x = -cw * 0.6;
+        if (!img) continue;
+        const cy = cl.yNorm * h;
+        const shadowImg = getCloudShadowSprite(src, img);
+        ctx.save();
+        ctx.globalAlpha = cl.alpha * 0.30;
+        ctx.drawImage(shadowImg, cl.x - cw * 0.47 + 12, cy - ch * 0.47 + 18, cw * 0.94, ch * 0.94);
+        ctx.restore();
+        ctx.save();
+        ctx.globalAlpha = cl.alpha;
+        ctx.drawImage(img, cl.x - cw / 2, cy - ch / 2, cw, ch);
+        ctx.restore();
+      }
+
+      // 7. Cinta del título del Acto SIEMPRE encima de árboles y nubes (salvo en Inicio y Escaramuza)
+      if (!layout.isHome && !layout.isSkirmish) {
+        drawRibbon(fgCtx, ACT_META[currentAct].title, w);
+      }
+
+      // 8. Overlay del diseñador visual (rejilla, handles de ruta, selección activa)
+      drawEditorOverlay(w, h, dpr);
+
+      ctx.restore();
+      requestAnimationFrame(frame);
+    }
+
+    // =========================================================================
+    // DISEÑADOR VISUAL INTERACTIVO (Arrastrar elementos, añadir, ajustar, exportar)
+    // =========================================================================
+    const editorOverlay = document.getElementById('editorOverlay');
+    const edCtx = editorOverlay.getContext('2d');
+    const designerPanel = document.getElementById('designerPanel');
+    const editorToggleBtn = document.getElementById('editorToggleBtn');
+    const dpSelInfo = document.getElementById('dpSelInfo');
+    const dpProps = document.getElementById('dpProps');
+    const dpStatus = document.getElementById('dpStatus');
+    const dpShowGrid = document.getElementById('dpShowGrid');
+    const dpGridLabel = document.getElementById('dpGridLabel');
+    const dpShowWaypoints = document.getElementById('dpShowWaypoints');
+    const dpHomeGuideRow = document.getElementById('dpHomeGuideRow');
+    const dpShowHomeGuide = document.getElementById('dpShowHomeGuide');
+    const dpSkirmishGuideRow = document.getElementById('dpSkirmishGuideRow');
+    const dpShowSkirmishGuide = document.getElementById('dpShowSkirmishGuide');
+    const dpSlotsGuideRow = document.getElementById('dpSlotsGuideRow');
+    const dpShowDefenseSlots = document.getElementById('dpShowDefenseSlots');
+
+    const ORIGINAL_ACTS_SNAPSHOT = JSON.parse(JSON.stringify(DEMO_ACTS_DATA));
+    const STORAGE_KEY_DESIGNER = 'ib_campaign_designer_v1';
+
+    // Cargar ediciones guardadas en localStorage si existen
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_DESIGNER) || 'null');
+      if (saved && typeof saved === 'object') {
+        for (const [k, v] of Object.entries(saved)) {
+          if (k === '4' && v?.stages?.[0]?.id === 1) continue;
+          if (DEMO_ACTS_DATA[k] && v) DEMO_ACTS_DATA[k] = v;
+        }
+        initPatrolStates();
+      }
+    } catch (_) {}
+
+    let editorEnabled = true;
+    let selectedItem = null; // { kind, idx, item, edge, wpIdx }
+    let dragState = null;
+    let activeBrush = null;  // null = seleccionar/arrastrar, o 'pine0' | 'pine1' | 'shadow' | ...
+
+    const dpToolSelect = document.getElementById('dpToolSelect');
+    function setActiveBrush(brush) {
+      activeBrush = brush;
+      dpToolSelect.classList.toggle('active-brush', !brush);
+      document.querySelectorAll('#dpAddGrid [data-add]').forEach((b) => {
+        b.classList.toggle('active-brush', b.dataset.add === brush);
+      });
+      editorOverlay.classList.toggle('placing', Boolean(brush));
+      if (brush) flashStatus('Haz clic en el mapa para colocar (Esc = salir)');
+    }
+    dpToolSelect.addEventListener('click', () => setActiveBrush(null));
+
+    function flashStatus(msg) {
+      dpStatus.textContent = msg;
+      clearTimeout(flashStatus._t);
+      flashStatus._t = setTimeout(() => { dpStatus.textContent = ''; }, 2200);
+    }
+
+    function round2(n) { return Math.round(n * 100) / 100; }
+
+    function collectPickables(layout, w, h) {
+      const tw = w / getGridCols(layout), th = h / getGridRows(layout);
+      const list = [];
+      // 1. Puntos de ruta (wayPoints) + botones "+" en puntos medios para añadir granularidad!
+      if (dpShowWaypoints.checked) {
+        const stages = layout.stages || [];
+        for (const st of stages) {
+          for (const edge of (st.edges || [])) {
+            const target = stages.find((s) => s.id === edge.to);
+            const wps = edge.waypoints || [];
+            wps.forEach((wp, wpIdx) => {
+              list.push({
+                kind: 'waypoint', label: `Ruta ${st.id}→${edge.to} #${wpIdx + 1}`,
+                x: (wp[0] / 100) * w, y: (wp[1] / 100) * h, r: 12,
+                item: wp, edge, wpIdx
+              });
+            });
+            if (target) {
+              const chain = [[st.x, st.y], ...wps, [target.x, target.y]];
+              for (let i = 0; i < chain.length - 1; i++) {
+                const mxPct = (chain[i][0] + chain[i + 1][0]) / 2;
+                const myPct = (chain[i][1] + chain[i + 1][1]) / 2;
+                list.push({
+                  kind: 'wpAdd', label: `+ Punto ruta ${st.id}→${edge.to}`,
+                  x: (mxPct / 100) * w, y: (myPct / 100) * h, r: 9,
+                  edge, insertIdx: i, mxPct, myPct
+                });
+              }
+            }
+          }
+        }
+      }
+      // 1b. Caminos de enemigos y casillas tácticas de tropas en Escaramuza / Defensa
+      if (layout.isSkirmish && dpShowDefenseSlots?.checked) {
+        const sx = w / 450, sy = h / 700;
+        (layout.defensePaths || []).forEach((road, pathIdx) => {
+          road.forEach((pt, ptIdx) => {
+            list.push({
+              kind: 'roadPt',
+              label: `Camino ${pathIdx + 1} · #${ptIdx + 1}`,
+              x: pt.x * sx, y: pt.y * sy, r: 12,
+              item: pt, road, ptIdx
+            });
+          });
+          for (let i = 0; i < road.length - 1; i++) {
+            const mx = (road[i].x + road[i + 1].x) / 2;
+            const my = (road[i].y + road[i + 1].y) / 2;
+            list.push({
+              kind: 'roadAdd',
+              label: `+ Punto camino ${pathIdx + 1}`,
+              x: mx * sx, y: my * sy, r: 9,
+              road, insertIdx: i + 1, wx: mx, wy: my
+            });
+          }
+        });
+        (layout.defenseSlots || []).forEach((slot, idx) => {
+          list.push({
+            kind: 'defenseSlot',
+            label: `Casilla ${slot.id}`,
+            idx, item: slot, arr: layout.defenseSlots,
+            x: slot.x * sx, y: slot.y * sy, r: 15
+          });
+        });
+      }
+      // 2. Torres / Jefe / Parcela
+      for (let i = 0; i < (layout.stages || []).length; i++) {
+        const st = layout.stages[i];
+        list.push({
+          kind: 'stage', label: `Nivel ${st.id}`, idx: i, item: st,
+          x: (st.x / 100) * w, y: (st.y / 100) * h, r: 22
+        });
+      }
+      if (layout.buildPlot) {
+        const bp = layout.buildPlot;
+        list.push({
+          kind: 'buildPlot', label: bp.label || 'Parcela', item: bp,
+          x: (bp.x / 100) * w, y: (bp.y / 100) * h, r: 22
+        });
+      }
+      // 3. Guardias y peones
+      (layout.guards || []).forEach((g, idx) => list.push({
+        kind: 'guard', label: `Guardia (${g.type})`, idx, item: g, arr: layout.guards,
+        x: g.c * tw, y: g.r * th, r: 16
+      }));
+      (layout.workers || []).forEach((wk, idx) => list.push({
+        kind: 'worker', label: `Peón (${wk.action})`, idx, item: wk, arr: layout.workers,
+        x: wk.c * tw, y: wk.r * th, r: 16
+      }));
+      // 4. Edificios
+      (layout.buildings || []).forEach((b, idx) => list.push({
+        kind: 'building', label: `Edificio #${idx + 1}`, idx, item: b, arr: layout.buildings,
+        x: b.c * tw, y: b.r * th, r: 22
+      }));
+      // 5. Árboles (hit en el centro visual del árbol, un poco arriba del tronco)
+      (layout.trees || []).forEach((tr, idx) => list.push({
+        kind: 'tree', label: `Árbol #${idx + 1} (tipo ${tr.idx})`, idx, item: tr, arr: layout.trees,
+        x: tr.c * tw, y: tr.r * th - th * 0.25, r: 18
+      }));
+      // 6. Arbustos, rocas, recursos, agua
+      (layout.bushes || []).forEach((bu, idx) => list.push({
+        kind: 'bush', label: `Arbusto #${idx + 1}`, idx, item: bu, arr: layout.bushes,
+        x: bu.c * tw, y: bu.r * th, r: 14
+      }));
+      (layout.rocks || []).forEach((rk, idx) => list.push({
+        kind: 'rock', label: `Roca #${idx + 1}`, idx, item: rk, arr: layout.rocks,
+        x: rk.c * tw, y: rk.r * th, r: 14
+      }));
+      (layout.resources || []).forEach((rs, idx) => list.push({
+        kind: 'resource', label: `Recurso (${rs.kind})`, idx, item: rs, arr: layout.resources,
+        x: rs.c * tw, y: rs.r * th, r: 15
+      }));
+      (layout.waterProps || []).forEach((wp, idx) => list.push({
+        kind: 'waterProp', label: `Agua (${wp.kind})`, idx, item: wp, arr: layout.waterProps,
+        x: wp.c * tw, y: wp.r * th, r: 15
+      }));
+      // 7. Sombras del corredor (último para no robar clics a los árboles)
+      (layout.shadowCorridors || []).forEach((sc, idx) => list.push({
+        kind: 'shadow', label: `Sombra #${idx + 1}`, idx, item: sc, arr: layout.shadowCorridors,
+        x: sc.c * tw, y: sc.r * th, r: 20
+      }));
+      return list;
+    }
+
+    function renderSelectedProps() {
+      dpProps.innerHTML = '';
+      if (!selectedItem) {
+        dpSelInfo.textContent = 'Haz clic o arrastra cualquier elemento del mapa';
+        return;
+      }
+      const s = selectedItem;
+      const it = s.item;
+      if (s.kind === 'stage' || s.kind === 'buildPlot') {
+        dpSelInfo.textContent = `${s.label} · x:${round2(it.x)}%  y:${round2(it.y)}%`;
+      } else if (s.kind === 'waypoint') {
+        dpSelInfo.textContent = `${s.label} · x:${round2(it[0])}%  y:${round2(it[1])}%`;
+      } else if (s.kind === 'roadPt' || s.kind === 'defenseSlot') {
+        dpSelInfo.textContent = `${s.label} · x:${Math.round(it.x)}  y:${Math.round(it.y)} (450×700)`;
+      } else {
+        dpSelInfo.textContent = `${s.label} · c:${round2(it.c)}  r:${round2(it.r)}`;
+      }
+
+      const addSlider = (label, val, min, max, step, onChange) => {
+        const row = document.createElement('div');
+        row.className = 'dp-row';
+        row.innerHTML = `<span>${label}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${val}" /><span style="width:32px;text-align:right;">${round2(val)}</span>`;
+        const inp = row.querySelector('input');
+        const out = row.querySelectorAll('span')[1];
+        inp.addEventListener('input', () => {
+          const v = Number(inp.value);
+          out.textContent = round2(v);
+          onChange(v);
+          staticCache.key = '';
+        });
+        dpProps.appendChild(row);
+      };
+
+      if (s.kind === 'tree') {
+        addSlider('Escala', it.scale || 0.95, 0.55, 1.4, 0.02, (v) => { it.scale = v; });
+        const rowType = document.createElement('div');
+        rowType.className = 'dp-row';
+        rowType.innerHTML = `
+          <button class="dp-btn" style="flex:1;" id="btnTreeType">Tipo: ${it.idx}</button>
+          <button class="dp-btn ${it.fg ? 'primary' : ''}" style="flex:1;" id="btnTreeFg">${it.fg ? 'Delante (FG)' : 'Normal'}</button>
+        `;
+        rowType.querySelector('#btnTreeType').onclick = () => {
+          it.idx = (it.idx + 1) % 4;
+          renderSelectedProps();
+        };
+        rowType.querySelector('#btnTreeFg').onclick = () => {
+          it.fg = !it.fg;
+          renderSelectedProps();
+        };
+        dpProps.appendChild(rowType);
+      } else if (s.kind === 'shadow') {
+        addSlider('Ancho rx', it.rx || 0.7, 0.25, 2.0, 0.05, (v) => { it.rx = v; });
+        addSlider('Alto ry', it.ry || 0.4, 0.15, 1.5, 0.05, (v) => { it.ry = v; });
+      } else if (s.kind === 'building' || s.kind === 'buildPlot') {
+        const defBw = (s.kind === 'buildPlot' && it.sprite === BUILDING_SPRITES.blue_castle) ? 1.52 : (s.kind === 'buildPlot' ? 1.24 : 1.0);
+        addSlider('Tamaño bw', it.bw || defBw, 0.65, 1.85, 0.04, (v) => { it.bw = v; });
+        const flipBtn = document.createElement('button');
+        flipBtn.className = 'dp-btn';
+        flipBtn.style.width = '100%';
+        flipBtn.style.marginTop = '6px';
+        flipBtn.textContent = it.flip ? '↔ Voltear (Espejo ON)' : '↔ Voltear (Normal)';
+        flipBtn.onclick = () => { it.flip = !it.flip; renderSelectedProps(); };
+        dpProps.appendChild(flipBtn);
+      } else if (s.kind === 'bush') {
+        addSlider('Escala', it.scale || 1.0, 0.5, 1.6, 0.05, (v) => { it.scale = v; });
+        const types = ['bush1', 'bush2', 'bush3', 'bush4'];
+        const btn = document.createElement('button');
+        btn.className = 'dp-btn';
+        btn.style.width = '100%';
+        btn.style.marginTop = '6px';
+        btn.textContent = `Variante: ${it.type}`;
+        btn.onclick = () => {
+          it.type = types[(types.indexOf(it.type) + 1) % types.length];
+          renderSelectedProps();
+        };
+        dpProps.appendChild(btn);
+      } else if (s.kind === 'rock') {
+        addSlider('Escala', it.scale || 0.68, 0.4, 1.5, 0.04, (v) => { it.scale = v; });
+        const btn = document.createElement('button');
+        btn.className = 'dp-btn';
+        btn.style.width = '100%';
+        btn.style.marginTop = '6px';
+        btn.textContent = `Roca tipo: ${(it.idx || 0) + 1}/4`;
+        btn.onclick = () => {
+          it.idx = ((it.idx || 0) + 1) % 4;
+          staticCache.key = '';
+          renderSelectedProps();
+        };
+        dpProps.appendChild(btn);
+      } else if (s.kind === 'resource' && (it.kind === 'stump' || it.kind === 'gold')) {
+        const total = it.kind === 'stump' ? 4 : 6;
+        const lbl = it.kind === 'stump' ? 'Tocón tipo' : 'Mina oro';
+        const btn = document.createElement('button');
+        btn.className = 'dp-btn';
+        btn.style.width = '100%';
+        btn.style.marginTop = '6px';
+        btn.textContent = `${lbl}: ${(it.idx || 0) + 1}/${total}`;
+        btn.onclick = () => {
+          it.idx = ((it.idx || 0) + 1) % total;
+          staticCache.key = '';
+          renderSelectedProps();
+        };
+        dpProps.appendChild(btn);
+      } else if (s.kind === 'waterProp' && it.kind === 'rock') {
+        addSlider('Escala', it.scale || 0.85, 0.4, 1.5, 0.05, (v) => { it.scale = v; });
+        const btn = document.createElement('button');
+        btn.className = 'dp-btn';
+        btn.style.width = '100%';
+        btn.style.marginTop = '6px';
+        btn.textContent = `Roca agua: ${(it.idx || 0) + 1}/4`;
+        btn.onclick = () => { it.idx = ((it.idx || 0) + 1) % 4; renderSelectedProps(); };
+        dpProps.appendChild(btn);
+      } else if (s.kind === 'guard' || s.kind === 'worker') {
+        const flipBtn = document.createElement('button');
+        flipBtn.className = 'dp-btn';
+        flipBtn.style.width = '100%';
+        flipBtn.style.marginTop = '6px';
+        flipBtn.textContent = it.flip ? '↔ Voltear (Mirando izq)' : '↔ Voltear (Mirando der)';
+        flipBtn.onclick = () => { it.flip = !it.flip; renderSelectedProps(); };
+        dpProps.appendChild(flipBtn);
+      }
+
+      if (DEMO_ACTS_DATA[currentAct]?.isSkirmish && s.arr && typeof it.c === 'number' && typeof it.r === 'number') {
+        const symBtn = document.createElement('button');
+        symBtn.className = 'dp-btn primary';
+        symBtn.style.width = '100%';
+        symBtn.style.marginTop = '6px';
+        symBtn.textContent = '⚖️ Duplicar simétrico 180°';
+        symBtn.onclick = () => {
+          const layout = DEMO_ACTS_DATA[currentAct];
+          const clone = JSON.parse(JSON.stringify(it));
+          clone.c = round2(getGridCols(layout) - it.c);
+          clone.r = round2(getGridRows(layout) - it.r);
+          if ('flip' in clone) clone.flip = !clone.flip;
+          s.arr.push(clone);
+          staticCache.key = '';
+          flashStatus('Duplicado simétrico 180°');
+        };
+        dpProps.appendChild(symBtn);
+      }
+
+      if (s.arr || s.kind === 'waypoint' || s.kind === 'roadPt') {
+        const delBtn = document.createElement('button');
+        delBtn.className = 'dp-btn danger';
+        delBtn.style.width = '100%';
+        delBtn.style.marginTop = '8px';
+        delBtn.textContent = '🗑 Eliminar seleccionado';
+        delBtn.onclick = deleteSelected;
+        dpProps.appendChild(delBtn);
+      }
+    }
+
+    function deleteSelected() {
+      if (!selectedItem) return;
+      if (selectedItem.kind === 'waypoint' && selectedItem.edge?.waypoints) {
+        selectedItem.edge.waypoints.splice(selectedItem.wpIdx, 1);
+      } else if (selectedItem.kind === 'roadPt' && selectedItem.road) {
+        if (selectedItem.road.length <= 2) {
+          flashStatus('El camino necesita al menos 2 puntos');
+          return;
+        }
+        selectedItem.road.splice(selectedItem.ptIdx, 1);
+      } else if (selectedItem.arr) {
+        const i = selectedItem.arr.indexOf(selectedItem.item);
+        if (i >= 0) selectedItem.arr.splice(i, 1);
+      } else {
+        return;
+      }
+      selectedItem = null;
+      staticCache.key = '';
+      renderSelectedProps();
+      flashStatus('Eliminado');
+    }
+
+    function drawEditorOverlay(w, h, dpr) {
+      if (!editorEnabled) return;
+      const targetW = Math.round(w * dpr);
+      const targetH = Math.round(h * dpr);
+      if (editorOverlay.width !== targetW || editorOverlay.height !== targetH) {
+        editorOverlay.width = targetW;
+        editorOverlay.height = targetH;
+      }
+      edCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      edCtx.clearRect(0, 0, w, h);
+
+      const layout = DEMO_ACTS_DATA[currentAct];
+      const cols = getGridCols(layout), rows = getGridRows(layout);
+      const tw = w / cols, th = h / rows;
+
+      if (dpShowGrid.checked) {
+        edCtx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+        edCtx.lineWidth = 1;
+        for (let c = 1; c < cols; c++) {
+          edCtx.beginPath(); edCtx.moveTo(c * tw, 0); edCtx.lineTo(c * tw, h); edCtx.stroke();
+        }
+        for (let r = 1; r < rows; r++) {
+          edCtx.beginPath(); edCtx.moveTo(0, r * th); edCtx.lineTo(w, r * th); edCtx.stroke();
+        }
+      }
+
+      if (layout.isHome && dpShowHomeGuide?.checked) {
+        edCtx.save();
+        edCtx.setLineDash([6, 4]);
+        edCtx.lineWidth = 1.5;
+        // Zona aproximada del Clash + Logo Espada (arriba)
+        edCtx.fillStyle = 'rgba(253, 224, 71, 0.08)';
+        edCtx.strokeStyle = 'rgba(253, 224, 71, 0.45)';
+        edCtx.fillRect(w * 0.08, h * 0.11, w * 0.84, h * 0.28);
+        edCtx.strokeRect(w * 0.08, h * 0.11, w * 0.84, h * 0.28);
+        // Zona aproximada del panel de madera del Menú (centro-abajo)
+        edCtx.fillStyle = 'rgba(125, 211, 252, 0.08)';
+        edCtx.strokeStyle = 'rgba(125, 211, 252, 0.45)';
+        edCtx.fillRect(w * 0.08, h * 0.44, w * 0.84, h * 0.36);
+        edCtx.strokeRect(w * 0.08, h * 0.44, w * 0.84, h * 0.36);
+        edCtx.setLineDash([]);
+        edCtx.font = '700 10px system-ui, sans-serif';
+        edCtx.fillStyle = 'rgba(254, 240, 138, 0.85)';
+        edCtx.fillText('CLASH + LOGO ESPADA', w * 0.10, h * 0.11 + 13);
+        edCtx.fillStyle = 'rgba(186, 230, 253, 0.85)';
+        edCtx.fillText('PANEL MENÚ PRINCIPAL', w * 0.10, h * 0.44 + 13);
+        edCtx.restore();
+      }
+
+      if (dpShowWaypoints.checked) {
+        const stages = layout.stages || [];
+        for (const st of stages) {
+          for (const edge of (st.edges || [])) {
+            const target = stages.find((s) => s.id === edge.to);
+            const wps = edge.waypoints || [];
+            // Dibujar pequeños puntos "+" en la mitad de cada tramo para insertar nuevos vértices!
+            if (target) {
+              const chain = [[st.x, st.y], ...wps, [target.x, target.y]];
+              for (let i = 0; i < chain.length - 1; i++) {
+                const mx = ((chain[i][0] + chain[i + 1][0]) / 2 / 100) * w;
+                const my = ((chain[i][1] + chain[i + 1][1]) / 2 / 100) * h;
+                edCtx.fillStyle = 'rgba(22, 163, 74, 0.9)';
+                edCtx.strokeStyle = '#052e16';
+                edCtx.lineWidth = 1.5;
+                edCtx.beginPath();
+                edCtx.arc(mx, my, 4.5, 0, Math.PI * 2);
+                edCtx.fill();
+                edCtx.stroke();
+                edCtx.fillStyle = '#fff';
+                edCtx.fillRect(mx - 2.5, my - 0.6, 5, 1.2);
+                edCtx.fillRect(mx - 0.6, my - 2.5, 1.2, 5);
+              }
+            }
+            for (const wp of wps) {
+              const x = (wp[0] / 100) * w, y = (wp[1] / 100) * h;
+              edCtx.fillStyle = edge.side ? '#38bdf8' : '#fde047';
+              edCtx.strokeStyle = '#1c1917';
+              edCtx.lineWidth = 2;
+              edCtx.beginPath();
+              edCtx.arc(x, y, 5.5, 0, Math.PI * 2);
+              edCtx.fill();
+              edCtx.stroke();
+            }
+          }
+        }
+      }
+
+      if (layout.isSkirmish && dpShowSkirmishGuide?.checked) {
+        const sx = w / 450, sy = h / 700;
+        edCtx.save();
+        edCtx.setLineDash([5, 5]);
+        edCtx.lineWidth = 1.4;
+        // Borde zona jugable (ARENA_LEFT..ARENA_RIGHT, ARENA_TOP..ARENA_BOTTOM)
+        edCtx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+        edCtx.strokeRect(22 * sx, 32 * sy, (428 - 22) * sx, (668 - 32) * sy);
+        // Línea central divisoria (y=350)
+        edCtx.strokeStyle = 'rgba(253, 224, 71, 0.55)';
+        edCtx.beginPath();
+        edCtx.moveTo(22 * sx, 350 * sy);
+        edCtx.lineTo(428 * sx, 350 * sy);
+        edCtx.stroke();
+        // Hitboxes tácticas: rocas (rojo), arbustos sigilo (verde), barro (marrón)
+        edCtx.strokeStyle = 'rgba(248, 113, 113, 0.7)';
+        for (const rk of (layout.rocks || [])) {
+          edCtx.beginPath();
+          edCtx.arc(rk.c * tw, rk.r * th, (rk.scale || 0.68) * tw * 0.46, 0, Math.PI * 2);
+          edCtx.stroke();
+        }
+        edCtx.strokeStyle = 'rgba(74, 222, 128, 0.7)';
+        for (const bu of (layout.bushes || [])) {
+          edCtx.beginPath();
+          edCtx.arc(bu.c * tw, bu.r * th, (bu.scale || 1) * tw * 0.46, 0, Math.PI * 2);
+          edCtx.stroke();
+        }
+        edCtx.setLineDash([]);
+        edCtx.restore();
+      }
+      // Resaltar sombras sutilmente en modo editor para poder agarrarlas fácil
+      for (const sc of (layout.shadowCorridors || [])) {
+        edCtx.strokeStyle = 'rgba(167, 139, 250, 0.55)';
+        edCtx.setLineDash([4, 4]);
+        edCtx.lineWidth = 1.5;
+        edCtx.beginPath();
+        edCtx.ellipse(sc.c * tw, sc.r * th, sc.rx * tw, sc.ry * th, -0.45, 0, Math.PI * 2);
+        edCtx.stroke();
+        edCtx.setLineDash([]);
+      }
+
+      if (layout.isSkirmish && dpShowDefenseSlots?.checked) {
+        const sx = w / 450, sy = h / 700;
+        edCtx.save();
+        // 1. Casillas tácticas donde se colocan las tropas (azul/oro)
+        for (const slot of (layout.defenseSlots || [])) {
+          const px = slot.x * sx, py = slot.y * sy;
+          edCtx.fillStyle = 'rgba(30, 64, 175, 0.36)';
+          edCtx.strokeStyle = '#93c5fd';
+          edCtx.lineWidth = 2;
+          edCtx.beginPath();
+          edCtx.arc(px, py, 12, 0, Math.PI * 2);
+          edCtx.fill();
+          edCtx.stroke();
+          edCtx.fillStyle = '#eff6ff';
+          edCtx.font = '800 8.5px system-ui, sans-serif';
+          edCtx.textAlign = 'center';
+          edCtx.textBaseline = 'middle';
+          edCtx.fillText(slot.id, px, py);
+        }
+        // 2. Caminos de enemigos (puntos naranjas arrastrables + botones verdes "+" para añadir curvas + flechas dirección)
+        for (const road of (layout.defensePaths || [])) {
+          if (!road || road.length < 2) continue;
+          edCtx.strokeStyle = 'rgba(251, 146, 60, 0.85)';
+          edCtx.lineWidth = 2;
+          edCtx.setLineDash([4, 4]);
+          edCtx.beginPath();
+          edCtx.moveTo(road[0].x * sx, road[0].y * sy);
+          for (let i = 1; i < road.length; i++) edCtx.lineTo(road[i].x * sx, road[i].y * sy);
+          edCtx.stroke();
+          edCtx.setLineDash([]);
+
+          for (let i = 0; i < road.length - 1; i++) {
+            const x1 = road[i].x * sx, y1 = road[i].y * sy;
+            const x2 = road[i + 1].x * sx, y2 = road[i + 1].y * sy;
+            const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+            // Botón "+" verde para insertar vértice en el camino
+            edCtx.fillStyle = 'rgba(22, 163, 74, 0.92)';
+            edCtx.strokeStyle = '#052e16';
+            edCtx.lineWidth = 1.4;
+            edCtx.beginPath();
+            edCtx.arc(mx, my, 4.5, 0, Math.PI * 2);
+            edCtx.fill();
+            edCtx.stroke();
+            edCtx.fillStyle = '#fff';
+            edCtx.fillRect(mx - 2.5, my - 0.6, 5, 1.2);
+            edCtx.fillRect(mx - 0.6, my - 2.5, 1.2, 5);
+          }
+
+          road.forEach((pt, idx) => {
+            const px = pt.x * sx, py = pt.y * sy;
+            edCtx.fillStyle = idx === 0 ? '#ef4444' : (idx === road.length - 1 ? '#3b82f6' : '#fb923c');
+            edCtx.strokeStyle = '#1c1917';
+            edCtx.lineWidth = 2;
+            edCtx.beginPath();
+            edCtx.arc(px, py, 6, 0, Math.PI * 2);
+            edCtx.fill();
+            edCtx.stroke();
+          });
+        }
+        edCtx.restore();
+      }
+
+      if (selectedItem) {
+        const it = selectedItem.item;
+        let sx = 0, sy = 0;
+        if (selectedItem.kind === 'stage' || selectedItem.kind === 'buildPlot') {
+          sx = (it.x / 100) * w; sy = (it.y / 100) * h;
+        } else if (selectedItem.kind === 'waypoint') {
+          sx = (it[0] / 100) * w; sy = (it[1] / 100) * h;
+        } else if (selectedItem.kind === 'roadPt' || selectedItem.kind === 'defenseSlot') {
+          sx = (it.x / 450) * w; sy = (it.y / 700) * h;
+        } else {
+          sx = it.c * tw; sy = it.r * th;
+        }
+        edCtx.strokeStyle = '#fde047';
+        edCtx.lineWidth = 2.5;
+        edCtx.beginPath();
+        edCtx.arc(sx, sy, 18, 0, Math.PI * 2);
+        edCtx.stroke();
+      }
+    }
+
+    function placeBrushAt(type, c, r) {
+      const layout = DEMO_ACTS_DATA[currentAct];
+      const cc = round2(c), rr = round2(r);
+      const treeMap = { pine0: 0, pine1: 1, oak2: 2, oak3: 3 };
+      const bldMap = {
+        house1: { sprite: BUILDING_SPRITES.blue_house1, bw: 1.00 },
+        house2: { sprite: BUILDING_SPRITES.blue_house2, bw: 0.98 },
+        house3: { sprite: BUILDING_SPRITES.blue_house3, bw: 1.00 },
+        monastery: { sprite: BUILDING_SPRITES.blue_monastery, bw: 1.26 },
+        barracks: { sprite: BUILDING_SPRITES.blue_barracks, bw: 1.24 },
+        archery: { sprite: BUILDING_SPRITES.blue_archery, bw: 1.18 },
+        blueTower: { sprite: BUILDING_SPRITES.blue_tower, bw: 0.92 },
+        redTower: { sprite: BUILDING_SPRITES.red_tower, bw: 0.92 },
+        blueCastle: { sprite: BUILDING_SPRITES.blue_castle, bw: 1.85 },
+        redCastle: { sprite: BUILDING_SPRITES.red_castle, bw: 1.85 },
+        blackCastle: { sprite: BUILDING_SPRITES.black_castle, bw: 1.85 },
+        blackTower: { sprite: BUILDING_SPRITES.black_tower, bw: 0.92 },
+        blackBarracks: { sprite: BUILDING_SPRITES.black_barracks, bw: 1.18 },
+        blackArchery: { sprite: BUILDING_SPRITES.black_archery, bw: 1.12 },
+        blackMonastery: { sprite: BUILDING_SPRITES.black_monastery, bw: 1.22 },
+        blackHouse1: { sprite: BUILDING_SPRITES.black_house1, bw: 0.98 },
+        blackHouse2: { sprite: BUILDING_SPRITES.black_house2, bw: 0.98 },
+        blackHouse3: { sprite: BUILDING_SPRITES.black_house3, bw: 0.98 }
+      };
+      const workerMap = { pawnAxe: 'axe', pawnHammer: 'hammer', pawnPick: 'pickaxe', pawnMeat: 'meatIdle' };
+      const guardMap = {
+        blueSword:  { type: 'espadachin', team: 'blue' },
+        blueShield: { type: 'escudero',   team: 'blue' },
+        blueArcher: { type: 'arquero',    team: 'blue' },
+        blueLancer: { type: 'lancero',    team: 'blue' },
+        blueKnife:  { type: 'asesino',    team: 'blue' },
+        blueMonk:   { type: 'curandero',  team: 'blue' },
+        blueMage:   { type: 'mago',       team: 'blue' },
+        redSword:   { type: 'espadachin', team: 'red' },
+        redShield:  { type: 'escudero',   team: 'red' },
+        redArcher:  { type: 'arquero',    team: 'red' },
+        redLancer:  { type: 'lancero',    team: 'red' },
+        redKnife:   { type: 'asesino',    team: 'red' },
+        redMonk:     { type: 'curandero',  team: 'red' },
+        redMage:     { type: 'mago',       team: 'red' },
+        blackSword:  { type: 'espadachin', team: 'black' },
+        blackShield: { type: 'escudero',   team: 'black' },
+        blackArcher: { type: 'arquero',    team: 'black' },
+        blackLancer: { type: 'lancero',    team: 'black' },
+        blackKnife:  { type: 'asesino',    team: 'black' },
+        blackMonk:   { type: 'curandero',  team: 'black' }
+      };
+
+      if (type in treeMap) {
+        const item = { c: cc, r: rr, idx: treeMap[type], scale: 0.94 };
+        (layout.trees = layout.trees || []).push(item);
+        selectedItem = { kind: 'tree', label: `Árbol #${layout.trees.length}`, item, arr: layout.trees };
+      } else if (type === 'shadow') {
+        const item = { c: cc, r: rr, rx: 0.72, ry: 0.38 };
+        (layout.shadowCorridors = layout.shadowCorridors || []).push(item);
+        selectedItem = { kind: 'shadow', label: `Sombra #${layout.shadowCorridors.length}`, item, arr: layout.shadowCorridors };
+        staticCache.key = '';
+      } else if (type === 'bush') {
+        const item = { c: cc, r: rr, type: 'bush1', scale: 1.0 };
+        (layout.bushes = layout.bushes || []).push(item);
+        selectedItem = { kind: 'bush', label: `Arbusto #${layout.bushes.length}`, item, arr: layout.bushes };
+      } else if (type === 'rock') {
+        const item = { c: cc, r: rr, idx: 0 };
+        (layout.rocks = layout.rocks || []).push(item);
+        selectedItem = { kind: 'rock', label: `Roca #${layout.rocks.length}`, item, arr: layout.rocks };
+        staticCache.key = '';
+      } else if (type === 'stump' || type === 'wood' || type === 'gold' || type === 'meat' || type === 'mud') {
+        const item = (type === 'stump' || type === 'gold')
+          ? { kind: type, idx: 0, c: cc, r: rr }
+          : { kind: type, c: cc, r: rr };
+        (layout.resources = layout.resources || []).push(item);
+        selectedItem = { kind: 'resource', label: `Recurso (${type})`, item, arr: layout.resources };
+        staticCache.key = '';
+      } else if (type === 'slot') {
+        if (!layout.isSkirmish) {
+          flashStatus('Las casillas de tropas son para Escaramuza');
+          return;
+        }
+        const slots = (layout.defenseSlots = layout.defenseSlots || []);
+        const prefix = (layout.skirmishKey || 's')[0];
+        const item = { id: `${prefix}${slots.length + 1}`, x: Math.round(cc * 50), y: Math.round(rr * 50) };
+        slots.push(item);
+        selectedItem = { kind: 'defenseSlot', label: `Casilla ${item.id}`, item, arr: slots };
+      } else if (type === 'sheep') {
+        const item = { kind: 'sheep', grass: true, c: cc, r: rr, flip: false };
+        (layout.resources = layout.resources || []).push(item);
+        selectedItem = { kind: 'resource', label: 'Recurso (sheep)', item, arr: layout.resources };
+      } else if (type === 'waterRock' || type === 'duck') {
+        const item = type === 'duck'
+          ? { kind: 'duck', c: cc, r: rr, flip: false }
+          : { kind: 'rock', idx: 0, c: cc, r: rr, scale: 0.85 };
+        (layout.waterProps = layout.waterProps || []).push(item);
+        selectedItem = { kind: 'waterProp', label: `Agua (${item.kind})`, item, arr: layout.waterProps };
+      } else if (type in bldMap) {
+        const item = { ...bldMap[type], c: cc, r: rr };
+        (layout.buildings = layout.buildings || []).push(item);
+        selectedItem = { kind: 'building', label: `Edificio #${layout.buildings.length}`, item, arr: layout.buildings };
+      } else if (type in workerMap) {
+        const item = { action: workerMap[type], c: cc, r: rr, flip: false };
+        (layout.workers = layout.workers || []).push(item);
+        selectedItem = { kind: 'worker', label: `Peón (${item.action})`, item, arr: layout.workers };
+      } else if (type in guardMap) {
+        const item = { ...guardMap[type], c: cc, r: rr, flip: false };
+        (layout.guards = layout.guards || []).push(item);
+        selectedItem = { kind: 'guard', label: `Guardia (${item.type})`, item, arr: layout.guards };
+      }
+      renderSelectedProps();
+    }
+
+    editorOverlay.addEventListener('pointerdown', (e) => {
+      if (!editorEnabled) return;
+      const rect = editorOverlay.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      const layout = DEMO_ACTS_DATA[currentAct];
+      const tw = rect.width / getGridCols(layout), th = rect.height / getGridRows(layout);
+
+      // Si hay pincel activo, coloca el objeto EXACTAMENTE donde hiciste clic!
+      if (activeBrush) {
+        const isTree = activeBrush === 'pine0' || activeBrush === 'pine1' || activeBrush === 'oak2' || activeBrush === 'oak3';
+        placeBrushAt(activeBrush, mx / tw, isTree ? (my + th * 0.25) / th : my / th);
+        return;
+      }
+
+      const pickables = collectPickables(layout, rect.width, rect.height);
+      let best = null, bestDist = Infinity;
+      for (const p of pickables) {
+        const d = Math.hypot(mx - p.x, my - p.y);
+        if (d <= p.r && d < bestDist) {
+          best = p;
+          bestDist = d;
+        }
+      }
+      // Si hiciste clic en un botón verde "+" de ruta, inserta un nuevo vértice y empieza a arrastrarlo!
+      if (best && best.kind === 'wpAdd') {
+        const newWp = [round2(best.mxPct), round2(best.myPct)];
+        best.edge.waypoints = best.edge.waypoints || [];
+        best.edge.waypoints.splice(best.insertIdx, 0, newWp);
+        best = {
+          kind: 'waypoint',
+          label: `Ruta · punto #${best.insertIdx + 1}`,
+          x: best.x, y: best.y, r: 12,
+          item: newWp, edge: best.edge, wpIdx: best.insertIdx
+        };
+        staticCache.key = '';
+        flashStatus('Punto de ruta añadido');
+      }
+      // Si hiciste clic en un botón verde "+" de camino enemigo (Escaramuza), inserta nuevo punto!
+      if (best && best.kind === 'roadAdd') {
+        const newPt = { x: Math.round(best.wx), y: Math.round(best.wy) };
+        best.road.splice(best.insertIdx, 0, newPt);
+        best = {
+          kind: 'roadPt',
+          label: `Camino · punto #${best.insertIdx + 1}`,
+          x: best.x, y: best.y, r: 12,
+          item: newPt, road: best.road, ptIdx: best.insertIdx
+        };
+        staticCache.key = '';
+        flashStatus('Punto de camino añadido');
+      }
+      selectedItem = best;
+      renderSelectedProps();
+      if (best) {
+        editorOverlay.setPointerCapture(e.pointerId);
+        editorOverlay.classList.add('dragging');
+        dragState = { pick: best, rect };
+      }
+    });
+
+    editorOverlay.addEventListener('pointermove', (e) => {
+      if (!dragState) return;
+      const { pick, rect } = dragState;
+      const mx = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
+      const my = Math.max(0, Math.min(rect.height, e.clientY - rect.top));
+      const layout = DEMO_ACTS_DATA[currentAct];
+      const tw = rect.width / getGridCols(layout), th = rect.height / getGridRows(layout);
+      const it = pick.item;
+      if (pick.kind === 'stage' || pick.kind === 'buildPlot') {
+        it.x = round2((mx / rect.width) * 100);
+        it.y = round2((my / rect.height) * 100);
+        renderNodesDOM(currentAct);
+        staticCache.key = '';
+      } else if (pick.kind === 'waypoint') {
+        it[0] = round2((mx / rect.width) * 100);
+        it[1] = round2((my / rect.height) * 100);
+        staticCache.key = '';
+      } else if (pick.kind === 'roadPt') {
+        it.x = Math.round((mx / rect.width) * 450);
+        it.y = Math.round((my / rect.height) * 700);
+        staticCache.key = '';
+      } else if (pick.kind === 'defenseSlot') {
+        it.x = Math.round((mx / rect.width) * 450);
+        it.y = Math.round((my / rect.height) * 700);
+      } else if (pick.kind === 'tree') {
+        it.c = round2(mx / tw);
+        it.r = round2((my + th * 0.25) / th);
+      } else {
+        it.c = round2(mx / tw);
+        it.r = round2(my / th);
+        if (pick.kind === 'rock' || pick.kind === 'resource' || pick.kind === 'shadow' || pick.kind === 'grassTuft') {
+          staticCache.key = '';
+        }
+      }
+      renderSelectedProps();
+    });
+
+    function endDrag() {
+      dragState = null;
+      editorOverlay.classList.remove('dragging');
+    }
+    editorOverlay.addEventListener('pointerup', endDrag);
+    editorOverlay.addEventListener('pointercancel', endDrag);
+
+    window.addEventListener('keydown', (e) => {
+      if (!editorEnabled) return;
+      if (e.key === 'Escape' && activeBrush) {
+        setActiveBrush(null);
+        return;
+      }
+      if (!selectedItem) return;
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        if (document.activeElement?.tagName === 'INPUT') return;
+        e.preventDefault();
+        deleteSelected();
+      }
+    });
+
+    document.getElementById('dpAddGrid').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-add]');
+      if (!btn) return;
+      const type = btn.dataset.add;
+      setActiveBrush(activeBrush === type ? null : type);
+    });
+
+    document.getElementById('dpCopyJson').addEventListener('click', async () => {
+      const clean = JSON.parse(JSON.stringify(DEMO_ACTS_DATA[currentAct]));
+      delete clean._patrolStates;
+      const text = JSON.stringify({ act: currentAct, ...clean }, null, 2);
+      try {
+        await navigator.clipboard.writeText(text);
+        flashStatus('¡Copiado al portapapeles!');
+      } catch (_) {
+        prompt('Copia el JSON de este Acto:', text);
+      }
+    });
+
+    document.getElementById('dpSaveLocal').addEventListener('click', () => {
+      const toSave = {};
+      for (const [k, v] of Object.entries(DEMO_ACTS_DATA)) {
+        const copy = JSON.parse(JSON.stringify(v));
+        delete copy._patrolStates;
+        toSave[k] = copy;
+      }
+      localStorage.setItem(STORAGE_KEY_DESIGNER, JSON.stringify(toSave));
+      flashStatus('Guardado en navegador');
+    });
+
+    document.getElementById('dpResetAct').addEventListener('click', () => {
+      DEMO_ACTS_DATA[currentAct] = JSON.parse(JSON.stringify(ORIGINAL_ACTS_SNAPSHOT[currentAct]));
+      initPatrolStates();
+      selectedItem = null;
+      staticCache.key = '';
+      renderNodesDOM(currentAct);
+      renderSelectedProps();
+      flashStatus('Acto restaurado');
+    });
+
+    editorToggleBtn.addEventListener('click', () => {
+      editorEnabled = !editorEnabled;
+      editorToggleBtn.textContent = editorEnabled ? '✎ Editor ON' : '✎ Editor OFF';
+      editorToggleBtn.classList.toggle('off', !editorEnabled);
+      designerPanel.classList.toggle('hidden', !editorEnabled);
+      editorOverlay.classList.toggle('hidden', !editorEnabled);
+      if (!editorEnabled) {
+        selectedItem = null;
+        edCtx.clearRect(0, 0, editorOverlay.width, editorOverlay.height);
+      }
+    });
+
+    const bridgeBar = document.getElementById('bridgeBar');
+    function syncBridgeBar() {
+      const layout = DEMO_ACTS_DATA[currentAct];
+      const hasBridges = Boolean(layout?.bridges?.length);
+      bridgeBar.classList.toggle('hidden', !hasBridges);
+      if (dpGridLabel) {
+        dpGridLabel.textContent = `Mostrar rejilla (${getGridCols(layout)}×${getGridRows(layout)})`;
+      }
+      if (dpHomeGuideRow) {
+        dpHomeGuideRow.style.display = layout?.isHome ? 'flex' : 'none';
+      }
+      if (dpSkirmishGuideRow) {
+        dpSkirmishGuideRow.style.display = layout?.isSkirmish ? 'flex' : 'none';
+      }
+      if (dpSlotsGuideRow) {
+        dpSlotsGuideRow.style.display = layout?.isSkirmish ? 'flex' : 'none';
+      }
+    }
+
+    bridgeBar.addEventListener('click', (e) => {
+      const btn = e.target.closest('.bridge-btn');
+      if (!btn) return;
+      currentBridgeStyle = btn.dataset.style || 'wood';
+      bridgeBar.querySelectorAll('.bridge-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      staticCache.key = '';
+    });
+
+    function onTabSelect(e) {
+      const btn = e.target.closest('.demo-tab');
+      if (!btn) return;
+      const raw = btn.dataset.act;
+      currentAct = (raw === 'home' || raw.startsWith('sk_')) ? raw : (Number(raw) || 1);
+      selectedItem = null;
+      staticCache.key = '';
+      document.querySelectorAll('.demo-tab').forEach((b) => b.classList.toggle('active', b === btn));
+      document.getElementById('actInfo').textContent = ACT_META[currentAct].badge;
+      syncBridgeBar();
+      renderNodesDOM(currentAct);
+      renderSelectedProps();
+    }
+    document.getElementById('actTabs').addEventListener('click', onTabSelect);
+    document.getElementById('skirmishTabs').addEventListener('click', onTabSelect);
+
+    syncBridgeBar();
+    renderNodesDOM(1);
+    renderSelectedProps();
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>

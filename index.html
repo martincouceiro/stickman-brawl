@@ -3,9 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="robots" content="noindex, nofollow">
+  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
+  <meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+  <meta name="tdm-reservation" content="1">
   <title>Iron Banner — Tiny Swords</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='4' y='4' width='40' height='40' rx='10' fill='%2347aba9' stroke='%23261409' stroke-width='3'/%3E%3Cpath d='M24 9 L36 14 V25 C36 33 24 39 24 39 C24 39 12 33 12 25 V14 Z' fill='%232563eb' stroke='%23fde68a' stroke-width='2.5'/%3E%3Cpath d='M24 14 V33 M17 22 H31' stroke='%23fde68a' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="icon" type="image/png" href="./assets/ui/favicon.png?v=1">
+  <link rel="apple-touch-icon" href="./assets/ui/favicon.png?v=1">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -236,7 +239,17 @@
           <div id="victoryRibbon" class="ts-ribbon-blue w-[114%] -ml-[7%] min-h-[54px] flex items-center justify-center px-2 mb-2.5">
             <h2 id="victoryTitle" class="font-game text-base sm:text-lg text-[#fdf6e3] leading-none tracking-wide drop-shadow-[0_2px_0_rgba(18,24,33,0.9)] whitespace-nowrap -mt-1">¡Victoria!</h2>
           </div>
-          <p id="victorySubtitle" class="text-xs font-semibold text-[#fdf6e3] bg-[#2c1a0e]/45 border border-[#c88d3a]/40 rounded-xl py-1.5 px-2.5 mb-3">Has derribado el estandarte rival.</p>
+          <p id="victorySubtitle" class="text-xs font-semibold text-[#fdf6e3] bg-[#2c1a0e]/45 border border-[#c88d3a]/40 rounded-xl py-1.5 px-2.5 mb-2">Has derribado el estandarte rival.</p>
+          <div id="victoryRewardRow" class="hidden flex-col items-center gap-1.5 mb-3">
+            <div id="victoryWarGoldBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#3a200f]/90 border-2 border-[#c88d3a] font-game text-xs text-amber-300 shadow-inner">
+              <img src="./assets/ui/icon_coin.png" alt="" class="ui-icon w-4 h-4">
+              <span id="victoryWarGoldText">+35 Oro de Guerra</span>
+            </div>
+            <div id="victoryUnlockBadge" class="hidden inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#2f6f7e] border-2 border-[#fdf6e3]/80 font-game text-xs text-[#fdf6e3] shadow">
+              <img src="./assets/ui/icon_sword.png" alt="" class="ui-icon w-4 h-4">
+              <span id="victoryUnlockText">¡Nueva tropa desbloqueada!</span>
+            </div>
+          </div>
           <div class="flex flex-col gap-2">
             <button id="nextStageBtn" class="hidden ts-btn-blue font-game text-sm px-3 py-1 text-[#fdf6e3] w-full flex items-center justify-center gap-2 drop-shadow-[0_1.5px_0_rgba(18,24,33,0.75)]">
               <img src="./assets/ui/icon_play.png" alt="" class="ui-icon w-4 h-4">
@@ -356,16 +369,28 @@
       </div>
 
       <!-- =============================================================== -->
+      <!-- CORTINA DE CARGA INICIAL (EVITA QUE EL MENÚ SALGA ANTES QUE EL FONDO) -->
+      <!-- =============================================================== -->
+      <div id="bootCurtain" class="boot-curtain absolute inset-0 z-[70] flex flex-col items-center justify-center gap-3 pointer-events-auto">
+        <img src="./assets/ui/favicon.png" alt="Iron Banner" class="w-16 h-16 drop-shadow-[0_6px_12px_rgba(0,0,0,0.45)] animate-pulse" style="image-rendering: pixelated;">
+      </div>
+
+      <!-- =============================================================== -->
       <!-- PANTALLA PRINCIPAL / MENÚ DE INICIO (FONDO VIVO ANIMADO)        -->
       <!-- =============================================================== -->
-      <div id="homeOverlay" class="home-backdrop absolute inset-0 z-40 flex flex-col items-center justify-center gap-6 p-4 sm:p-5 overflow-y-auto no-scrollbar">
+      <div id="homeOverlay" class="home-backdrop home-booting absolute inset-0 z-40 flex flex-col items-center justify-center gap-6 p-4 sm:p-5 overflow-y-auto no-scrollbar">
+        <!-- Botón temporal de Desarrollador (arriba izquierda) para desbloquear todo -->
+        <button id="homeDevUnlockBtn" class="absolute top-3 left-3 z-20 px-2.5 py-1 rounded-lg bg-[#2b170b]/85 border-2 border-[#eab308] text-[#fde047] font-game text-[10px] tracking-wider shadow-md hover:scale-105 active:scale-95 transition-transform cursor-pointer" title="Developer: Desbloquear todos los Actos, niveles, edificios y mejoras">
+          DEV · 🔓
+        </button>
+
         <!-- Botón flotante de Ajustes en la pantalla principal (icono libre sin caja marrón) -->
         <button id="homeSettingsBtn" class="absolute top-3 right-3 z-20 p-1.5 flex items-center justify-center transition-transform duration-200 hover:scale-110 hover:rotate-45 active:scale-95 focus:outline-none" title="Ajustes">
           <img src="./assets/ui/icon_gear.png" alt="Ajustes" class="ui-icon w-8 h-8 drop-shadow-[0_3px_2px_rgba(14,32,38,0.7)]">
         </button>
 
         <!-- Cabecera: Duelo animado Blue vs. Red sobre la espada IRON BANNER -->
-        <div class="flex flex-col items-center">
+        <div class="home-enter-header flex flex-col items-center">
           <div id="homeClashStage" class="home-clash-stage relative flex items-end justify-center mb-1 z-10 cursor-pointer" role="button" tabindex="0" aria-label="Iron Banner Clash">
             <canvas id="homeClashCanvas" width="344" height="104" class="home-clash-canvas"></canvas>
           </div>
@@ -380,20 +405,20 @@
         </div>
 
         <!-- Tablero oficial de madera tallada Tiny Swords con 3 pergaminos simétricos -->
-        <div class="ts-wood-table animate-pop w-full max-w-[390px] mx-auto px-0.5 py-0.5 flex flex-col gap-2">
+        <div class="home-enter-menu ts-wood-table w-full max-w-[390px] mx-auto px-0.5 py-0.5 flex flex-col gap-2">
           <button id="homePlayDefenseBtn" class="ts-paper-btn h-[84px] text-left px-1 py-0 text-[#2c1a0e] w-full flex items-center justify-between gap-2">
             <div class="flex items-center gap-2.5 min-w-0">
               <div class="w-10 h-10 rounded-xl bg-gradient-to-b from-[#d9a648] to-[#9b6a21] border-2 border-[#231d19] shadow-[inset_0_1.5px_0_rgba(255,245,200,0.55),0_2px_0_rgba(35,29,25,0.45)] flex items-center justify-center shrink-0">
                 <img src="./assets/ui/icon_shield.png" alt="" class="ui-icon w-6 h-6 drop-shadow-[0_1.5px_1px_rgba(0,0,0,0.35)]">
               </div>
               <div class="min-w-0">
-                <div data-i18n="mode_defense_title" class="font-game text-sm sm:text-[15px] font-extrabold text-[#2b170b] leading-tight truncate">Defiende la Torre</div>
-                <div data-i18n="mode_defense_sub" class="text-[10px] font-semibold text-[#6b4426] leading-tight mt-0.5 truncate">Campaña de 10 batallas y jefes</div>
+                <div data-i18n="mode_defense_title" class="font-game text-[13px] sm:text-sm font-extrabold text-[#2b170b] leading-tight truncate">Defiende la Torre</div>
+                <div data-i18n="mode_defense_sub" class="text-[10px] font-semibold text-[#6b4426] leading-tight mt-0.5 truncate">Campaña por actos y jefes</div>
               </div>
             </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <span id="homeBestWaveBadge" class="hidden font-game text-[10px] px-2 py-0.5 rounded-full bg-[#3a200f] text-amber-300 border border-[#c88d3a]"></span>
-              <img src="./assets/ui/icon_play.png" alt="" class="ui-icon w-5 h-5 drop-shadow-[0_1.5px_1px_rgba(0,0,0,0.28)]">
+            <div class="flex items-center gap-1 shrink-0">
+              <span id="homeBestWaveBadge" class="hidden font-game text-[9.5px] px-1.5 py-0.5 rounded-full bg-[#3a200f] text-amber-300 border border-[#c88d3a]"></span>
+              <img src="./assets/ui/icon_play.png" alt="" class="ui-icon w-4 h-4 sm:w-5 sm:h-5 drop-shadow-[0_1.5px_1px_rgba(0,0,0,0.28)]">
             </div>
           </button>
 
@@ -520,47 +545,63 @@
       <!-- =============================================================== -->
       <div id="campaignOverlay" class="hidden absolute inset-0 z-[45] flex flex-col bg-[#47aba9]">
         <!-- Cabecera de madera -->
-        <div class="wood-bar px-3 py-2.5 flex items-center justify-between gap-2 border-b-[3px] border-[#261409] shrink-0 z-10">
-          <button id="campaignBackBtn" class="ts-paper-btn-sm font-game text-xs px-1.5 py-0 shrink-0 flex items-center gap-1 leading-none">
-            <img src="./assets/ui/icon_back.png" alt="" class="ui-icon w-3.5 h-3.5">
-            <span data-i18n="campaign_back">Inicio</span>
+        <div class="wood-bar px-2.5 py-2 flex items-center justify-between gap-1.5 border-b-[3px] border-[#261409] shrink-0 z-10">
+          <button id="campaignBackBtn" class="ts-icon-btn shrink-0" title="Volver al inicio">
+            <img src="./assets/ui/icon_back.png" alt="Inicio" class="ui-icon w-6 h-6">
           </button>
           <h2 data-i18n="campaign_title" class="font-game text-sm sm:text-base text-amber-200 drop-shadow-[0_2px_0_rgba(0,0,0,0.5)] truncate">Campaña</h2>
           <div class="flex items-center gap-1.5 shrink-0">
-            <div class="flex items-center gap-1 bg-amber-600/35 border-2 border-amber-400 rounded-xl px-2 py-1" title="Estrellas disponibles para construir y mejorar edificios">
-              <img src="./assets/ui/icon_hammer.png" alt="Construir" class="ui-icon w-3.5 h-3.5">
-              <span id="campaignAvailStars" class="font-game text-xs text-amber-200 leading-none">0⭐</span>
-            </div>
-            <div class="flex items-center gap-1 bg-[#3a200f]/90 border-2 border-[#c88d3a] rounded-xl px-2 py-1" title="Estrellas totales conseguidas">
-              <span class="text-xs leading-none">⭐</span>
-              <span id="campaignTotalStars" class="font-game text-xs text-amber-300 leading-none">0/30</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Mapa vertical desplazable con archipiélago Tiny Swords animado -->
-        <div id="campaignScroll" class="flex-1 overflow-y-auto no-scrollbar relative">
-          <div id="campaignBoard" class="relative w-full h-[940px] bg-[#3ca7a6]">
-            <canvas id="campaignCanvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
-            <div id="campaignNodesLayer" class="absolute inset-0 w-full h-full"></div>
-          </div>
-        </div>
-
-        <!-- Tarjeta inferior del nivel seleccionado -->
-        <div class="wood-bar p-2.5 border-t-[3px] border-[#261409] shrink-0 z-10">
-          <div class="parchment-card rounded-2xl p-3 flex items-center justify-between gap-2.5">
-            <div class="min-w-0">
-              <div class="flex items-center gap-1.5">
-                <span id="stageCardBadge" class="font-game text-[10px] px-1.5 py-0.5 rounded-md bg-amber-600 text-white shrink-0">Nivel 1</span>
-                <span id="stageCardMap" class="text-[10px] font-bold text-[#6e4526] truncate">🌿 Pradera</span>
-              </div>
-              <h3 id="stageCardTitle" class="font-game text-sm sm:text-base text-[#2c1a0e] leading-tight truncate mt-0.5">Puesto de Vigía</h3>
-              <div id="stageCardMeta" class="text-[10px] text-[#6e4526] font-medium mt-0.5">3 oleadas · 12🪙 inicial · ☆☆☆</div>
-            </div>
-            <button id="playSelectedStageBtn" class="ts-btn-red shrink-0 font-game text-sm px-2 py-0.5 text-[#fdf6e3] flex items-center gap-1.5">
-              <img src="./assets/ui/icon_sword.png" alt="" class="ui-icon w-4 h-4">
-              <span data-i18n="campaign_play" class="drop-shadow-[0_1.5px_0_rgba(45,12,12,0.85)]">¡JUGAR!</span>
+            <button id="campaignUpgradesBtn" class="relative ts-btn-blue-sm font-game text-[11px] px-1.5 py-0 leading-none flex items-center gap-1" title="Mejoras de Campaña">
+              <img src="./assets/ui/icon_coin.png" alt="" class="ui-icon w-3.5 h-3.5">
+              <span id="campaignWarGoldDisplay">0</span>
+              <span id="campaignUpgradesDot" class="hidden absolute -top-1.5 -right-1.5 w-2.5 h-2.5 rounded-full bg-amber-300 border border-[#231d19] animate-pulse"></span>
             </button>
+            <div class="flex items-center gap-1 bg-[#3a200f]/90 border-2 border-[#c88d3a] rounded-xl px-1.5 py-1 shadow-inner" title="Estrellas disponibles para construir y mejorar edificios">
+              <img src="./assets/ui/icon_hammer.png" alt="Construir" class="ui-icon w-3.5 h-3.5">
+              <span id="campaignAvailStars" class="font-game text-xs text-amber-200 leading-none">0 ★</span>
+            </div>
+            <div class="flex items-center gap-1 bg-[#3a200f]/90 border-2 border-[#c88d3a] rounded-xl px-1.5 py-1 shadow-inner" title="Estrellas totales conseguidas">
+              <img src="./assets/ui/icon_shield.png" alt="Estrellas" class="ui-icon w-3.5 h-3.5">
+              <span id="campaignTotalStars" class="font-game text-xs text-amber-300 leading-none">0/30 ★</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Selector de 4 Actos -->
+        <div id="campaignActTabs" class="wood-bar px-2 py-1.5 grid grid-cols-4 gap-1 border-b-2 border-[#261409] shrink-0 z-10"></div>
+
+        <!-- Archipiélago vivo Tiny Swords del Acto activo -->
+        <div id="campaignScroll" class="flex-1 overflow-hidden relative">
+          <div id="campaignBoard" class="relative w-full h-full bg-[#3ca7a6]">
+            <canvas id="campaignCanvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+            <div id="campaignNodesLayer" class="absolute inset-0 w-full h-full z-10"></div>
+            <canvas id="campaignFgCanvas" class="absolute inset-0 w-full h-full pointer-events-none z-20"></canvas>
+            <div id="campaignSpeechLayer" class="absolute inset-0 w-full h-full pointer-events-none z-30"></div>
+          </div>
+        </div>
+
+        <!-- Tarjeta inferior del nivel seleccionado + selector Normal / Heroico / Hierro -->
+        <div class="wood-bar p-2 border-t-[3px] border-[#261409] shrink-0 z-10">
+          <div class="parchment-card rounded-2xl p-2.5 flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span id="stageCardBadge" class="font-game text-[10px] px-1.5 py-0.5 rounded-md bg-amber-600 text-white shrink-0">Nivel 1</span>
+                  <span id="stageCardMap" class="text-[10px] font-bold text-[#6e4526] truncate">Pradera</span>
+                </div>
+                <h3 id="stageCardTitle" class="font-game text-sm sm:text-base text-[#2c1a0e] leading-tight truncate mt-0.5">Puesto de Vigía</h3>
+                <div id="stageCardMeta" class="text-[10px] text-[#6e4526] font-medium mt-0.5">3 oleadas · 12🪙 inicial · ☆☆☆</div>
+              </div>
+              <button id="playSelectedStageBtn" class="ts-btn-red shrink-0 font-game text-sm px-2.5 py-0.5 text-[#fdf6e3] flex items-center gap-1.5">
+                <img src="./assets/ui/icon_sword.png" alt="" class="ui-icon w-4 h-4">
+                <span data-i18n="campaign_play" class="drop-shadow-[0_1.5px_0_rgba(45,12,12,0.85)]">¡JUGAR!</span>
+              </button>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 pt-1 border-t border-[#8c5a32]/30">
+              <button id="stageModeNormal" class="ts-btn-blue-sm font-game text-[10px] py-0 leading-none">Normal</button>
+              <button id="stageModeHeroic" class="ts-paper-btn-sm font-game text-[10px] py-0 leading-none" disabled>Heroico</button>
+              <button id="stageModeIron" class="ts-paper-btn-sm font-game text-[10px] py-0 leading-none" disabled>Hierro</button>
+            </div>
           </div>
         </div>
         <!-- Modal de Construcción / Mejora de Edificio de Isla (tablero oficial Tiny Swords) -->
@@ -581,7 +622,7 @@
               </button>
             </div>
 
-            <p id="bldModalDesc" class="text-xs text-amber-100/95 mt-2.5 leading-snug"></p>
+            <p id="bldModalDesc" class="text-xs font-medium text-[#fdf6e3] bg-[#2c1a0e]/55 border border-[#c88d3a]/40 rounded-xl px-2.5 py-1.5 mt-2.5 leading-snug"></p>
 
             <div class="mt-3 bg-[#efe2be] border-2 border-[#231d19] rounded-xl p-2.5 flex flex-col gap-1 text-xs text-[#2c1a0e]">
               <div class="flex items-center justify-between">
@@ -597,6 +638,38 @@
             <button id="bldUpgradeBtn" class="ts-btn-blue mt-3 font-game text-sm px-3 py-1 text-[#fdf6e3] w-full">
               🔨 Construir (1⭐)
             </button>
+          </div>
+        </div>
+
+        <!-- Modal de Mejoras de Campaña (Tropas + Talentos con Oro de Guerra) -->
+        <div id="campaignUpgradesModal" class="hidden absolute inset-0 bg-[#0e2e33]/78 backdrop-blur-[2px] flex items-center justify-center p-3 z-30">
+          <div class="ts-wood-table animate-pop w-[360px] max-w-[95vw] max-h-[88dvh] flex flex-col px-1.5 py-1.5 text-[#fdf6e3]">
+            <div class="flex items-center justify-between gap-2 pb-2 border-b-2 border-[#3b2110]/70 shrink-0">
+              <div class="flex items-center gap-2 min-w-0">
+                <img src="./assets/ui/icon_sword.png" alt="" class="ui-icon w-5 h-5 shrink-0">
+                <h3 data-i18n="upg_title" class="font-game text-base text-[#fdf6e3] drop-shadow-[0_1.5px_0_rgba(18,24,33,0.85)] truncate">Cuartel de Mejoras</h3>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="inline-flex items-center gap-1 bg-[#3a200f]/90 border-2 border-[#c88d3a] rounded-xl px-2 py-0.5 font-game text-xs text-amber-300">
+                  <img src="./assets/ui/icon_coin.png" alt="" class="ui-icon w-3.5 h-3.5">
+                  <span id="upgModalWarGold">0</span>
+                </span>
+                <button id="closeUpgradesModalBtn" class="ts-icon-btn shrink-0" title="Cerrar">
+                  <img src="./assets/ui/icon_close.png" alt="Cerrar" class="ui-icon w-5 h-5">
+                </button>
+              </div>
+            </div>
+
+            <p data-i18n="upg_hint" class="text-[10.5px] text-amber-100/90 bg-[#2c1a0e]/45 border border-[#c88d3a]/35 rounded-xl px-2.5 py-1.5 mt-2 shrink-0">Solo aplica en Campaña. Ganas Oro de Guerra incluso al caer.</p>
+
+            <!-- Pestañas Tropas / Talentos -->
+            <div class="grid grid-cols-2 gap-2 mt-2 shrink-0">
+              <button id="upgTabTroops" data-i18n="upg_tab_troops" class="ts-btn-blue-sm font-game text-xs py-0.5 leading-none">Tropas</button>
+              <button id="upgTabTalents" data-i18n="upg_tab_talents" class="ts-paper-btn-sm font-game text-xs py-0.5 leading-none">Talentos</button>
+            </div>
+
+            <!-- Lista desplazable -->
+            <div id="campaignUpgradesList" class="mt-2 flex-1 overflow-y-auto no-scrollbar flex flex-col gap-2 pr-0.5 max-h-[52dvh]"></div>
           </div>
         </div>
       </div>

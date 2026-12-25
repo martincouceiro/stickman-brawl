@@ -30,7 +30,8 @@ import {
   getStageDef,
   pickRandomPerks,
   calculateStageStars,
-  saveCampaignStageResult
+  saveCampaignStageResult,
+  awardCampaignWarGold
 } from './defense.js';
 
 // Muestrea la misma curva cuadrática suave que pinta el renderer para que las oleadas sigan el camino exacto
@@ -109,12 +110,14 @@ export function spawnUnit(state, typeId, team, x, y, options = {}) {
     if (team === 'blue') {
       const isMelee = typeId === 'espadachin' || typeId === 'escudero' || typeId === 'lancero' || typeId === 'asesino';
       const kbHp = isMelee ? (state.defense.meleeHpMult || 1) : 1;
-      hp = Math.round(hp * state.defense.troopHpMult * kbHp);
+      const unitHpMult = state.defense.unitMults?.[typeId]?.hpMult || 1;
+      hp = Math.round(hp * state.defense.troopHpMult * kbHp * unitHpMult);
     }
     if (team === 'red') {
       const stage = getStageDef(state.defense.stageId);
       const bossHpMult = typeId === 'escudero' ? 3.2 : 4.0;
-      hp = Math.round(hp * stage.hpScale * (isBoss ? bossHpMult : 1));
+      const heroicMult = state.defense.challengeMode === 'heroic' ? 1.22 : 1;
+      hp = Math.round(hp * stage.hpScale * heroicMult * (isBoss ? bossHpMult : 1));
     }
   }
   const paths = state.gameMode === 'defense' && team === 'red' ? DEFENSE_PATHS[state.currentMap] : null;
@@ -473,13 +476,15 @@ function performAttack(state, u, target, def, syn, isBanner, callbacks) {
   let dmgMult = 1;
   if (state.gameMode === 'defense') {
     if (u.team === 'blue') {
-      dmgMult = state.defense.troopDmgMult;
+      const unitDmgMult = state.defense.unitMults?.[u.type]?.dmgMult || 1;
+      dmgMult = state.defense.troopDmgMult * unitDmgMult;
       if (u.type === 'arquero') dmgMult *= (state.defense.archerDmgMult || 1);
       if (u.type === 'mago') dmgMult *= (state.defense.magicHealMult || 1);
     } else {
       const stage = getStageDef(state.defense.stageId);
       const bossDmgMult = u.type === 'mago' ? 1.35 : 1.7;
-      dmgMult = stage.dmgScale * (u.isBoss ? bossDmgMult : 1);
+      const heroicDmgMult = state.defense.challengeMode === 'heroic' ? 1.22 : 1;
+      dmgMult = stage.dmgScale * heroicDmgMult * (u.isBoss ? bossDmgMult : 1);
     }
   }
   const scaledDmg = Math.round(def.dmg * dmgMult);
@@ -670,8 +675,9 @@ function updateUnit(state, u, dt, callbacks) {
         u.cooldown = 1 / def.rate;
         u.attackAnim = 1;
         u.revealTimer = 1.5;
+        const monkUpgradeMult = isDefenseBlue ? (state.defense.unitMults?.curandero?.dmgMult || 1) : 1;
         let healAmt = isDefenseBlue
-          ? Math.round(def.dmg * state.defense.troopDmgMult * (state.defense.magicHealMult || 1))
+          ? Math.round(def.dmg * state.defense.troopDmgMult * (state.defense.magicHealMult || 1) * monkUpgradeMult)
           : def.dmg;
         if (syn.muro && target.type === 'escudero') healAmt = Math.round(healAmt * 1.3);
         target.hp = Math.min(target.maxHp, target.hp + healAmt);
@@ -1142,6 +1148,15 @@ export function updateSimulation(state, dt, callbacks = {}) {
         state.phase = 'ended';
         state.projectiles = [];
         state.defense.earnedStars = 0;
+        const reward = awardCampaignWarGold({
+          stageId: state.defense.stageId,
+          victory: false,
+          stars: 0,
+          waveReached: state.defense.wave,
+          challengeMode: state.defense.challengeMode
+        });
+        state.defense.earnedWarGold = reward.gained;
+        state.defense.unlockedUnit = null;
         Sound.play('lose');
         if (callbacks.onHudChange) callbacks.onHudChange();
         if (callbacks.onVictory) callbacks.onVictory('red');
@@ -1160,9 +1175,21 @@ export function updateSimulation(state, dt, callbacks = {}) {
           state.projectiles = [];
           if (clearedWave >= state.defense.maxWaves) {
             state.phase = 'ended';
-            const stars = calculateStageStars(state.banners.blue.hp, state.banners.blue.maxHp);
+            const mode = state.defense.challengeMode || 'normal';
+            const stars = mode === 'normal'
+              ? calculateStageStars(state.banners.blue.hp, state.banners.blue.maxHp)
+              : 1;
             state.defense.earnedStars = stars;
-            saveCampaignStageResult(stage.id, stars);
+            const saveRes = saveCampaignStageResult(stage.id, stars, mode);
+            const reward = awardCampaignWarGold({
+              stageId: stage.id,
+              victory: true,
+              stars,
+              waveReached: clearedWave,
+              challengeMode: mode
+            });
+            state.defense.earnedWarGold = reward.gained;
+            state.defense.unlockedUnit = saveRes.unlockedUnit || null;
             Sound.play('win');
             if (callbacks.onHudChange) callbacks.onHudChange();
             if (callbacks.onVictory) callbacks.onVictory('blue');
