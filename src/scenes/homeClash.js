@@ -1,7 +1,7 @@
 // =========================================================================
-// ESCENA ANIMADA "BLUE VS. RED CLASH" SOBRE LA ESPADA DEL MENÚ PRINCIPAL
+// ANIMATED "BLUE VS. RED CLASH" SCENE ABOVE THE HOME MENU SWORD
 // =========================================================================
-import { FX_SPRITES, getSprite, getUnitSheetSpec, drawSpriteFrame } from './sprites.js';
+import { FX_SPRITES, getSprite, getUnitSheetSpec, drawSpriteFrame } from '../render/sprites.js';
 
 const CANVAS_W = 344;
 const CANVAS_H = 104;
@@ -9,7 +9,7 @@ const CLASH_X = 176;
 const CLASH_Y = 58;
 const AUTO_CLASH_INTERVAL = 4.6;
 
-// Secuencia rotativa de choques suaves en bucle (sin saturar la pantalla)
+// Rotating loop of gentle clash beats (without cluttering the screen)
 const IDLE_BEATS = ['both_clash', 'blue_strike', 'red_strike'];
 
 const FIGHTERS = [
@@ -24,12 +24,12 @@ const FIGHTERS = [
 }));
 
 const clashState = {
-  autoTimer: 1.5,       // Primer choque pronto al abrir el menú
+  autoTimer: 1.5,       // Trigger first clash shortly after opening the menu
   beatIdx: 0,
   mode: 'both_clash',   // 'both_clash' | 'blue_strike' | 'red_strike' | 'combo'
   clashTimer: 0,
   clashDuration: 0.62,
-  hitStopTimer: 0,      // Breve congelación (~55ms) al impactar espadas
+  hitStopTimer: 0,      // Brief hit-stop (~55ms) on sword clash
   impact1Done: false,
   impact2Done: false,
   dustSpawned: false,
@@ -128,14 +128,14 @@ export function renderHomeClash(canvas, timeSec, dt) {
 
   const dpr = syncCanvasResolution(canvas);
 
-  // Actualizar hit-stop y temporizadores de choque
+  // Update hit-stop and clash timers
   if (clashState.hitStopTimer > 0) {
     clashState.hitStopTimer = Math.max(0, clashState.hitStopTimer - dt);
   } else if (clashState.clashTimer > 0) {
     clashState.clashTimer = Math.max(0, clashState.clashTimer - dt);
     const progress = 1 - clashState.clashTimer / clashState.clashDuration;
 
-    // Polvo en los pies al iniciar la embestida
+    // Foot dust when starting the dash
     if (!clashState.dustSpawned && progress >= 0.08) {
       clashState.dustSpawned = true;
       if (clashState.mode === 'both_clash' || clashState.mode === 'combo') {
@@ -185,7 +185,7 @@ export function renderHomeClash(canvas, timeSec, dt) {
     clashState.ringLife = Math.max(0, clashState.ringLife - dt * 3.4);
   }
 
-  // Actualizar polvo de pisadas
+  // Update footstep dust
   for (let i = clashState.dust.length - 1; i >= 0; i--) {
     const d = clashState.dust[i];
     d.x += d.vx * dt;
@@ -195,7 +195,7 @@ export function renderHomeClash(canvas, timeSec, dt) {
     if (d.life <= 0) clashState.dust.splice(i, 1);
   }
 
-  // Actualizar chispas
+  // Update sparks
   for (let i = clashState.sparks.length - 1; i >= 0; i--) {
     const p = clashState.sparks[i];
     p.x += p.vx * dt;
@@ -205,7 +205,7 @@ export function renderHomeClash(canvas, timeSec, dt) {
     if (p.life <= 0) clashState.sparks.splice(i, 1);
   }
 
-  // Actualizar flechas oficiales en vuelo
+  // Update official arrows in flight
   for (let i = clashState.arrows.length - 1; i >= 0; i--) {
     const a = clashState.arrows[i];
     a.x += a.vx * dt;
@@ -223,7 +223,7 @@ export function renderHomeClash(canvas, timeSec, dt) {
   const isClashing = clashState.clashTimer > 0;
   const clashProgress = isClashing ? 1 - clashState.clashTimer / clashState.clashDuration : 0;
 
-  // Calcular desplazamiento y pose de cada luchador según el beat activo
+  // Compute offset and pose for each fighter based on the active beat
   function getFighterPose(f) {
     const dir = f.flipX ? -1 : 1;
     const { spec, guardSpec } = f;
@@ -253,7 +253,7 @@ export function renderHomeClash(canvas, timeSec, dt) {
       return { spec, clip, frameIdx, offsetX };
     }
 
-    // Guerreros cuerpo a cuerpo
+    // Melee warriors
     if (mode === 'combo') {
       const hit2 = clashProgress >= 0.48;
       const subP = hit2 ? (clashProgress - 0.48) / 0.52 : clashProgress / 0.48;
@@ -276,7 +276,7 @@ export function renderHomeClash(canvas, timeSec, dt) {
         clip = guardSpec ? guardSpec.attack : spec.attack;
         frameIdx = Math.min(clip.frames - 1, Math.floor(clashProgress * clip.frames));
       } else {
-        // El defensor alza el escudo oficial (warrior_guard.png) y retrocede levemente al bloquear
+        // Defender raises official shield (warrior_guard.png) and recoils slightly on block
         const recoilP = Math.max(0, (clashProgress - 0.34) / 0.55);
         const recoil = recoilP > 0 && recoilP < 1 ? Math.sin(recoilP * Math.PI) : 0;
         offsetX = -dir * recoil * 5;
@@ -290,7 +290,7 @@ export function renderHomeClash(canvas, timeSec, dt) {
 
   const poses = FIGHTERS.map((f) => ({ f, pose: getFighterPose(f) }));
 
-  // 1. Sombras suaves en la base (alineadas al filo superior de la espada)
+  // 1. Soft base shadows (aligned to the top edge of the sword)
   for (const { f, pose } of poses) {
     const x = f.baseX + (pose ? pose.offsetX : 0);
     ctx.fillStyle = 'rgba(10, 18, 24, 0.38)';
@@ -299,7 +299,7 @@ export function renderHomeClash(canvas, timeSec, dt) {
     ctx.fill();
   }
 
-  // 2. Polvo pixel-art en los pies al embestir o bloquear
+  // 2. Pixel-art foot dust when dashing or blocking
   for (const d of clashState.dust) {
     const alpha = Math.max(0, Math.min(1, d.life / d.maxLife)) * 0.72;
     ctx.save();
@@ -309,7 +309,7 @@ export function renderHomeClash(canvas, timeSec, dt) {
     ctx.restore();
   }
 
-  // 3. Dibujar los 4 guerreros animados con sus spritesheets reales
+  // 3. Draw the 4 animated warriors with their real spritesheets
   for (const { f, pose } of poses) {
     if (!pose) continue;
     const img = getSprite(pose.clip.src);
@@ -321,7 +321,7 @@ export function renderHomeClash(canvas, timeSec, dt) {
     ctx.save();
     drawSpriteFrame(ctx, img, pose.frameIdx, pose.spec.frameSize, drawX, drawY, f.drawSize, f.drawSize, f.flipX);
 
-    // Breve destello metálico sobre los caballeros justo al chocar espadas o bloquear
+    // Brief metallic flash on knights right on sword clash or block
     if (f.role === 'melee' && clashState.ringLife > 0.45) {
       ctx.globalCompositeOperation = 'lighter';
       ctx.globalAlpha = (clashState.ringLife - 0.45) * 0.72;
@@ -330,7 +330,7 @@ export function renderHomeClash(canvas, timeSec, dt) {
     ctx.restore();
   }
 
-  // 4. Flechas oficiales Tiny Swords en vuelo
+  // 4. Official Tiny Swords arrows in flight
   const arrowImg = getSprite(FX_SPRITES.arrow);
   for (const a of clashState.arrows) {
     const ang = Math.atan2(a.vy, a.vx);
@@ -350,7 +350,7 @@ export function renderHomeClash(canvas, timeSec, dt) {
     ctx.restore();
   }
 
-  // 5. Destello de impacto (estrella + onda)
+  // 5. Impact flash (starburst + shockwave)
   if (clashState.ringLife > 0) {
     const intense = clashState.mode === 'combo' && clashState.impact2Done;
     const t = 1 - clashState.ringLife;
@@ -364,7 +364,7 @@ export function renderHomeClash(canvas, timeSec, dt) {
     ctx.arc(clashState.ringX, CLASH_Y, radius, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Estrella de 4 puntas estilo pixel/cómic
+    // 4-point pixel/comic starburst
     const starScale = (intense ? 15 : 11) * clashState.ringLife;
     ctx.translate(clashState.ringX, CLASH_Y);
     ctx.globalAlpha = clashState.ringLife;
@@ -383,7 +383,7 @@ export function renderHomeClash(canvas, timeSec, dt) {
     ctx.restore();
   }
 
-  // 6. Chispas pixel-art volando desde el choque
+  // 6. Pixel-art sparks flying from the clash
   for (const p of clashState.sparks) {
     const alpha = Math.max(0, Math.min(1, p.life / p.maxLife));
     ctx.save();

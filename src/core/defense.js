@@ -1,5 +1,5 @@
 // =========================================================================
-// CAMPAÑA "DEFIENDE LA TORRE" — 4 ACTOS · 24 NIVELES CON DESVÍOS · 3 MODOS
+// "DEFEND THE TOWER" CAMPAIGN — 4 ACTS · 24 STAGES WITH BRANCHES · 3 MODES
 // =========================================================================
 
 const CAMPAIGN_STORAGE_KEY = 'stickman_brawl_campaign_v1';
@@ -16,9 +16,10 @@ export const CAMPAIGN_ACTS = [
   { id: 4, biome: 'ruinas',  requiresStage: 16 }
 ];
 
-// 24 niveles (4 Actos x 6 niveles: 4 ruta principal + 2 desvíos opcionales por Acto)
+// 24 stages (4 Acts x 6 stages: 4 main path + 2 optional side branches per Act)
+/** @type {import('./types.js').StageDef[]} */
 export const CAMPAIGN_STAGES = [
-  // ===================== ACTO I: PRADERA DEL ALBA =====================
+  // ===================== ACT I: DAWN MEADOW =====================
   {
     id: 1, act: 1, name: 'Sendero del Alba', map: 'pradera',
     startGold: 12, hpScale: 1.12, dmgScale: 1.06,
@@ -86,7 +87,7 @@ export const CAMPAIGN_STAGES = [
     ]
   },
 
-  // ===================== ACTO II: PUENTES DE PIEDRAGRIS =====================
+  // ===================== ACT II: GREYSTONE BRIDGES =====================
   {
     id: 7, act: 2, name: 'Muelle del Norte', map: 'puentes',
     startGold: 13, hpScale: 1.32, dmgScale: 1.18,
@@ -157,7 +158,7 @@ export const CAMPAIGN_STAGES = [
     ]
   },
 
-  // ===================== ACTO III: SENDAS DE SOMBRA =====================
+  // ===================== ACT III: SHADOW PATHS =====================
   {
     id: 13, act: 3, name: 'Lindero Oscuro', map: 'bosque',
     startGold: 15, hpScale: 1.54, dmgScale: 1.30,
@@ -229,7 +230,7 @@ export const CAMPAIGN_STAGES = [
     ]
   },
 
-  // ===================== ACTO IV: CIUDADELA DE CENIZA =====================
+  // ===================== ACT IV: ASH CITADEL =====================
   {
     id: 19, act: 4, name: 'Muralla Rota', map: 'ruinas',
     startGold: 16, hpScale: 1.76, dmgScale: 1.45,
@@ -303,7 +304,7 @@ export const CAMPAIGN_STAGES = [
   }
 ];
 
-// Mejoras roguelike entre oleadas
+// Roguelike perks between waves
 export const DEFENSE_PERKS = [
   {
     id: 'gold',
@@ -403,7 +404,7 @@ export function buildStageWaveQueue(stageId, waveNum, challengeMode = 'normal') 
   const queue = [];
 
   if (challengeMode === 'iron') {
-    // Modo Hierro: una sola mega-oleada continua combinando todas las oleadas del nivel
+    // Iron Mode: a single continuous mega-wave combining all stage waves
     let offset = 0;
     stage.waves.forEach((waveDef) => {
       let maxLocal = 0;
@@ -550,7 +551,7 @@ export function isStageUnlocked(stageOrId, prog = loadCampaignProgress()) {
   if (!st) return false;
   if (!st.requiresStage) return true;
   if (Number(prog.stars?.[st.requiresStage] || 0) > 0) return true;
-  // Compatibilidad hacia atrás con guardados lineales antiguos
+  // Backward compatibility with older linear saves
   if (!st.isSideStage && st.id <= prog.unlockedStage) return true;
   return false;
 }
@@ -568,7 +569,7 @@ export function isChallengeUnlocked(stageId, prog = loadCampaignProgress()) {
 export function isCampaignUnitUnlocked(unitType, prog = loadCampaignProgress()) {
   const reqStage = CAMPAIGN_UNIT_UNLOCK_STAGE[unitType] || 1;
   if (reqStage <= 1) return true;
-  // Desbloqueo secuencial en los primeros niveles principales (1→2, 2→3, 3→4, 4→Acto II)
+  // Sequential unlock for early main stages (1→2, 2→3, 3→4, 4→Act II)
   const prevReq = reqStage - 1;
   return Number(prog.stars?.[prevReq] || 0) > 0 || prog.unlockedStage >= reqStage;
 }

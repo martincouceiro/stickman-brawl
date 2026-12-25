@@ -53,6 +53,11 @@ export function createMapDecor() {
   return { tiles, pebbles };
 }
 
+/**
+ * @param {number} [stageId]
+ * @param {import('./types.js').ChallengeMode} [challengeMode]
+ * @returns {import('./types.js').DefenseState}
+ */
 export function createInitialDefenseState(stageId = 1, challengeMode = 'normal') {
   const stage = getStageDef(stageId);
   const kb = getKingdomBonuses();
@@ -82,6 +87,9 @@ export function createInitialDefenseState(stageId = 1, challengeMode = 'normal')
   };
 }
 
+/**
+ * @returns {import('./types.js').GameState}
+ */
 export function createInitialState() {
   return {
     phase: 'prep', // 'prep' | 'battle' | 'ended'
@@ -119,6 +127,9 @@ export function createInitialState() {
   };
 }
 
+/**
+ * @param {import('./types.js').GameState} state
+ */
 export function resetMatchState(state) {
   state.phase = 'prep';
   state.isPaused = false;

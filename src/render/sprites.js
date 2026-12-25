@@ -1,5 +1,5 @@
 // =========================================================================
-// CARGADOR DE SPRITESHEETS TINY SWORDS (ANIMACIONES, EDIFICIOS, TERRENO Y FX)
+// TINY SWORDS SPRITESHEET LOADER (ANIMATIONS, BUILDINGS, TERRAIN & FX)
 // =========================================================================
 
 const IMAGE_CACHE = new Map();
@@ -93,15 +93,15 @@ export const PAWN_WORK_SPRITES = {
 };
 
 export const TERRAIN_SPRITES = {
-  bush1: './assets/terrain/bush1.png', // 1024x128 (8 frames de 128)
-  bush2: './assets/terrain/bush2.png', // 1024x128 (8 frames de 128)
-  bush3: './assets/terrain/bush3.png', // 1024x128 (8 frames de 128)
-  bush4: './assets/terrain/bush4.png', // 1024x128 (8 frames de 128)
+  bush1: './assets/terrain/bush1.png', // 1024x128 (8 frames of 128)
+  bush2: './assets/terrain/bush2.png', // 1024x128 (8 frames of 128)
+  bush3: './assets/terrain/bush3.png', // 1024x128 (8 frames of 128)
+  bush4: './assets/terrain/bush4.png', // 1024x128 (8 frames of 128)
   trees: [
-    './assets/terrain/tree1.png',      // 1536x256 (8 frames de 192x256)
-    './assets/terrain/tree2.png',      // 1536x256 (8 frames de 192x256)
-    './assets/terrain/tree3.png',      // 1536x192 (8 frames de 192x192)
-    './assets/terrain/tree4.png'       // 1536x192 (8 frames de 192x192)
+    './assets/terrain/tree1.png',      // 1536x256 (8 frames of 192x256)
+    './assets/terrain/tree2.png',      // 1536x256 (8 frames of 192x256)
+    './assets/terrain/tree3.png',      // 1536x192 (8 frames of 192x192)
+    './assets/terrain/tree4.png'       // 1536x192 (8 frames of 192x192)
   ],
   stump1: './assets/terrain/stump1.png',
   stumps: [
@@ -117,7 +117,7 @@ export const TERRAIN_SPRITES = {
     './assets/terrain/rock4.png'
   ],
   waterRocks: [
-    './assets/terrain/water_rock1.png', // 1024x64 (16 frames de 64)
+    './assets/terrain/water_rock1.png', // 1024x64 (16 frames of 64)
     './assets/terrain/water_rock2.png',
     './assets/terrain/water_rock3.png',
     './assets/terrain/water_rock4.png'
@@ -128,15 +128,15 @@ export const TERRAIN_SPRITES = {
     './assets/terrain/cloud3.png'
   ],
   tilemaps: {
-    pradera: './assets/terrain/tilemap_1.png', // 576x384 (9x6 tiles de 64)
+    pradera: './assets/terrain/tilemap_1.png', // 576x384 (9x6 tiles of 64)
     puentes: './assets/terrain/tilemap_2.png',
     bosque: './assets/terrain/tilemap_3.png',
     colina: './assets/terrain/tilemap_4.png',
     ruinas: './assets/terrain/tilemap_5.png'
   },
-  waterFoam: './assets/terrain/water_foam.png',   // 3072x192 (16 frames de 192)
+  waterFoam: './assets/terrain/water_foam.png',   // 3072x192 (16 frames of 192)
   waterBg: './assets/terrain/water_bg.png',       // 64x64
-  rubberDuck: './assets/terrain/rubber_duck.png', // 96x32 (3 frames de 32)
+  rubberDuck: './assets/terrain/rubber_duck.png', // 96x32 (3 frames of 32)
   goldStone: './assets/terrain/gold_stone.png',   // 128x128
   goldStones: [
     './assets/terrain/gold_stone.png',
@@ -148,8 +148,8 @@ export const TERRAIN_SPRITES = {
   ],
   woodPile: './assets/terrain/wood_pile.png',     // 64x64
   meatResource: './assets/terrain/meat_resource.png', // 64x64
-  sheepIdle: './assets/terrain/sheep_idle.png',   // 768x128 (6 frames de 128)
-  sheepGrass: './assets/terrain/sheep_grass.png', // 1536x128 (12 frames de 128)
+  sheepIdle: './assets/terrain/sheep_idle.png',   // 768x128 (6 frames of 128)
+  sheepGrass: './assets/terrain/sheep_grass.png', // 1536x128 (12 frames of 128)
   ruinWall: './assets/terrain/ruin_wall.png',     // 160x112
   mudPuddle: './assets/terrain/mud_puddle.png',   // 192x128
   ribbonYellow: './assets/ui/ts_ribbon_yellow.png' // 258x98 (3-slice: 97 | 64 | 97)
@@ -157,11 +157,11 @@ export const TERRAIN_SPRITES = {
 
 export const FX_SPRITES = {
   arrow: './assets/fx/arrow.png',             // 64x64
-  explosion: './assets/fx/explosion.png',     // 1536x192 (8 frames de 192)
-  healEffect: './assets/fx/heal_effect.png'   // 2112x192 (11 frames de 192)
+  explosion: './assets/fx/explosion.png',     // 1536x192 (8 frames of 192)
+  healEffect: './assets/fx/heal_effect.png'   // 2112x192 (11 frames of 192)
 };
 
-// Mapeo de las 7 clases a los spritesheets de Tiny Swords
+// Mapping of the 7 unit classes to Tiny Swords spritesheets
 export function getUnitSheetSpec(typeId, team) {
   const t = team === 'red' ? 'red' : (team === 'black' ? 'black' : 'blue');
   switch (typeId) {

@@ -1,5 +1,5 @@
 // =========================================================================
-// INTERNACIONALIZACIÓN (ES / EN) — ZERO DEPENDENCIES
+// INTERNATIONALIZATION (ES / EN) — ZERO DEPENDENCIES
 // =========================================================================
 
 const LANG_STORAGE_KEY = 'stickman_brawl_lang_v1';
@@ -256,7 +256,7 @@ const STRINGS = {
     map_legend_defense: 'Nv.{id} · Ol.{w}/{max} ({title}): {preview}',
     canvas_level_up: '¡NIVEL {n}!',
 
-    // Diálogos ambientales y easter eggs del mapa de Campaña
+    // Campaign map ambient dialogues & easter eggs
     map_say_monk_1: '¡La luz nos guarda!',
     map_say_monk_2: 'Paz en la aldea...',
     map_say_miner_1: '¡Una veta de oro!',

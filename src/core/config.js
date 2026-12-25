@@ -1,5 +1,5 @@
 // =========================================================================
-// CONSTANTES DEL MUNDO VERTICAL, MAPAS TÁCTICOS, UNIDADES Y SINERGIAS
+// VERTICAL WORLD CONSTANTS, TACTICAL MAPS, UNITS & SYNERGIES
 // =========================================================================
 
 export const WORLD_W = 450;
@@ -12,7 +12,7 @@ export const MAX_UNITS_PER_TEAM = 25;
 export const INITIAL_GOLD = 14;
 export const BANNER_MAX_HP = 420;
 
-// Geometría de "Dos Puentes"
+// Geometry for "Two Bridges"
 export const RIVER_TOP = 322;
 export const RIVER_BOTTOM = 378;
 export const RIVER_CENTER = 350;
@@ -21,18 +21,19 @@ export const BRIDGES = [
   { xMin: 298, xMax: 368, xCenter: 333 }
 ];
 
-// Geometría de "Colina Central" (con simetría rotacional exacta)
+// Geometry for "Central Hill" (exact 180° rotational symmetry)
 export const HILL = {
   xMin: 122, xMax: 328, yMin: 255, yMax: 445,
   ramps: [
-    // Rampa izquierda-inferior
+    // Lower-left ramp
     { xMin: 84, xMax: 132, yMin: 368, yMax: 424, outX: 78, inX: 140, yCenter: 396 },
-    // Rampa derecha-superior (simétrica 180°)
+    // Upper-right ramp (180° symmetric)
     { xMin: 318, xMax: 366, yMin: 276, yMax: 332, outX: 372, inX: 310, yCenter: 304 }
   ]
 };
 
-// Definición de los 5 mapas (todos con simetría rotacional 180° alrededor de 225, 350)
+// Definitions for the 5 maps (all 180° rotationally symmetric around 225, 350)
+/** @type {Record<import('./types.js').MapKey, import('./types.js').MapDef>} */
 export const MAPS = {
   pradera: {
     name: 'Pradera',
@@ -92,6 +93,7 @@ export const MAPS = {
   }
 };
 
+/** @type {Record<import('./types.js').UnitTypeId, import('./types.js').UnitDef>} */
 export const UNIT_TYPES = {
   espadachin: {
     id: 'espadachin', name: 'Espadachín', cost: 1,
@@ -156,7 +158,7 @@ export const SYNERGY_INFO = {
   muro: { name: 'Muro inmortal', desc: 'Curandero +30% a Escuderos', color: 'bg-emerald-600 text-white' }
 };
 
-// Rutas serpenteantes estilo Kingdom Rush exclusivas para "Defiende la Torre"
+// Winding Kingdom Rush-style enemy paths exclusive to "Defend the Tower"
 export const DEFENSE_PATHS = {
   pradera: [
     [
@@ -230,70 +232,70 @@ export const DEFENSE_PATHS = {
   ]
 };
 
-// Casillas tácticas estilo Kingdom Rush exclusivas para "Defiende la Torre" (Campaña)
+// Kingdom Rush-style tactical pads exclusive to "Defend the Tower" (Campaign)
 export const DEFENSE_SLOTS = {
   pradera: [
-    // Curva este del camino en S (bloqueo + tiro cruzado)
+    // East bend of the S-road (blocking + crossfire)
     { id: 'p1', x: 342, y: 418 }, { id: 'p2', x: 280, y: 432 },
-    // Interior de la curva (posiciones de oro para arqueros/magos)
+    // Inside of the bend (prime spots for archers/mages)
     { id: 'p3', x: 175, y: 404 }, { id: 'p4', x: 232, y: 398 },
     { id: 'p5', x: 95, y: 416 }, { id: 'p6', x: 386, y: 454 },
-    // Tramo medio hacia la curva oeste
+    // Mid-section toward the west bend
     { id: 'p7', x: 198, y: 462 }, { id: 'p8', x: 274, y: 488 }, { id: 'p9', x: 346, y: 504 },
-    // Curva oeste (cuello de botella principal)
+    // West bend (main chokepoint)
     { id: 'p10', x: 116, y: 492 }, { id: 'p11', x: 64, y: 472 },
-    // Retaguardia protegiendo la entrada a la Torre
+    // Rearguard protecting the Tower entrance
     { id: 'p12', x: 84, y: 554 }, { id: 'p13', x: 156, y: 544 },
     { id: 'p14', x: 225, y: 534 }, { id: 'p15', x: 294, y: 546 }, { id: 'p16', x: 364, y: 556 }
   ],
   puentes: [
-    // Cabeza de puente izquierda
+    // Left bridgehead
     { id: 'b1', x: 84, y: 416 }, { id: 'b2', x: 150, y: 416 }, { id: 'b3', x: 117, y: 466 },
-    // Cabeza de puente derecha
+    // Right bridgehead
     { id: 'b4', x: 300, y: 416 }, { id: 'b5', x: 366, y: 416 }, { id: 'b6', x: 333, y: 466 },
-    // Centro vigilando el río
+    // Center watching the river
     { id: 'b7', x: 198, y: 446 }, { id: 'b8', x: 252, y: 446 },
-    // Segunda línea
+    // Second line
     { id: 'b9', x: 86, y: 518 }, { id: 'b10', x: 162, y: 518 },
     { id: 'b11', x: 288, y: 518 }, { id: 'b12', x: 364, y: 518 },
-    // Retaguardia
+    // Rearguard
     { id: 'b13', x: 112, y: 572 }, { id: 'b14', x: 174, y: 564 },
     { id: 'b15', x: 276, y: 564 }, { id: 'b16', x: 338, y: 572 }
   ],
   bosque: [
-    // Emboscada dentro del arbusto izquierdo
+    // Ambush inside the left bush
     { id: 'f1', x: 108, y: 438 }, { id: 'f2', x: 148, y: 462 },
-    // Primera línea central y flanco derecho (rodeando la roca en 325,455)
+    // Central frontline and right flank (around rock at 325,455)
     { id: 'f3', x: 210, y: 408 }, { id: 'f4', x: 266, y: 408 },
     { id: 'f5', x: 378, y: 422 }, { id: 'f6', x: 376, y: 492 },
-    // Línea media con pasillos de tiro
+    // Midline with clear firing lanes
     { id: 'f7', x: 82, y: 504 }, { id: 'f8', x: 154, y: 514 },
     { id: 'f9', x: 225, y: 478 }, { id: 'f10', x: 288, y: 514 }, { id: 'f11', x: 354, y: 524 },
-    // Retaguardia
+    // Rearguard
     { id: 'f12', x: 108, y: 568 }, { id: 'f13', x: 170, y: 564 },
     { id: 'f14', x: 225, y: 552 }, { id: 'f15', x: 280, y: 564 }, { id: 'f16', x: 346, y: 572 }
   ],
   colina: [
-    // Tiradores en el borde sur de la Colina (+20% alcance)
+    // Marksmen on the south edge of the Hill (+20% range)
     { id: 'c1', x: 175, y: 412 }, { id: 'c2', x: 275, y: 412 },
-    // Guardia de rampas y pasillos exteriores
+    // Guarding ramps and outer lanes
     { id: 'c3', x: 64, y: 440 }, { id: 'c4', x: 386, y: 440 },
     { id: 'c5', x: 108, y: 484 }, { id: 'c6', x: 342, y: 484 },
-    // Base inferior de la colina
+    // Lower base of the hill
     { id: 'c7', x: 168, y: 484 }, { id: 'c8', x: 225, y: 484 }, { id: 'c9', x: 282, y: 484 },
     { id: 'c10', x: 66, y: 522 }, { id: 'c11', x: 384, y: 522 },
-    // Retaguardia
+    // Rearguard
     { id: 'c12', x: 120, y: 554 }, { id: 'c13', x: 176, y: 556 },
     { id: 'c14', x: 225, y: 556 }, { id: 'c15', x: 274, y: 556 }, { id: 'c16', x: 330, y: 554 }
   ],
   ruinas: [
-    // Primera línea entre muros rotos
+    // Frontline between broken walls
     { id: 'r1', x: 88, y: 404 }, { id: 'r2', x: 218, y: 410 }, { id: 'r3', x: 266, y: 410 },
     { id: 'r4', x: 198, y: 462 }, { id: 'r5', x: 260, y: 474 },
-    // Resguardados tras los muros rotos derechos y flanco
+    // Sheltered behind the right broken walls and flank
     { id: 'r6', x: 326, y: 496 }, { id: 'r7', x: 378, y: 492 },
     { id: 'r8', x: 172, y: 514 }, { id: 'r9', x: 232, y: 518 }, { id: 'r10', x: 292, y: 528 },
-    // Retaguardia rodeando el charco de barro y la Torre
+    // Rearguard around the mud pit and Tower
     { id: 'r11', x: 74, y: 528 }, { id: 'r12', x: 120, y: 566 },
     { id: 'r13', x: 178, y: 566 }, { id: 'r14', x: 272, y: 566 },
     { id: 'r15', x: 332, y: 566 }, { id: 'r16', x: 378, y: 550 }

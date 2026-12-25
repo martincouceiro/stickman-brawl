@@ -1,18 +1,18 @@
 // =========================================================================
-// MOTOR DE SONIDO + MELODÍA MEDIEVAL SUAVE (WEB AUDIO API - 0 KB EXTERNOS)
+// SOUND ENGINE + SOFT MEDIEVAL MELODY (WEB AUDIO API - 0 KB EXTERNAL)
 // =========================================================================
 
 const MUSIC_STORAGE_KEY = 'stickman_brawl_music_enabled_v1';
 const MUTE_STORAGE_KEY = 'stickman_brawl_sfx_muted_v1';
 
-// Notas en Hz (escala D Dórico medieval: cálida y aventurera)
+// Notes in Hz (medieval D Dorian scale: warm and adventurous)
 const NOTE = {
   D3: 146.83, F3: 174.61, G3: 196.00, A3: 220.00, C4: 261.63,
   D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00,
   B4: 493.88, C5: 523.25, D5: 587.33, E5: 659.25
 };
 
-// Patrón de 32 corcheas (4 compases de 4/4) — laúd + flauta suave
+// 32 eighth-note pattern (4 bars of 4/4) — lute + soft flute
 const LUTE_ARPEGGIO = [
   NOTE.D3, NOTE.A3, NOTE.F4, NOTE.A3, NOTE.D3, NOTE.A3, NOTE.E4, NOTE.A3,
   NOTE.C4, NOTE.G3, NOTE.E4, NOTE.G3, NOTE.C4, NOTE.G3, NOTE.D4, NOTE.G3,
@@ -165,7 +165,7 @@ export const Sound = {
     const now = this.ctx.currentTime;
     const isBattle = this.musicMood === 'battle';
 
-    // 1. Laúd / arpa suave (triangle filtrada)
+    // 1. Soft lute / harp (filtered triangle wave)
     const luteFreq = LUTE_ARPEGGIO[step];
     if (luteFreq) {
       const osc = this.ctx.createOscillator();
@@ -187,7 +187,7 @@ export const Sound = {
       osc.stop(now + 0.38);
     }
 
-    // 2. Flauta suave medieval (sine con ataque dulce)
+    // 2. Soft medieval flute (sine wave with gentle attack)
     const melody = isBattle ? FLUTE_MELODY_BATTLE : FLUTE_MELODY_CALM;
     const fluteFreq = melody[step];
     if (fluteFreq) {
@@ -207,7 +207,7 @@ export const Sound = {
       osc.stop(now + dur + 0.02);
     }
 
-    // 3. Pulso suave de tambor medieval solo en combate (tiempos 1 y 3)
+    // 3. Soft medieval drum pulse in combat only (beats 1 and 3)
     if (isBattle && (step % 4 === 0)) {
       const osc = this.ctx.createOscillator();
       const g = this.ctx.createGain();
@@ -231,7 +231,7 @@ export const Sound = {
     this.init();
     if (!this.ctx) return;
 
-    // Throttle por tipo de sonido (evita saturación y clipping en combates 25v25)
+    // Per-sound-type throttle (prevents saturation and clipping in 25v25 battles)
     const nowMs = performance.now();
     const minGap = (type === 'win' || type === 'lose' || type === 'spawn') ? 20 : 55;
     if (this.lastPlayTime[type] && (nowMs - this.lastPlayTime[type]) < minGap) return;

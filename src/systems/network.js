@@ -1,5 +1,5 @@
 // =========================================================================
-// MULTIJUGADOR P2P (PEERJS / WEBRTC) - HOST AUTORITATIVO + INVITADO
+// P2P MULTIPLAYER (PEERJS / WEBRTC) - AUTHORITATIVE HOST + GUEST
 // =========================================================================
 import { t } from './i18n.js';
 
@@ -21,7 +21,7 @@ export function buildInviteUrl(roomCode) {
 }
 
 export function serializeSnapshot(state) {
-  // En preparación a ciegas 1v1, ocultar tropas azules al invitado por red
+  // During 1v1 blind prep, hide blue troops from the guest over the network
   const unitsToSend = state.phase === 'prep'
     ? state.units.filter((u) => u.team !== 'blue')
     : state.units;
@@ -112,7 +112,7 @@ export function applySnapshot(state, snap) {
   state.banners.red.hitFlash = snap.banners.red.hitFlash;
   state.units = snap.units || [];
   state.projectiles = snap.projectiles || [];
-  // Preservar feedback local invalidX del invitado entre snapshots
+  // Preserve guest local invalidX feedback across snapshots
   const localInvalid = (state.effects || []).filter((e) => e.type === 'invalidX' && e.life > 0);
   state.effects = [...(snap.effects || []), ...localInvalid];
   state.floatingTexts = snap.floatingTexts || [];
@@ -182,7 +182,7 @@ export class NetworkManager {
     });
 
     peer.on('connection', (conn) => {
-      // Bloquear la sala si ya hay un invitado conectado o en negociación
+      // Lock room if a guest is already connected or negotiating
       if (this.conn) {
         conn.on('open', () => {
           conn.send({ type: 'room_full' });
@@ -218,7 +218,7 @@ export class NetworkManager {
 
     peer.on('error', (err) => {
       if (err.type === 'unavailable-id' && attempt < 5) {
-        // Colisión rara de código: reintentar hasta 5 veces
+        // Rare room code collision: retry up to 5 times
         this.createRoom(attempt + 1);
         return;
       }

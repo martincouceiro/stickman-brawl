@@ -14,7 +14,7 @@ import {
   UNIT_ORDER,
   DEFENSE_PATHS
 } from './config.js';
-import { Sound } from './sound.js';
+import { Sound } from '../systems/sound.js';
 import {
   isInsideHill,
   isInsideRamp,
@@ -34,7 +34,7 @@ import {
   awardCampaignWarGold
 } from './defense.js';
 
-// Muestrea la misma curva cuadrática suave que pinta el renderer para que las oleadas sigan el camino exacto
+// Sample the same smooth quadratic curve drawn by the renderer so waves follow the exact road
 const SAMPLED_DEFENSE_PATHS = {};
 function getSampledDefenseRoads(mapKey) {
   if (SAMPLED_DEFENSE_PATHS[mapKey]) return SAMPLED_DEFENSE_PATHS[mapKey];
@@ -269,7 +269,7 @@ function moveUnitWithTerrain(state, u, tx, ty, baseSpeed, dt) {
   let destY = ty;
   let speed = baseSpeed;
 
-  // 1. Modificador de Barro (50% velocidad + salpicaduras marrones)
+  // 1. Mud modifier (50% speed + brown splashes)
   if (isInsideMud(mapKey, u.x, u.y)) {
     speed *= 0.5;
     u.mudSplashTimer -= dt;
@@ -288,7 +288,7 @@ function moveUnitWithTerrain(state, u, tx, ty, baseSpeed, dt) {
     }
   }
 
-  // 2. Pathfinding de "Dos Puentes" (sin ping-pong ni bloqueos entre puentes opuestos)
+  // 2. "Two Bridges" pathfinding (prevents ping-ponging or stalls across opposite bridges)
   if (mapKey === 'puentes') {
     const unitAbove = u.y < RIVER_TOP;
     const unitBelow = u.y > RIVER_BOTTOM;
@@ -320,7 +320,7 @@ function moveUnitWithTerrain(state, u, tx, ty, baseSpeed, dt) {
     }
   }
 
-  // 3. Pathfinding de "Colina Central" (rampas laterales + rodeo de acantilados planos)
+  // 3. "Central Hill" pathfinding (side ramps + routing around flat cliffs)
   if (mapKey === 'colina') {
     const targetOnHill = isInsideHill(mapKey, tx, ty);
     const onRamp = isInsideRamp(mapKey, u.x, u.y);
@@ -341,21 +341,21 @@ function moveUnitWithTerrain(state, u, tx, ty, baseSpeed, dt) {
         destY = ramp.yCenter;
       }
     } else if (!u.onHill && !targetOnHill && !onRamp) {
-      // Rodeo limpio y sin oscilaciones alrededor de la Colina Central
+      // Clean, oscillation-free routing around the Central Hill
       const pad = 10;
       const hxMin = HILL.xMin - pad;
       const hxMax = HILL.xMax + pad;
       const hyMin = HILL.yMin - pad;
       const hyMax = HILL.yMax + pad;
 
-      // Comprobar si el segmento recto (u -> target) cruza la caja de la colina
+      // Check whether the straight segment (u -> target) crosses the hill bounding box
       const minX = Math.min(u.x, tx), maxX = Math.max(u.x, tx);
       const minY = Math.min(u.y, ty), maxY = Math.max(u.y, ty);
       const boxesOverlap = maxX >= hxMin && minX <= hxMax && maxY >= hyMin && minY <= hyMax;
 
       if (boxesOverlap) {
         const goLeft = u.x < HILL.xMin ? true : u.x > HILL.xMax ? false : (u.x <= WORLD_W / 2);
-        // Pasillo exterior limpio (fuera de las rampas laterales 84..132 y 318..366)
+        // Clear outer lane (outside side ramps 84..132 and 318..366)
         const flankX = goLeft ? 68 : WORLD_W - 68;
 
         if (u.y < hyMin && ty > hyMax) {
@@ -382,7 +382,7 @@ function moveUnitWithTerrain(state, u, tx, ty, baseSpeed, dt) {
     }
   }
 
-  // 4. Desplazamiento base + deslizamiento suave alrededor de rocas/muros circulares
+  // 4. Base movement + smooth sliding around circular rocks/walls
   const dx = destX - u.x;
   const dy = destY - u.y;
   const dist = Math.hypot(dx, dy);
@@ -592,7 +592,7 @@ function updateUnit(state, u, dt, callbacks) {
   if (u.revealTimer > 0) u.revealTimer = Math.max(0, u.revealTimer - dt);
   if (u.cooldown > 0) u.cooldown -= dt;
 
-  // Salto parabólico del Asesino
+  // Assassin parabolic leap
   if (u.isLeaping) {
     u.leapProgress += dt * 1.85;
     if (u.leapProgress >= 1) {
@@ -626,7 +626,7 @@ function updateUnit(state, u, dt, callbacks) {
   const rangeMult = u.onHill ? 1.2 : 1.0;
   const isDefenseBlue = state.gameMode === 'defense' && u.team === 'blue';
 
-  // Curandero: cura al aliado herido con menor % de vida
+  // Healer: heals the wounded ally with the lowest HP percentage
   if (u.type === 'curandero') {
     const healRange = def.range * rangeMult * (isDefenseBlue ? 1.15 : 1.0);
     const allies = state.units.filter((a) => {
@@ -689,7 +689,7 @@ function updateUnit(state, u, dt, callbacks) {
     return;
   }
 
-  // Buscar enemigos visibles (respetando sigilo de arbustos)
+  // Find visible enemies (respecting bush stealth)
   const visibleEnemies = state.units.filter(
     (e) => e.team !== u.team && e.hp > 0 && !isUnitStealthedFrom(e, u)
   );
@@ -697,8 +697,8 @@ function updateUnit(state, u, dt, callbacks) {
   const isRangedDefense = isDefenseBlue && (u.type === 'arquero' || u.type === 'mago');
   const queueEmpty = (state.defense?.spawnQueue || []).length === 0;
 
-  // En Defiende la Torre, cada tropa azul respeta su puesto táctico (estilo Kingdom Rush)
-  // Nunca cruzan hacia el lado enemigo (y < 340) para perseguir enemigos que aún están bajando.
+  // In Defend the Tower, each blue troop holds its tactical post (Kingdom Rush style)
+  // Never cross into the enemy side (y < 340) to chase enemies still marching down.
   const defenseLineY = state.currentMap === 'puentes' ? RIVER_BOTTOM - 8 : 340;
   const guardEnemies = isDefenseBlue
     ? visibleEnemies.filter((e) => {
@@ -712,7 +712,7 @@ function updateUnit(state, u, dt, callbacks) {
       })
     : visibleEnemies;
 
-  // Salto del Asesino hacia la retaguardia visible (en Campaña solo si el enemigo entra en zona de guardia)
+  // Assassin leap toward visible backline (in Campaign only once the enemy enters guard zone)
   const leapPool = isDefenseBlue ? guardEnemies : visibleEnemies;
   if (u.type === 'asesino' && !u.hasLeapt && leapPool.length > 0) {
     const nearest = findNearest(u, leapPool);
@@ -752,8 +752,8 @@ function updateUnit(state, u, dt, callbacks) {
   if (isDefenseBlue) {
     if (!target) {
       if (queueEmpty) {
-        // Solo limpiar rezagados en nuestro lado (ej. enemigos ocultos en arbustos)
-        // o si llevan > 8s atascados arriba sin bajar (red de seguridad anti-softlock).
+        // Only clear stragglers on our side (e.g. enemies hidden in bushes)
+        // or if stuck near the top for > 8s without advancing (anti-softlock safety net).
         const hasBlueMelee = isRangedDefense && state.units.some(
           (a) => a.team === 'blue' && a.hp > 0 && a.type !== 'arquero' && a.type !== 'mago' && a.type !== 'curandero'
         );
@@ -779,9 +779,9 @@ function updateUnit(state, u, dt, callbacks) {
   const distToEnemy = target ? Math.hypot(target.x - u.x, target.y - u.y) : Infinity;
   const isDefenseRed = state.gameMode === 'defense' && u.team === 'red';
 
-  // En Defiende la Torre, las oleadas enemigas marchan por el camino serpenteante (estilo Kingdom Rush).
-  // Los enemigos a distancia (arqueros/magos) deben cruzar a la zona defensiva antes de pararse a disparar
-  // y usan un alcance táctico reducido (<=120px) para no poder disparar impunemente fuera del alcance defensor.
+  // In Defend the Tower, enemy waves march along the winding road (Kingdom Rush style).
+  // Ranged enemies (archers/mages) must cross into the defensive zone before stopping to fire
+  // and use a reduced tactical range (<=120px) so they cannot snipe safely out of defender reach.
   const isRedRangedDefense = isDefenseRed && (u.type === 'arquero' || u.type === 'mago');
   const redMaxDefenseRange = isRedRangedDefense ? Math.min(def.range * rangeMult, 120) : def.range * rangeMult;
   if (isDefenseRed) {
@@ -791,7 +791,7 @@ function updateUnit(state, u, dt, callbacks) {
     const road = roadPaths && roadPaths[u.pathIdx % roadPaths.length];
     if (road && (mustKeepMarching || !target || distToEnemy > aggroDist) && distToBanner > redMaxDefenseRange + 26) {
       let wpIdx = Math.min(u.waypointIdx || 0, road.length - 1);
-      // Nunca retroceder a un punto ya superado tras desvío de combate: avanzar al punto más cercano hacia delante
+      // Never backtrack to a passed waypoint after combat detour: advance to the nearest forward point
       let bestAheadIdx = wpIdx;
       let bestAheadDist = Math.hypot(road[wpIdx].x - u.x, road[wpIdx].y - u.y);
       const lookMax = Math.min(road.length - 1, wpIdx + 6);
@@ -975,7 +975,7 @@ export function updateSimulation(state, dt, callbacks = {}) {
   }
 
   if (state.phase === 'battle') {
-    // Economía: +0.5 oro/segundo en Escaramuza/1v1 (en Defiende la Torre solo bajas + fin de oleada)
+    // Economy: +0.5 gold/sec in Skirmish/1v1 (in Defend the Tower only kills + wave clear)
     if (state.gameMode !== 'defense') {
       const prevBlueInt = Math.floor(state.blueGold);
       state.blueGold = Math.min(25, state.blueGold + 0.5 * stepDt);
@@ -985,7 +985,7 @@ export function updateSimulation(state, dt, callbacks = {}) {
       }
     }
 
-    // Refuerzos de la IA Roja (solo en Escaramuza vs IA)
+    // Red AI reinforcements (Skirmish vs AI only)
     if (!state.multiplayer && state.gameMode === 'skirmish') {
       state.aiSpawnTimer -= stepDt;
       const redCount = state.units.filter((u) => u.team === 'red' && u.hp > 0).length;
@@ -1003,12 +1003,12 @@ export function updateSimulation(state, dt, callbacks = {}) {
       }
     }
 
-    // Modo Defiende la Torre: Oleadas desde el portal superior + Torre defensiva activa
+    // Defend the Tower mode: waves from top portal + active defensive Tower
     if (state.gameMode === 'defense') {
       const def = state.defense;
       def.waveTime += stepDt;
 
-      // 1. Invocar enemigos programados de la oleada
+      // 1. Spawn scheduled wave enemies
       while (def.spawnQueue.length > 0 && def.waveTime >= def.spawnQueue[0].spawnAt) {
         const next = def.spawnQueue.shift();
         const sx = ARENA_LEFT + 60 + Math.random() * (ARENA_RIGHT - ARENA_LEFT - 120);
@@ -1017,7 +1017,7 @@ export function updateSimulation(state, dt, callbacks = {}) {
         recalculateSynergies(state, callbacks.onSynergiesChange);
       }
 
-      // 2. Disparo automático de flechas desde la Torre Azul
+      // 2. Automatic arrow volleys from the Blue Tower
       def.towerCooldown -= stepDt;
       if (def.towerCooldown <= 0) {
         const tower = state.banners.blue;
@@ -1048,12 +1048,12 @@ export function updateSimulation(state, dt, callbacks = {}) {
       }
     }
 
-    // Actualizar unidades
+    // Update units
     for (let i = 0; i < state.units.length; i++) {
       updateUnit(state, state.units[i], stepDt, callbacks);
     }
 
-    // Separación suave entre cápsulas (con empuje para solapamiento exacto y respeto de acantilados)
+    // Soft separation between unit capsules (with nudge for exact overlap and cliff bounds)
     for (let i = 0; i < state.units.length; i++) {
       for (let j = i + 1; j < state.units.length; j++) {
         const a = state.units[i];
@@ -1084,7 +1084,7 @@ export function updateSimulation(state, dt, callbacks = {}) {
       }
     }
 
-    // Resolver colisiones circulares con rocas/muros, bordes y río
+    // Resolve circular collisions with rocks/walls, arena bounds, and river
     const rocks = MAPS[state.currentMap].rocks;
     state.units.forEach((u) => {
       if (!u.isLeaping) {
@@ -1117,10 +1117,10 @@ export function updateSimulation(state, dt, callbacks = {}) {
       u.onHill = isInsideHill(state.currentMap, u.x, u.y);
     });
 
-    // Proyectiles corren ANTES del filtrado de bajas para que las bajas por flecha/orbe den oro y desaparezcan
+    // Projectiles run BEFORE death filtering so arrow/orb kills award gold and clean up immediately
     updateProjectiles(state, stepDt, callbacks);
 
-    // Procesar bajas y recompensa de oro (respeta tope 35 en Defiende la Torre y bonus de Jefes)
+    // Process deaths and gold rewards (respects 35 cap in Defend the Tower and Boss bonuses)
     const maxGold = state.gameMode === 'defense' ? 35 : 25;
     const beforeCount = state.units.length;
     state.units = state.units.filter((u) => {
@@ -1142,7 +1142,7 @@ export function updateSimulation(state, dt, callbacks = {}) {
       if (callbacks.onHudChange) callbacks.onHudChange();
     }
 
-    // Condición de victoria / fin de oleada
+    // Victory condition / wave clear
     if (state.gameMode === 'defense') {
       if (state.banners.blue.hp <= 0) {
         state.phase = 'ended';
@@ -1194,14 +1194,14 @@ export function updateSimulation(state, dt, callbacks = {}) {
             if (callbacks.onHudChange) callbacks.onHudChange();
             if (callbacks.onVictory) callbacks.onVictory('blue');
           } else {
-            // Oleada superada: curar 20% a los supervivientes, reagruparlos en su formación y ofrecer 3 mejoras
+            // Wave cleared: heal survivors by 20%, regroup to formation, and offer 3 perks
             const waveDef = stage.waves[clearedWave - 1];
             state.blueGold = Math.min(35, state.blueGold + waveDef.reward);
             const blueBounds = getDeployBounds(state.currentMap, 'blue');
             state.units.forEach((u, idx) => {
               if (u.team === 'blue' && u.hp > 0) {
                 u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * 0.2));
-                // Devolver la unidad a su posición de formación guardada
+                // Return the unit to its saved formation position
                 let rx = Number.isFinite(u.homeX) ? u.homeX : u.x;
                 let ry = Number.isFinite(u.homeY) ? u.homeY : u.y;
                 if (!isValidDeploySpot(state.currentMap, rx, ry, 'blue')) {

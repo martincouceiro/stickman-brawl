@@ -1,38 +1,65 @@
-# Stickman Brawl (Monigotes Cápsula)
+# Iron Banner — Tiny Swords
 
-Mobile-first 2.5D vertical squad auto-battler built with Vanilla JavaScript ES Modules, HTML5 Canvas 2D, and Web Audio API (no build step required — ready for GitHub Pages / Netlify).
+Vertical mobile-first + desktop cabinet real-time auto-battler and tower-defense game using authentic **Tiny Swords** pixel-art sprites. Built with **zero build step** — native browser ES modules, Tailwind CDN, HTML5 Canvas 2D, Web Audio API, and PeerJS (WebRTC) for 1v1 multiplayer.
 
 ## Features
-- **7 Capsule Units (2.5D procedural Canvas):** Espadachín, Escudero, Lancero, Arquero, Mago, Asesino, and Curandero.
+- **7 Tiny Swords Units:** Espadachín (Swordsman), Escudero (Shieldbearer), Lancero (Lancer), Arquero (Archer), Mago (Mage), Asesino (Assassin), and Curandero (Healer).
 - **6 Active Synergies:** *Falange*, *Horda*, *Barrera de acero*, *Círculo arcano*, *Emboscada*, and *Muro inmortal*.
-- **Hybrid Combat Flow:** Tactical deployment phase (14 starting gold) + real-time reinforcements (+0.5 gold/s, +0.5 per kill, 25 unit cap per team) to destroy the opponent's 300 HP banner.
-- **5 Rotation-Symmetric Tactical Maps:**
-  - `Pradera` — Open field
-  - `Dos Puentes` — River with two chokepoint bridges
-  - `Bosque Emboscada` — Stealth bushes + arrow-blocking rocks
-  - `Colina Central` — Elevated plateau (+20% range) with two side ramps (-30% speed)
-  - `Ruinas Partidas` — Broken stone walls + mud patches (-50% speed)
-- **3 Game Modes:** **🏰 Defiende la Torre** (10 waves, bosses & between-wave upgrades), **⚔️ Escaramuza vs IA**, and **🌐 1v1 con Amigos** (PeerJS WebRTC room code / QR).
-- **Tiny Swords Pixel Art + Synthesized Web Audio SFX**, 1x/2x speed, pause, and responsive Phone + PC war-table UI.
+- **24-Stage, 4-Act Campaign ("Defend the Tower"):**
+  - 4 handcrafted archipelago Acts (*Pradera del Alba*, *Puentes de Piedragris*, *Sendas de Sombra*, *Bastión de Hierro*) with branching side-nodes, boss castles, and **Normal / Heroic / Iron** difficulty modes.
+  - **Campaign-only Meta-Progression:** progressive unit unlocks (Stages 1–6), War Gold on victory & defeat, Troop Upgrades (Lv. 1–3), Kingdom Talents, and buildable Kingdom Structures.
+  - Between-wave roguelike perks, localized ambient speech bubbles, and clickable sheep/duck easter eggs.
+- **Skirmish vs AI & 1v1 Multiplayer (PeerJS):**
+  - 5 tactical maps (`Pradera`, `Dos Puentes`, `Bosque Emboscada`, `Colina Central`, `Ruinas Partidas`) with all 7 units unlocked.
+  - Authoritative host simulation, 4-letter room code + QR invite, blind preparation phase, and 180° rotated guest perspective.
+- **Animated Home Screen & Polish:**
+  - Live 11×18 Tiny Swords island with patrols and clouds, Blue vs. Red clash banner, ES/EN internationalization, synthesized Web Audio SFX + medieval music, 1x/2x speed, and pause.
+- **Visual Map Editor (`preview_campaign_acts.html`):**
+  - Interactive drag/add/resize/flip/export editor covering Home, Acts I–IV, and all 5 Skirmish/Battle maps (including `defensePaths`, `defenseSlots`, and 180° symmetry duplication).
 
 ## Project Structure
-```
+```text
 stickman-brawl/
-├── index.html          # App shell & HUD
-├── styles.css          # Layout and button styles
+├── index.html                  # App shell, overlays & HUD
+├── styles.css                  # Cabinet layout, Tiny Swords 9-slice UI & animations
+├── preview_campaign_acts.html  # Standalone visual map editor
+├── jsconfig.json               # IDE JSDoc IntelliSense config (zero build step)
+├── assets/                     # Authentic Tiny Swords spritesheets & UI art
 └── src/
-    ├── config.js       # World constants, 5 maps, 7 units, synergies
-    ├── sound.js        # Web Audio API sound synthesizer
-    ├── terrain.js      # Terrain queries & deploy validation
-    ├── state.js        # Centralized match state (host/guest snapshot ready)
-    ├── simulation.js   # Combat, AI, pathfinding, projectiles, particles
-    ├── renderer.js     # 2.5D Canvas renderer with Y-sorting & 180° guest view
-    ├── network.js      # PeerJS (WebRTC) host/guest room & state snapshots
-    └── main.js         # Entry point, DOM/HUD wiring, pointer input, game loop
+    ├── main.js                 # Entry point, controller wiring & main loop
+    ├── core/                   # Simulation, rules & config
+    │   ├── config.js           # World constants, 5 maps, 7 units, synergies, defense slots/paths
+    │   ├── defense.js          # 24 stages, 4 Acts, waves, Heroic/Iron rules, meta-progression
+    │   ├── simulation.js       # Combat, AI, pathfinding, projectiles, particles
+    │   ├── state.js            # Centralized match state (host/guest snapshot ready)
+    │   ├── terrain.js          # Terrain queries & deploy validation
+    │   └── types.js            # JSDoc @typedef definitions (zero runtime cost)
+    ├── render/                 # Canvas & sprite rendering
+    │   ├── icons.js            # Unit sprite portraits & tactical cards
+    │   ├── renderer.js         # Battle entities, towers, banners, units, FX & HUD
+    │   ├── rendererTerrain.js  # Battle terrain baking, paths, rocks & bushes
+    │   ├── sprites.js          # Tiny Swords spritesheet loader & frame drawer
+    │   └── tilemapRenderer.js  # Shared tilemap, plateau, foam, cloud shadow & patrol helpers
+    ├── scenes/                 # Animated backdrop scenes & static map data
+    │   ├── campaignMap.js      # 4-Act campaign map renderer, easter eggs & speech bubbles
+    │   ├── campaignMapData.js  # Static Act I–IV island layouts
+    │   ├── homeClash.js        # Live Blue vs. Red clash banner animation
+    │   ├── homeScene.js        # Live 11×18 Home island renderer
+    │   └── homeSceneData.js    # Static Home island layout & patrols
+    ├── systems/                # Cross-cutting services
+    │   ├── i18n.js             # ES / EN localization strings & helpers
+    │   ├── network.js          # PeerJS (WebRTC) host/guest room & state snapshots
+    │   └── sound.js            # Web Audio API SFX synthesizer & medieval music
+    └── ui/                     # DOM overlays, HUD & canvas input
+        ├── campaign.js         # Campaign map overlay, act tabs & stage launching
+        ├── hud.js              # In-game HUD, unit inspector, synergies & victory banner
+        ├── input.js            # Canvas viewport, deployment, drag-and-drop & defense slots
+        ├── multiplayer.js      # 1v1 PeerJS modal, QR code & host/guest handlers
+        └── upgrades.js         # Troop upgrades, talents, building & wave perk modals
 ```
 
 ## Running Locally
-Because the project uses native ES modules (`<script type="module">`), serve it over HTTP rather than opening `index.html` directly via `file://`:
+Because the project uses native ES modules (`<script type="module">`), serve it over HTTP rather than opening `index.html` via `file://`:
 
 ```powershell
 # With Python
@@ -42,9 +69,14 @@ python -m http.server 8080
 npx serve .
 ```
 
-Then open `http://localhost:8080` in your browser.
+- Game: `http://localhost:8080`
+- Visual Map Editor: `http://localhost:8080/preview_campaign_acts.html`
 
 ## Roadmap
-- [x] PeerJS (WebRTC) mobile-to-mobile multiplayer (host phone simulation + 4-letter room code / QR code for guests)
-- [x] Blind preparation phase in multiplayer
-- [ ] Unit balance tuning & polish
+- [x] PeerJS (WebRTC) 1v1 multiplayer with 4-letter room code, QR invite & blind preparation
+- [x] 24-stage, 4-Act campaign with Normal / Heroic / Iron modes & meta-progression
+- [x] Modular `src/` architecture & shared tilemap renderer
+- [ ] Redesign / polish the 5 Skirmish & Battle maps
+- [ ] Endless / Survival Wave Mode (personal best wave)
+- [ ] Daily Challenge / Mutators + active Hero / Commander abilities
+- [ ] Remove temporary DEV unlock button & integrate CrazyGames SDK

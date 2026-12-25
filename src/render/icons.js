@@ -1,5 +1,5 @@
 // =========================================================================
-// RETRATOS DE UNIDADES (TINY SWORDS SPRITE PORTRAITS) Y FICHAS TÁCTICAS
+// UNIT PORTRAITS (TINY SWORDS SPRITE PORTRAITS) & TACTICAL CARDS
 // =========================================================================
 
 import { getUnitSheetSpec } from './sprites.js';
