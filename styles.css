@@ -119,15 +119,15 @@ canvas {
 }
 
 .ts-ribbon-blue {
-  border-image: url('./assets/ui/ts_ribbon_blue.png') 0 97 0 97 fill / 0 38px 0 38px / 0 stretch;
+  border-image: url('./assets/ui/frames/ts_ribbon_blue.png') 0 97 0 97 fill / 0 38px 0 38px / 0 stretch;
 }
 
 .ts-ribbon-red {
-  border-image: url('./assets/ui/ts_ribbon_red.png') 0 97 0 97 fill / 0 38px 0 38px / 0 stretch;
+  border-image: url('./assets/ui/frames/ts_ribbon_red.png') 0 97 0 97 fill / 0 38px 0 38px / 0 stretch;
 }
 
 .ts-ribbon-yellow {
-  border-image: url('./assets/ui/ts_ribbon_yellow.png') 0 97 0 97 fill / 0 38px 0 38px / 0 stretch;
+  border-image: url('./assets/ui/frames/ts_ribbon_yellow.png') 0 97 0 97 fill / 0 38px 0 38px / 0 stretch;
 }
 
 .home-clash-stage {
@@ -152,7 +152,7 @@ canvas {
   border-style: solid;
   border-color: transparent;
   border-width: 0 56px 0 64px;
-  border-image-source: url('./assets/ui/ts_sword_blue.png');
+  border-image-source: url('./assets/ui/frames/ts_sword_blue.png');
   border-image-slice: 0 92 0 105 fill;
   border-image-width: 0 56px 0 64px;
   border-image-repeat: stretch;
@@ -278,7 +278,7 @@ canvas {
   border-style: solid;
   border-color: transparent;
   border-width: 24px 22px 30px 22px;
-  border-image-source: url('./assets/ui/ts_wood_table_9s.png');
+  border-image-source: url('./assets/ui/frames/ts_wood_table_9s.png');
   border-image-slice: 46 42 58 42 fill;
   border-image-width: 24px 22px 30px 22px;
   border-image-repeat: round;
@@ -302,14 +302,14 @@ canvas {
 }
 
 .ts-btn-blue {
-  border-image-source: url('./assets/ui/ts_btn_blue_9s.png');
+  border-image-source: url('./assets/ui/frames/ts_btn_blue_9s.png');
   border-image-slice: 47 45 47 45 fill;
   border-image-width: 12px 13px;
   border-image-repeat: stretch;
 }
 
 .ts-btn-red {
-  border-image-source: url('./assets/ui/ts_btn_red_9s.png');
+  border-image-source: url('./assets/ui/frames/ts_btn_red_9s.png');
   border-image-slice: 47 45 47 45 fill;
   border-image-width: 12px 13px;
   border-image-repeat: stretch;
@@ -326,7 +326,7 @@ canvas {
 }
 
 .ts-btn-blue-sm {
-  border-image-source: url('./assets/ui/ts_btn_blue_9s.png');
+  border-image-source: url('./assets/ui/frames/ts_btn_blue_9s.png');
   border-image-slice: 47 45 47 45 fill;
   border-image-width: 7px 8px;
   border-image-repeat: stretch;
@@ -335,7 +335,7 @@ canvas {
 }
 
 .ts-btn-red-sm {
-  border-image-source: url('./assets/ui/ts_btn_red_9s.png');
+  border-image-source: url('./assets/ui/frames/ts_btn_red_9s.png');
   border-image-slice: 47 45 47 45 fill;
   border-image-width: 7px 8px;
   border-image-repeat: stretch;
@@ -347,7 +347,7 @@ canvas {
   border-style: solid;
   border-color: transparent;
   border-width: 8px 10px;
-  border-image-source: url('./assets/ui/ts_paper_9s.png');
+  border-image-source: url('./assets/ui/frames/ts_paper_9s.png');
   border-image-slice: 34 38 35 38 fill;
   border-image-width: 8px 10px;
   border-image-repeat: round;
@@ -411,7 +411,7 @@ canvas {
   border-style: solid;
   border-color: transparent;
   border-width: 16px 18px;
-  border-image-source: url('./assets/ui/ts_paper_9s.png');
+  border-image-source: url('./assets/ui/frames/ts_paper_9s.png');
   border-image-slice: 34 38 35 38 fill;
   border-image-width: 16px 18px;
   border-image-repeat: round;

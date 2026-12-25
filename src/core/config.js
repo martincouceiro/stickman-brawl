@@ -37,7 +37,7 @@ export const HILL = {
 export const MAPS = {
   pradera: {
     name: 'Pradera',
-    icon: './assets/ui/map_pradera.png',
+    icon: './assets/ui/maps/map_pradera.png',
     legend: 'Pradera: Campo abierto sin obstáculos.',
     rocks: [],
     bushes: [],
@@ -45,7 +45,7 @@ export const MAPS = {
   },
   puentes: {
     name: 'Dos Puentes',
-    icon: './assets/ui/map_puentes.png',
+    icon: './assets/ui/maps/map_puentes.png',
     legend: 'Dos Puentes: Tropas cruzan por puentes; flechas, magia y Asesinos cruzan el río.',
     rocks: [],
     bushes: [],
@@ -53,7 +53,7 @@ export const MAPS = {
   },
   bosque: {
     name: 'Bosque Emboscada',
-    icon: './assets/ui/map_bosque.png',
+    icon: './assets/ui/maps/map_bosque.png',
     legend: 'Bosque: Arbustos = sigilo (invisibles a distancia) · Rocas = paran flechas.',
     rocks: [
       { x: 125, y: 245, r: 26 }, { x: 148, y: 258, r: 17 },
@@ -69,7 +69,7 @@ export const MAPS = {
   },
   colina: {
     name: 'Colina Central',
-    icon: './assets/ui/map_colina.png',
+    icon: './assets/ui/maps/map_colina.png',
     legend: 'Colina: Sube por las rampas laterales (-30% vel.). Arriba: +20% alcance.',
     rocks: [],
     bushes: [],
@@ -77,7 +77,7 @@ export const MAPS = {
   },
   ruinas: {
     name: 'Ruinas Partidas',
-    icon: './assets/ui/map_ruinas.png',
+    icon: './assets/ui/maps/map_ruinas.png',
     legend: 'Ruinas: Muros rotos frenan flechas · Charcos de barro reducen vel. al 50%.',
     rocks: [
       { x: 105, y: 250, r: 18 }, { x: 130, y: 258, r: 17 }, { x: 155, y: 266, r: 16 },

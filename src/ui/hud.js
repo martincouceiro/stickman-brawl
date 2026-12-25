@@ -112,7 +112,7 @@ export function createHudController(deps) {
     document.getElementById('sideUnitKey').textContent = t('inspector_key', { n: keyIndex });
     document.getElementById('sideUnitSvg').innerHTML = svgHtml;
     document.getElementById('sideUnitName').textContent = uText.name;
-    const costHtml = `${def.cost}<img src="./assets/ui/icon_coin.png" alt="" class="ui-icon w-3.5 h-3.5">`;
+    const costHtml = `${def.cost}<img src="./assets/ui/icons/icon_coin.png" alt="" class="ui-icon w-3.5 h-3.5">`;
     document.getElementById('sideUnitCost').innerHTML = costHtml;
     document.getElementById('sideUnitRole').textContent = uText.role;
     document.getElementById('sideUnitStats').innerHTML = statsHtml;
@@ -269,13 +269,13 @@ export function createHudController(deps) {
       if (isDefense) {
         const stage = getStageDef(state.defense.stageId);
         const waveIdx = Math.min(state.defense.wave - 1, stage.waves.length - 1);
-        fightBtn.innerHTML = `<img src="./assets/ui/icon_shield.png" alt="" class="ui-icon w-4 h-4"><span>${compact ? t('wave_btn_compact', { n: state.defense.wave }) : t('wave_btn', { n: state.defense.wave })}</span>`;
+        fightBtn.innerHTML = `<img src="./assets/ui/icons/icon_shield.png" alt="" class="ui-icon w-4 h-4"><span>${compact ? t('wave_btn_compact', { n: state.defense.wave }) : t('wave_btn', { n: state.defense.wave })}</span>`;
         mapLegend.innerHTML = `<img src="${MAPS[state.currentMap].icon}" alt="" class="ui-icon w-4 h-4 shrink-0"><span class="truncate">${t('map_legend_defense', { id: stage.id, w: state.defense.wave, max: stage.waves.length, title: tWaveTitle(stage, waveIdx), preview: tWavePreview(stage, waveIdx) })}</span>`;
         mpStatusBanner.classList.add('hidden');
       } else if (state.multiplayer) {
         const amIReady = state.ready[myTeam];
         const isRivalReady = state.ready[myTeam === 'blue' ? 'red' : 'blue'];
-        fightBtn.innerHTML = `<img src="./assets/ui/icon_play.png" alt="" class="ui-icon w-4 h-4"><span>${amIReady ? t('ready_done_btn') : t('ready_btn')}</span>`;
+        fightBtn.innerHTML = `<img src="./assets/ui/controls/icon_play.png" alt="" class="ui-icon w-4 h-4"><span>${amIReady ? t('ready_done_btn') : t('ready_btn')}</span>`;
         mapLegend.innerHTML = renderMapLegendHtml(state.currentMap);
         mpStatusBanner.classList.remove('hidden');
         const mpStatusBannerText = document.getElementById('mpStatusBannerText');
@@ -285,7 +285,7 @@ export function createHudController(deps) {
         if (mpStatusBannerText) mpStatusBannerText.textContent = statusText;
         else mpStatusBanner.textContent = statusText;
       } else {
-        fightBtn.innerHTML = `<img src="./assets/ui/icon_sword.png" alt="" class="ui-icon w-4 h-4"><span>${compact ? t('fight_btn_compact') : t('fight_btn')}</span>`;
+        fightBtn.innerHTML = `<img src="./assets/ui/icons/icon_sword.png" alt="" class="ui-icon w-4 h-4"><span>${compact ? t('fight_btn_compact') : t('fight_btn')}</span>`;
         mapLegend.innerHTML = renderMapLegendHtml(state.currentMap);
         mpStatusBanner.classList.add('hidden');
       }
@@ -358,7 +358,7 @@ export function createHudController(deps) {
           unlockBadge.classList.remove('hidden');
         }
         if (stage.id < CAMPAIGN_STAGES.length) {
-          nextBtn.innerHTML = `<img src="./assets/ui/icon_play.png" alt="" class="ui-icon w-4 h-4"><span>${t('victory_next_stage_num', { n: stage.id + 1 }).replace('➡️ ', '')}</span>`;
+          nextBtn.innerHTML = `<img src="./assets/ui/controls/icon_play.png" alt="" class="ui-icon w-4 h-4"><span>${t('victory_next_stage_num', { n: stage.id + 1 }).replace('➡️ ', '')}</span>`;
           nextBtn.classList.remove('hidden');
         }
       } else {
@@ -409,7 +409,7 @@ export function createHudController(deps) {
         <span class="hidden lg:inline-block absolute top-1 left-1.5 text-[9px] font-mono text-[#7a4b2a] font-bold leading-none">${index + 1}</span>
         ${locked
           ? `<span class="absolute top-0.5 right-0.5 z-10 font-game text-[8.5px] px-1 py-0.5 rounded-md bg-[#3a200f] text-amber-200 border border-[#c88d3a] leading-none">${ironBanned ? t('mode_iron') : t('upg_locked_stage', { n: reqStage })}</span>`
-          : `<span class="absolute top-0.5 right-0.5 z-10 font-game text-[9px] px-1 py-0.5 rounded-md bg-amber-500/30 text-amber-950 border border-amber-800/40 leading-none flex items-center gap-0.5">${u.cost}<img src="./assets/ui/icon_coin.png" alt="" class="ui-icon w-2.5 h-2.5"></span>`
+          : `<span class="absolute top-0.5 right-0.5 z-10 font-game text-[9px] px-1 py-0.5 rounded-md bg-amber-500/30 text-amber-950 border border-amber-800/40 leading-none flex items-center gap-0.5">${u.cost}<img src="./assets/ui/icons/icon_coin.png" alt="" class="ui-icon w-2.5 h-2.5"></span>`
         }
         <div class="mt-3 flex items-center justify-center pointer-events-none">${getUnitSvg(typeId, team)}</div>
         <span class="font-game text-[9.5px] leading-tight mt-0.5 truncate w-full text-center text-[#2c1a0e]">${uText.name}</span>
@@ -425,14 +425,14 @@ export function createHudController(deps) {
     if (!btn) return;
     const active = Sound.musicEnabled;
     btn.className = `${active ? 'ts-btn-blue-sm' : 'ts-btn-red-sm'} font-game text-xs py-0.5 flex items-center justify-center gap-1 leading-none`;
-    btn.innerHTML = `<span class="inline-flex items-center justify-center gap-1"><img src="./assets/ui/icon_music.png" alt="" class="ui-icon w-3.5 h-3.5 ${active ? '' : 'opacity-50 grayscale'}"><span>${active ? t('drawer_music') : t('state_off')}</span></span>`;
+    btn.innerHTML = `<span class="inline-flex items-center justify-center gap-1"><img src="./assets/ui/icons/icon_music.png" alt="" class="ui-icon w-3.5 h-3.5 ${active ? '' : 'opacity-50 grayscale'}"><span>${active ? t('drawer_music') : t('state_off')}</span></span>`;
   }
 
   function syncSettingsUI() {
     const speedBtn = document.getElementById('speedBtn');
     if (speedBtn) {
       const fast = state.gameSpeed === 2;
-      speedBtn.innerHTML = `<img src="./assets/ui/icon_play.png" alt="" class="ui-icon w-3.5 h-3.5"><span>${state.gameSpeed}x</span>`;
+      speedBtn.innerHTML = `<img src="./assets/ui/controls/icon_play.png" alt="" class="ui-icon w-3.5 h-3.5"><span>${state.gameSpeed}x</span>`;
       speedBtn.className = `${fast ? 'ts-btn-blue-sm' : 'ts-paper-btn-sm'} font-game text-xs py-0.5 flex items-center justify-center gap-1 leading-none`;
     }
     const pauseBtn = document.getElementById('pauseBtn');

@@ -153,7 +153,7 @@ export function createCampaignController(deps) {
       if (!unlocked) {
         btn.innerHTML = `
           <div class="w-9 h-9 rounded-xl bg-[#2b170b]/80 border-2 border-dashed border-[#c88d3a]/60 flex items-center justify-center shadow">
-            <img src="./assets/ui/icon_hammer.png" alt="" class="ui-icon w-4 h-4 grayscale opacity-55">
+            <img src="./assets/ui/icons/icon_hammer.png" alt="" class="ui-icon w-4 h-4 grayscale opacity-55">
           </div>
           <div class="mt-0.5 px-1.5 py-0.5 rounded-full bg-[#2b170b]/85 border border-[#c88d3a]/40 text-[8.5px] leading-none text-amber-100/80 font-game whitespace-nowrap">
             ${lvlPrefix}${bld.unlockAfterStage}
@@ -162,7 +162,7 @@ export function createCampaignController(deps) {
       } else if (lvl === 0) {
         btn.innerHTML = `
           <div class="relative w-10 h-10 rounded-xl bg-[#efe2be]/95 border-2 border-dashed border-[#5e361c] flex items-center justify-center shadow-md ${canUpgrade ? 'campaign-node-current' : ''}">
-            <img src="./assets/ui/icon_hammer.png" alt="${buildWord}" class="ui-icon w-6 h-6">
+            <img src="./assets/ui/icons/icon_hammer.png" alt="${buildWord}" class="ui-icon w-6 h-6">
             ${canUpgrade ? `<span class="absolute -top-1.5 -right-1.5 font-game text-[9px] px-1.5 py-0.5 rounded-full bg-[#2f6f7e] text-[#fdf6e3] border border-[#1e1b18] leading-none">${nextCost}★</span>` : ''}
           </div>
           <div class="mt-0.5 px-1.5 py-0.5 rounded-full bg-[#3b200e]/90 border border-[#c88d3a]/70 text-[8.5px] leading-none text-amber-200 font-game whitespace-nowrap shadow">
@@ -178,7 +178,7 @@ export function createCampaignController(deps) {
         btn.innerHTML = `
           <div class="campaign-signpost font-game ${canUpgrade ? 'campaign-node-current' : ''}">
             ${canUpgrade
-              ? `<img src="./assets/ui/icon_hammer.png" alt="" class="ui-icon w-3 h-3"><span>${nextCost}★</span>`
+              ? `<img src="./assets/ui/icons/icon_hammer.png" alt="" class="ui-icon w-3 h-3"><span>${nextCost}★</span>`
               : `<span style="color:#b45309;">${starMark}</span><span>${bText.name.split(' ')[0].toUpperCase()}</span>`}
           </div>
         `;
@@ -227,7 +227,7 @@ export function createCampaignController(deps) {
         <div class="relative flex items-center justify-center ${isCurrent ? 'campaign-node-current rounded-full' : ''}">
           ${nodeVisual}
           <span class="absolute -top-1 -right-2 font-game text-[10px] px-1.5 py-0.5 rounded-full border-2 leading-none shadow inline-flex items-center gap-0.5 ${badgeBg}">
-            ${st.isBossStage ? '<img src="./assets/ui/icon_sword.png" alt="" class="ui-icon w-2.5 h-2.5">' : ''}${st.id}
+            ${st.isBossStage ? '<img src="./assets/ui/icons/icon_sword.png" alt="" class="ui-icon w-2.5 h-2.5">' : ''}${st.id}
           </span>
         </div>
         <div class="mt-0.5 px-1.5 py-0.5 rounded-full bg-[#2b170b]/90 border border-[#c88d3a]/75 text-[9px] leading-none text-amber-200 font-game whitespace-nowrap shadow">

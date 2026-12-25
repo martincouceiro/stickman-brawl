@@ -309,6 +309,7 @@ export const DEFENSE_PERKS = [
   {
     id: 'gold',
     icon: '🪙',
+    iconSrc: './assets/ui/icons/gold_stack.png',
     name: 'Arcas Llenas',
     desc: 'Recibes +8🪙 al instante para reforzar tus líneas.',
     apply(state) {
@@ -318,6 +319,7 @@ export const DEFENSE_PERKS = [
   {
     id: 'repair',
     icon: '🏰',
+    iconSrc: './assets/ui/icons/guard_shield.png',
     name: 'Muros de Piedra',
     desc: 'Repara +90 HP de tu Torre y aumenta su vida máxima en +35.',
     apply(state) {
@@ -329,6 +331,7 @@ export const DEFENSE_PERKS = [
   {
     id: 'tower_power',
     icon: '🏹',
+    iconSrc: './assets/ui/icons/raining_arrows.png',
     name: 'Flechas de Fuego',
     desc: 'Tu Torre inflige +50% daño y dispara 25% más rápido.',
     apply(state) {
@@ -339,6 +342,7 @@ export const DEFENSE_PERKS = [
   {
     id: 'troop_hp',
     icon: '🛡️',
+    iconSrc: './assets/ui/icons/plate_armor.png',
     name: 'Armadura Real',
     desc: '+15% vida máxima a todas tus tropas (actuales y futuras).',
     apply(state) {
@@ -355,6 +359,7 @@ export const DEFENSE_PERKS = [
   {
     id: 'troop_dmg',
     icon: '⚔️',
+    iconSrc: './assets/ui/icons/enchanted_sword.png',
     name: 'Filo Afilado',
     desc: '+15% de daño y curación a todas tus tropas.',
     apply(state) {
@@ -364,6 +369,7 @@ export const DEFENSE_PERKS = [
   {
     id: 'heal_all',
     icon: '✨',
+    iconSrc: './assets/ui/icons/healing.png',
     name: 'Bendición',
     desc: 'Cura al 100% a todas tus tropas supervivientes.',
     apply(state) {
@@ -507,9 +513,9 @@ export const CAMPAIGN_UNIT_UNLOCK_STAGE = {
 export const CAMPAIGN_UNIT_UPGRADE_COSTS = [35, 75, 140];
 
 export const CAMPAIGN_TALENTS = [
-  { id: 'treasury', icon: './assets/ui/icon_coin.png',   costs: [40, 85, 150] },
-  { id: 'bastion',  icon: './assets/ui/icon_shield.png', costs: [45, 95, 165] },
-  { id: 'spoils',   icon: './assets/ui/icon_sword.png',  costs: [50, 110, 190] }
+  { id: 'treasury', icon: './assets/ui/icons/gold_stack.png',     costs: [40, 85, 150] },
+  { id: 'bastion',  icon: './assets/ui/icons/royal_shield.png',   costs: [45, 95, 165] },
+  { id: 'spoils',   icon: './assets/ui/icons/treasure_chest.png', costs: [50, 110, 190] }
 ];
 
 function safeInt(val, min, max, fallback = min) {

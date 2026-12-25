@@ -53,7 +53,7 @@ export function createMultiplayerController(deps) {
       state.gameMode = 'skirmish';
       mpOpenedFromHome = false;
       const closeIcon = document.getElementById('closeMpModalIcon');
-      if (closeIcon) closeIcon.src = './assets/ui/icon_close.png';
+      if (closeIcon) closeIcon.src = './assets/ui/controls/icon_close.png';
       document.getElementById('campaignOverlay').classList.add('hidden');
       document.getElementById('perkModal').classList.add('hidden');
       hideHomeOverlay();
@@ -273,8 +273,8 @@ export function createMultiplayerController(deps) {
     const closeIcon = document.getElementById('closeMpModalIcon');
     if (closeIcon) {
       closeIcon.src = (mpOpenedFromHome && !net.connected)
-        ? './assets/ui/icon_back.png'
-        : './assets/ui/icon_close.png';
+        ? './assets/ui/controls/icon_back.png'
+        : './assets/ui/controls/icon_close.png';
     }
     document.getElementById('mpModal').classList.remove('hidden');
     if (net.connected) showMpView('connected');

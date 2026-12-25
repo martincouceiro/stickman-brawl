@@ -396,6 +396,16 @@ function setupEvents() {
   document.getElementById('homeSettingsModal').addEventListener('click', (e) => {
     if (e.target.id === 'homeSettingsModal') closeHomeSettings();
   });
+  document.getElementById('homeCreditsBtn')?.addEventListener('click', () => {
+    Sound.init();
+    document.getElementById('creditsModal')?.classList.remove('hidden');
+  });
+  document.getElementById('closeCreditsModalBtn')?.addEventListener('click', () => {
+    document.getElementById('creditsModal')?.classList.add('hidden');
+  });
+  document.getElementById('creditsModal')?.addEventListener('click', (e) => {
+    if (e.target.id === 'creditsModal') e.currentTarget.classList.add('hidden');
+  });
   document.getElementById('homeLangToggle').addEventListener('click', handleToggleLanguage);
   document.getElementById('drawerLangBtn').addEventListener('click', handleToggleLanguage);
   document.getElementById('homeMuteToggle').addEventListener('click', toggleMute);

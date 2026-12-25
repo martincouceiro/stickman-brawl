@@ -47,18 +47,16 @@ export function createUpgradesController(deps) {
 
     if (lvl >= 3) {
       nextEl.textContent = t('bld_at_max');
-      btn.textContent = t('bld_btn_max');
+      btn.innerHTML = `<img src="./assets/ui/icons/crown_medal.png" alt="" class="ui-icon w-4 h-4 shrink-0"><span>${t('bld_btn_max')}</span>`;
       btn.disabled = true;
     } else {
       const cost = def.costs[lvl];
       nextEl.textContent = bText.bonusLabels[lvl];
-      btn.textContent = lvl === 0
-        ? t('bld_btn_build', { cost })
-        : t('bld_btn_upgrade', { lvl: lvl + 1, cost });
+      const label = avail < cost
+        ? t('bld_btn_need_stars', { avail, cost })
+        : (lvl === 0 ? t('bld_btn_build', { cost }) : t('bld_btn_upgrade', { lvl: lvl + 1, cost }));
+      btn.innerHTML = `<img src="./assets/ui/icons/icon_hammer.png" alt="" class="ui-icon w-4 h-4 shrink-0"><span>${label}</span>`;
       btn.disabled = avail < cost;
-      if (avail < cost) {
-        btn.textContent = t('bld_btn_need_stars', { avail, cost });
-      }
     }
 
     document.getElementById('buildingModal').classList.remove('hidden');
@@ -132,7 +130,7 @@ export function createUpgradesController(deps) {
             </div>
           </div>
           <button data-upg-unit="${typeId}" class="${maxed ? 'ts-paper-btn-sm' : (canBuy ? 'ts-btn-blue-sm' : 'ts-paper-btn-sm')} font-game text-[11px] px-2 py-0 shrink-0 leading-none inline-flex items-center gap-1 whitespace-nowrap" ${(!unlocked || maxed || !canBuy) ? 'disabled' : ''}>
-            ${!unlocked ? t('upg_locked_stage', { n: reqStage }) : (maxed ? t('upg_max_badge') : `<img src="./assets/ui/icon_coin.png" alt="" class="ui-icon w-3 h-3"><span>${cost}</span>`)}
+            ${!unlocked ? t('upg_locked_stage', { n: reqStage }) : (maxed ? t('upg_max_badge') : `<img src="./assets/ui/icons/icon_coin.png" alt="" class="ui-icon w-3 h-3"><span>${cost}</span>`)}
           </button>
         `;
 
@@ -181,7 +179,7 @@ export function createUpgradesController(deps) {
             </div>
           </div>
           <button data-upg-talent="${tal.id}" class="${maxed ? 'ts-paper-btn-sm' : (canBuy ? 'ts-btn-blue-sm' : 'ts-paper-btn-sm')} font-game text-[11px] px-2 py-0 shrink-0 leading-none inline-flex items-center gap-1 whitespace-nowrap" ${(maxed || !canBuy) ? 'disabled' : ''}>
-            ${maxed ? t('upg_max_badge') : `<img src="./assets/ui/icon_coin.png" alt="" class="ui-icon w-3 h-3"><span>${cost}</span>`}
+            ${maxed ? t('upg_max_badge') : `<img src="./assets/ui/icons/icon_coin.png" alt="" class="ui-icon w-3 h-3"><span>${cost}</span>`}
           </button>
         `;
 
@@ -219,7 +217,9 @@ export function createUpgradesController(deps) {
       btn.className =
         'ts-paper-btn w-full flex items-center gap-2.5 px-2 py-1 text-left text-[#2c1a0e]';
       btn.innerHTML = `
-        <span class="text-2xl leading-none shrink-0">${perk.icon}</span>
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-b from-[#e8bd5d] to-[#b57b24] border-2 border-[#231d19] shadow-[inset_0_1.5px_0_rgba(255,248,210,0.55),0_2px_0_rgba(35,29,25,0.4)] flex items-center justify-center shrink-0">
+          <img src="${perk.iconSrc || './assets/ui/icons/spellbook.png'}" alt="" class="ui-icon w-7 h-7 drop-shadow-[0_1.5px_1px_rgba(0,0,0,0.35)]">
+        </div>
         <div class="min-w-0">
           <div class="font-game text-xs sm:text-sm text-[#2c1a0e] leading-tight">${pText.name}</div>
           <div class="text-[10.5px] text-[#5c391d] leading-snug mt-0.5">${pText.desc}</div>
