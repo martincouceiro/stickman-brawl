@@ -44,6 +44,8 @@ const STRINGS = {
     // Home
     mode_defense_title: 'Defiende la Torre',
     mode_defense_sub: 'Campaña por actos y jefes',
+    mode_endless_title: 'Supervivencia',
+    mode_endless_sub: 'Oleadas infinitas y mejoras roguelike',
     mode_skirmish_title: 'Escaramuza vs IA',
     mode_skirmish_sub: 'Elige mapa y derriba el castillo enemigo',
     mode_mp_title: '1v1 con Amigos',
@@ -254,6 +256,16 @@ const STRINGS = {
     toast_wave_start: '🏰 ¡Oleada {w}: {title}!',
     toast_refunded: 'Reembolsado +{n}🪙',
     map_legend_defense: 'Nv.{id} · Ol.{w}/{max} ({title}): {preview}',
+    map_legend_endless: '♾️ Ol.{w} ({title}): {preview}',
+    endless_best_badge: '🏆 Récord: Oleada {n}',
+    endless_best_short: '🏆 Ol.{n}',
+    endless_new_record: '¡NUEVO RÉCORD!',
+    endless_run_over: 'FIN DE SUPERVIVENCIA',
+    endless_run_sub: 'Sobreviviste {cleared} oleadas · Récord: {best} · Bajas: {kills}',
+    ach_btn_label: 'Logros',
+    ach_modal_title: 'Logros del Reino',
+    ach_toast_title: '¡Logro Desbloqueado!',
+    ach_unlocked_tag: 'LISTO',
     canvas_level_up: '¡NIVEL {n}!',
 
     // Campaign map ambient dialogues & easter eggs
@@ -288,6 +300,8 @@ const STRINGS = {
     // Home
     mode_defense_title: 'Defend the Tower',
     mode_defense_sub: 'Story campaign & bosses',
+    mode_endless_title: 'Survival',
+    mode_endless_sub: 'Infinite waves & roguelike perks',
     mode_skirmish_title: 'Skirmish vs AI',
     mode_skirmish_sub: 'Pick a map & destroy the enemy castle',
     mode_mp_title: '1v1 with Friends',
@@ -498,6 +512,16 @@ const STRINGS = {
     toast_wave_start: '🏰 Wave {w}: {title}!',
     toast_refunded: 'Refunded +{n}🪙',
     map_legend_defense: 'St.{id} · W.{w}/{max} ({title}): {preview}',
+    map_legend_endless: '♾️ W.{w} ({title}): {preview}',
+    endless_best_badge: '🏆 Record: Wave {n}',
+    endless_best_short: '🏆 W.{n}',
+    endless_new_record: 'NEW RECORD!',
+    endless_run_over: 'SURVIVAL OVER',
+    endless_run_sub: 'Survived {cleared} waves · Best: {best} · Kills: {kills}',
+    ach_btn_label: 'Badges',
+    ach_modal_title: 'Kingdom Achievements',
+    ach_toast_title: 'Achievement Unlocked!',
+    ach_unlocked_tag: 'DONE',
     canvas_level_up: 'LEVEL {n}!',
 
     // Campaign map ambient dialogues & easter eggs
@@ -712,7 +736,9 @@ export function tSynergy(key) {
 
 const PERKS_I18N = {
   es: {
-    repair: { name: 'Reparar Torre', desc: 'Recupera +85 HP en tu Torre.' },
+    gold: { name: 'Arcas Llenas', desc: 'Recibes +8🪙 al instante para reforzar tus líneas.' },
+    repair: { name: 'Muros de Piedra', desc: 'Repara +90 HP de tu Torre y aumenta su vida máxima en +35.' },
+    tower_power: { name: 'Flechas de Fuego', desc: 'Tu Torre inflige +50% daño y dispara 25% más rápido.' },
     tower_rate: { name: 'Torre Veloz', desc: 'La Torre dispara flechas un +25% más rápido.' },
     tower_dmg: { name: 'Flechas Pesadas', desc: 'La Torre inflige +6 de daño por flecha.' },
     gold_bonus: { name: 'Cofre de Guerra', desc: 'Recibe +4🪙 de oro inmediato para reclutar.' },
@@ -721,7 +747,9 @@ const PERKS_I18N = {
     heal_all: { name: 'Bendición', desc: 'Cura al 100% a todas tus tropas supervivientes.' }
   },
   en: {
-    repair: { name: 'Repair Tower', desc: 'Restore +85 HP to your Tower.' },
+    gold: { name: 'Full Coffers', desc: 'Gain +8🪙 immediately to reinforce your lines.' },
+    repair: { name: 'Stone Walls', desc: 'Restore +90 Tower HP and increase max HP by +35.' },
+    tower_power: { name: 'Fire Arrows', desc: 'Your Tower deals +50% damage and fires 25% faster.' },
     tower_rate: { name: 'Swift Tower', desc: 'Tower fires arrows +25% faster.' },
     tower_dmg: { name: 'Heavy Arrows', desc: 'Tower deals +6 damage per arrow.' },
     gold_bonus: { name: 'War Chest', desc: 'Gain +4🪙 gold immediately to recruit.' },
@@ -869,6 +897,48 @@ export function tWavePreview(stage, waveIdx) {
     .replaceAll('Escuderos', 'Shieldbearers')
     .replaceAll('Lanceros', 'Lancers')
     .replaceAll('Asesinos', 'Assassins');
+}
+
+const ACHIEVEMENTS_I18N = {
+  es: {
+    first_blood:    { name: 'Primera Victoria',       desc: 'Gana tu primera batalla en cualquier modo.' },
+    slayer_100:     { name: 'Cazador de Hordas',      desc: 'Derrota a 100 enemigos en total.' },
+    slayer_500:     { name: 'Leyenda del Acero',      desc: 'Derrota a 500 enemigos en total.' },
+    campaign_act1:  { name: 'Héroe del Alba',         desc: 'Derrota al Jefe del Acto I (Nivel 4).' },
+    campaign_act2:  { name: 'Señor de los Puentes',   desc: 'Derrota al Jefe del Acto II (Nivel 10).' },
+    campaign_act3:  { name: 'Caminante de Sombras',   desc: 'Derrota al Jefe del Acto III (Nivel 16).' },
+    campaign_act4:  { name: 'Conquistador de Hierro', desc: 'Derrota al Jefe Final del Acto IV (Nivel 22).' },
+    stars_30:       { name: 'Coleccionista Real',     desc: 'Consigue 30 estrellas en Campaña.' },
+    heroic_clear:   { name: 'Corazón Heroico',        desc: 'Completa cualquier nivel en modo Heroico.' },
+    iron_clear:     { name: 'Voluntad de Hierro',     desc: 'Completa cualquier nivel en modo Hierro.' },
+    endless_5:      { name: 'Superviviente',          desc: 'Sobrevive 5 oleadas en Supervivencia.' },
+    endless_10:     { name: 'Muralla Eterna',         desc: 'Sobrevive 10 oleadas en Supervivencia.' },
+    endless_20:     { name: 'Inmortal',               desc: 'Sobrevive 20 oleadas en Supervivencia.' },
+    synergy_master: { name: 'Maestro Táctico',        desc: 'Activa 3 o más sinergias a la vez en batalla.' },
+    sheep_bomber:   { name: 'Pastor Explosivo',       desc: 'Descubre el secreto explosivo de las ovejas.' }
+  },
+  en: {
+    first_blood:    { name: 'First Victory',       desc: 'Win your first battle in any mode.' },
+    slayer_100:     { name: 'Horde Slayer',        desc: 'Defeat 100 enemy units in total.' },
+    slayer_500:     { name: 'Steel Legend',        desc: 'Defeat 500 enemy units in total.' },
+    campaign_act1:  { name: 'Hero of the Dawn',    desc: 'Defeat the Act I Boss (Stage 4).' },
+    campaign_act2:  { name: 'Lord of the Bridges', desc: 'Defeat the Act II Boss (Stage 10).' },
+    campaign_act3:  { name: 'Shadow Walker',       desc: 'Defeat the Act III Boss (Stage 16).' },
+    campaign_act4:  { name: 'Iron Conqueror',      desc: 'Defeat the Act IV Final Boss (Stage 22).' },
+    stars_30:       { name: 'Royal Collector',     desc: 'Earn 30 stars in Campaign.' },
+    heroic_clear:   { name: 'Heroic Heart',        desc: 'Clear any Campaign stage on Heroic mode.' },
+    iron_clear:     { name: 'Iron Will',           desc: 'Clear any Campaign stage on Iron mode.' },
+    endless_5:      { name: 'Survivor',            desc: 'Survive 5 waves in Survival.' },
+    endless_10:     { name: 'Eternal Wall',        desc: 'Survive 10 waves in Survival.' },
+    endless_20:     { name: 'Immortal',            desc: 'Survive 20 waves in Survival.' },
+    synergy_master: { name: 'Tactical Master',     desc: 'Activate 3 or more synergies at once.' },
+    sheep_bomber:   { name: 'Explosive Shepherd',  desc: 'Discover the secret exploding sheep easter egg.' }
+  }
+};
+
+export function tAchievement(id) {
+  const dict = ACHIEVEMENTS_I18N[currentLang] || ACHIEVEMENTS_I18N.es;
+  return dict[id] || ACHIEVEMENTS_I18N.es[id] || { name: id, desc: '' };
 }
 
 export function applyI18nToDom() {

@@ -72,6 +72,13 @@ npx serve .
 - Game: `http://localhost:8080`
 - Visual Map Editor: `http://localhost:8080/preview_campaign_acts.html`
 
+## Running Tests
+Zero-dependency test suite using Node's built-in `node:test` runner (module integrity, syntax/import/DOM-ID checks, core gameplay/campaign/i18n unit tests, and headless render smoke tests across all 5 maps & 4 Acts):
+
+```powershell
+node --test
+```
+
 ## Roadmap
 - [x] PeerJS (WebRTC) 1v1 multiplayer with 4-letter room code, QR invite & blind preparation
 - [x] 24-stage, 4-Act campaign with Normal / Heroic / Iron modes & meta-progression
