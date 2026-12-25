@@ -17,6 +17,7 @@ import {
   upgradeCampaignTalent
 } from '../core/defense.js';
 import { triggerCampaignLevelUpFx } from '../scenes/campaignMap.js';
+import { evaluateAchievements } from '../core/achievements.js';
 import { t, tUnit, tPerk, tBuilding } from '../systems/i18n.js';
 
 export function createUpgradesController(deps) {
@@ -142,6 +143,7 @@ export function createUpgradesController(deps) {
             if (res.ok) {
               Sound.play('win');
               showToast(t('upg_upgraded_toast', { name: uText.name, lvl: res.newLevel }));
+              evaluateAchievements();
               renderCampaignUpgradesModal();
               renderCampaignMap();
             } else {
@@ -191,6 +193,7 @@ export function createUpgradesController(deps) {
             if (res.ok) {
               Sound.play('win');
               showToast(t('upg_upgraded_toast', { name: tName, lvl: res.newLevel }));
+              evaluateAchievements();
               renderCampaignUpgradesModal();
               renderCampaignMap();
             } else {
@@ -273,6 +276,7 @@ export function createUpgradesController(deps) {
       }
       Sound.play('win');
       closeBuildingModal();
+      evaluateAchievements();
       triggerCampaignLevelUpFx(res.def.x, res.def.y, res.newLevel);
       renderCampaignMap();
     });

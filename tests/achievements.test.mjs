@@ -17,8 +17,8 @@ const { saveCampaignStageResult, resetCampaignProgress } = await import('../src/
 const { recordEndlessWaveCleared } = await import('../src/core/endless.js');
 const { setLang, tAchievement } = await import('../src/systems/i18n.js');
 
-test('all 15 achievements have unique IDs, existing PNG icons on disk, and ES/EN translations', () => {
-  assert.equal(ACHIEVEMENT_DEFS.length, 15);
+test('all 25 achievements have unique IDs, existing PNG icons on disk, and ES/EN translations', () => {
+  assert.equal(ACHIEVEMENT_DEFS.length, 25);
   const seen = new Set();
 
   for (const def of ACHIEVEMENT_DEFS) {
@@ -66,7 +66,7 @@ test('stat-based achievements unlock once and notify listeners without duplicate
 
     const summary = getAchievementsSummary();
     assert.equal(summary.unlockedCount, 4);
-    assert.equal(summary.total, 15);
+    assert.equal(summary.total, 25);
   } finally {
     off();
   }

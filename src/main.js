@@ -79,7 +79,8 @@ const mp = createMultiplayerController({
   hideHomeOverlay: () => hideHomeOverlay(),
   showHomeOverlay: () => showHomeOverlay(),
   closeMenuDrawer: () => closeMenuDrawer(),
-  resetGame: () => resetGame()
+  resetGame: () => resetGame(),
+  transitionScreen: (fn) => runModeTransition(fn)
 });
 
 const upgrades = createUpgradesController({
@@ -484,6 +485,10 @@ function setupEvents() {
     });
   });
 
+  document.getElementById('skirmishMapBackBtn')?.addEventListener('click', () => {
+    Sound.init();
+    cancelMapPickerToHome();
+  });
   document.getElementById('skirmishMapConfirmBtn')?.addEventListener('click', () => {
     Sound.init();
     hud.closeMapPicker();
@@ -739,7 +744,10 @@ window.addEventListener('DOMContentLoaded', () => {
   mp.checkAutoJoinFromUrl();
   requestAnimationFrame(gameLoop);
 
-  whenHomeSpritesReady(1400).then(() => {
+  Promise.all([
+    whenHomeSpritesReady(1400),
+    new Promise((resolve) => setTimeout(resolve, 1050))
+  ]).then(() => {
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
         const curtain = document.getElementById('bootCurtain');

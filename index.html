@@ -9,6 +9,7 @@
   <title>Iron Banner — Tiny Swords</title>
   <link rel="icon" type="image/png" href="./assets/ui/favicon.png?v=1">
   <link rel="apple-touch-icon" href="./assets/ui/favicon.png?v=1">
+  <link rel="preload" as="image" href="./assets/ui/icons/crossed_swords.png">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -18,18 +19,18 @@
 <body class="w-full h-[100dvh] overflow-hidden flex items-center justify-center md:p-3 lg:p-5 text-slate-800">
 
   <!-- =================================================================== -->
-  <!-- CONTENEDOR PRINCIPAL RESPONSIVE (MÓVIL FULLSCREEN / PC CABINA)      -->
+  <!-- MAIN RESPONSIVE CONTAINER (MOBILE FULLSCREEN / DESKTOP CABINET)     -->
   <!-- =================================================================== -->
   <div class="w-full h-full flex items-center justify-center lg:gap-5 max-w-[920px]">
 
-    <!-- CABINA DE JUEGO (100% en móvil, centrada y enmarcada en madera en PC) -->
+    <!-- GAME CABINET (100% on mobile, centered and wood-framed on desktop) -->
     <div id="gameCabinet" class="in-menu w-full h-full md:max-w-[490px] md:h-[94dvh] md:max-h-[860px] flex flex-col bg-[#47aba9] md:rounded-3xl md:border-[5px] md:border-[#3b2110] md:shadow-[0_24px_60px_rgba(0,0,0,0.65)] overflow-hidden relative">
 
       <!-- =============================================================== -->
-      <!-- HUD SUPERIOR DE MADERA TALLADA (ESTILO TINY SWORDS)             -->
+      <!-- CARVED WOOD TOP HUD (TINY SWORDS STYLE)                         -->
       <!-- =============================================================== -->
       <header class="wood-bar w-full text-amber-50 px-2 sm:px-2.5 py-2 flex items-center justify-between gap-2 shadow-md z-20 border-b-[3px] border-[#261409]">
-        <!-- Izquierda: Volver + Bandeja unificada de Oro y Tropas -->
+        <!-- Left: Back button + unified Gold & Troops tray -->
         <div class="flex items-center gap-1.5 shrink-0">
           <button id="arenaBackBtn" class="ts-icon-btn shrink-0" title="Volver">
             <img src="./assets/ui/controls/icon_back.png" alt="Volver" class="ui-icon w-6 h-6">
@@ -47,7 +48,7 @@
           </div>
         </div>
 
-        <!-- Centro: Barras amplias de vida de ambos Estandartes (Skirmish / 1v1) -->
+        <!-- Center: Wide HP bars for both Banners (Skirmish / 1v1) -->
         <div id="skirmishHudCenter" class="flex-1 max-w-[225px] flex flex-col gap-0.5 min-w-0">
           <div class="flex items-center justify-between gap-1 text-[10px] sm:text-[11px] font-game leading-none px-0.5 whitespace-nowrap">
             <span class="text-sky-200 whitespace-nowrap inline-flex items-center gap-1">
@@ -72,7 +73,7 @@
           </div>
         </div>
 
-        <!-- Centro alternativo: Modo Defiende la Torre -->
+        <!-- Alternate center: Defend the Tower mode -->
         <div id="defenseHudCenter" class="hidden flex-1 max-w-[225px] flex flex-col gap-0.5 min-w-0">
           <div class="flex items-center justify-between gap-1 text-[10px] sm:text-[11px] font-game leading-none px-0.5 whitespace-nowrap">
             <span class="text-amber-200 whitespace-nowrap inline-flex items-center gap-1">
@@ -91,7 +92,7 @@
           </div>
         </div>
 
-        <!-- Derecha: Estado de combate (si activo) + Info móvil + Ajustes -->
+        <!-- Right: Combat phase badge (when active) + mobile info + settings -->
         <div class="flex items-center gap-1 shrink-0">
           <div id="phaseBadge" class="hidden font-game text-[10px] px-2 py-1 rounded-xl bg-[#8f2424] text-[#fdf6e3] border-2 border-[#231d19] uppercase tracking-wide animate-pulse leading-none">
             Combate
@@ -106,18 +107,18 @@
       </header>
 
       <!-- =============================================================== -->
-      <!-- ARENA VERTICAL 2.5D (CANVAS RESPONSIVE)                         -->
+      <!-- 2.5D VERTICAL ARENA (RESPONSIVE CANVAS)                         -->
       <!-- =============================================================== -->
       <main class="flex-1 relative w-full overflow-hidden flex items-center justify-center" id="arenaContainer">
         <canvas id="gameCanvas"></canvas>
 
-        <!-- Insignias flotantes de sinergias y bonificaciones activas -->
+        <!-- Floating badges for active synergies and battle bonuses -->
         <div class="pointer-events-none absolute top-2 left-2 right-2 flex flex-col items-center gap-1 z-20">
           <div id="synergyBar" class="hidden flex flex-wrap items-center justify-center gap-1"></div>
           <div id="bonusesBar" class="hidden pointer-events-auto flex flex-wrap items-center justify-center gap-1"></div>
         </div>
 
-        <!-- Popover de detalle de Bonificaciones activas (al tocar cualquier insignia) -->
+        <!-- Active battle bonuses detail popover (toggled by tapping any badge) -->
         <div id="bonusesPopover" class="hidden parchment-card absolute top-11 left-1/2 -translate-x-1/2 w-[min(92%,320px)] text-[#2c1a0e] rounded-2xl p-2.5 z-30 shadow-xl animate-pop">
           <div class="flex items-center justify-between gap-2 pb-1.5 mb-1.5 border-b border-[#c9ad79]">
             <div class="flex items-center gap-1.5">
@@ -131,20 +132,20 @@
           <div id="bonusesPopoverList" class="flex flex-col gap-1.5 text-[11px] max-h-52 overflow-y-auto"></div>
         </div>
 
-        <!-- Leyenda táctica del mapa activo durante la preparación (Campaña / 1v1 invitado) -->
+        <!-- Active map tactical legend during prep phase (Campaign / 1v1 guest) -->
         <div id="mapLegend" class="pointer-events-none absolute top-[48%] left-1/2 -translate-x-1/2 -translate-y-1/2 bg-[#3d2312]/90 backdrop-blur-sm text-amber-100 text-[10px] sm:text-[11px] font-medium px-3.5 py-1 rounded-full shadow-lg border-2 border-[#c88d3a]/70 z-20 max-w-[92%] inline-flex items-center gap-1.5 truncate">
           <img src="./assets/ui/maps/map_pradera.png" alt="" class="ui-icon w-4 h-4 shrink-0">
           <span class="truncate">Pradera: Campo abierto sin obstáculos.</span>
         </div>
 
-        <!-- Zona de borrado al arrastrar una tropa durante preparación -->
+        <!-- Drop-to-delete zone while dragging a troop during prep -->
         <div id="dragTrashZone" class="hidden pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 bg-rose-700/95 text-white font-game text-xs px-4 py-2 rounded-2xl shadow-xl border-2 border-rose-200 z-30 flex items-center gap-1.5 whitespace-nowrap">
           <img src="./assets/ui/controls/icon_close.png" alt="" class="ui-icon w-3.5 h-3.5">
           <span id="dragTrashLabel">Soltar aquí para quitar (+1)</span>
           <img src="./assets/ui/icons/icon_coin.png" alt="" class="ui-icon w-3.5 h-3.5">
         </div>
 
-        <!-- Barra rápida al tocar una tropa ya desplegada (mover / quitar) -->
+        <!-- Quick action bar when tapping a deployed troop (move / remove) -->
         <div id="unitActionBar" class="hidden parchment-card absolute bottom-2 left-1/2 -translate-x-1/2 rounded-2xl px-2.5 py-1.5 z-30 flex items-center gap-2 shadow-xl whitespace-nowrap">
           <span id="unitActionName" class="font-game text-xs text-[#2c1a0e]">Espadachín</span>
           <span data-i18n="unit_drag_hint" class="text-[10px] text-[#6e4526]">· Arrastra para mover</span>
@@ -158,19 +159,19 @@
           </button>
         </div>
 
-        <!-- Botón flotante principal ¡PELEAR! / Oleada / ¡LISTO! sobre la base de la arena -->
+        <!-- Floating primary FIGHT! / Wave / READY! button at the bottom of the arena -->
         <button id="fightBtn" class="hidden ts-btn-red absolute bottom-3 left-1/2 -translate-x-1/2 z-20 font-game text-sm sm:text-base px-4 py-0.5 text-[#fdf6e3] leading-none flex items-center gap-1.5 whitespace-nowrap transition-opacity duration-150">
           <img src="./assets/ui/icons/icon_sword.png" alt="" class="ui-icon w-5 h-5">
           <span class="drop-shadow-[0_1.5px_0_rgba(45,12,12,0.85)]">¡PELEAR!</span>
         </button>
 
-        <!-- Aviso de estado 1v1 -->
+        <!-- 1v1 status banner -->
         <div id="mpStatusBanner" class="hidden pointer-events-none absolute bottom-16 left-1/2 -translate-x-1/2 bg-[#3a200f]/95 text-amber-100 text-[11px] font-semibold px-3 py-1 rounded-full shadow-lg border-2 border-[#c88d3a] z-20 inline-flex items-center gap-1.5 whitespace-nowrap">
           <img src="./assets/buildings/blue_castle.png" alt="" class="ui-icon w-4 h-4 shrink-0">
           <span id="mpStatusBannerText">Sala 1v1 · Preparación a ciegas</span>
         </div>
 
-        <!-- Popover de Ficha de Unidad (para móvil — estilo pergamino) -->
+        <!-- Unit Inspector Popover (mobile — parchment style) -->
         <div id="unitInfoPopover" class="hidden parchment-card absolute bottom-2 left-2 right-2 text-[#2c1a0e] rounded-2xl p-3 z-30 animate-pop">
           <div class="flex items-start justify-between gap-2">
             <div class="flex items-center gap-2.5">
@@ -195,7 +196,7 @@
           </div>
         </div>
 
-        <!-- Overlay de Pausa -->
+        <!-- Pause Overlay -->
         <div id="pauseOverlay" class="hidden pointer-events-none absolute inset-0 bg-[#0e2e33]/45 backdrop-blur-[1px] flex items-center justify-center z-20">
           <div class="wood-panel text-amber-100 font-game text-2xl px-6 py-3 rounded-2xl flex items-center gap-2.5">
             <img src="./assets/ui/icons/icon_shield.png" alt="" class="ui-icon w-6 h-6">
@@ -205,19 +206,19 @@
       </main>
 
       <!-- =============================================================== -->
-      <!-- MAZO INFERIOR DE MADERA + CARTAS PERGAMINO TINY SWORDS          -->
+      <!-- BOTTOM WOODEN DECK + TINY SWORDS PARCHMENT CARDS                -->
       <!-- =============================================================== -->
       <footer class="wood-bar w-full border-t-[3px] border-[#261409] px-1.5 py-0.5 z-20">
         <div id="unitButtons" class="flex items-stretch justify-start sm:justify-center gap-1.5 overflow-x-auto no-scrollbar pt-2 pb-1.5 px-1">
-          <!-- Generado por JS -->
+          <!-- Generated by JS -->
         </div>
       </footer>
 
-      <!-- Mensaje flotante temporal (por encima de todos los modales) -->
+      <!-- Temporary floating toast (above all modals) -->
       <div id="toastMsg" class="hidden pointer-events-none absolute top-14 left-1/2 -translate-x-1/2 bg-slate-900/95 text-amber-300 font-game text-xs px-3.5 py-1.5 rounded-full shadow-lg border border-amber-400/40 z-[60] whitespace-nowrap">
       </div>
 
-      <!-- Overlay de Victoria / Derrota (tablero de madera oficial Tiny Swords) -->
+      <!-- Victory / Defeat Overlay (official Tiny Swords wooden board) -->
       <div id="victoryOverlay" class="hidden absolute inset-0 bg-[#0e2e33]/75 backdrop-blur-[2px] flex items-center justify-center p-4 z-40">
         <div class="ts-wood-table animate-pop max-w-[340px] w-full text-center px-2 py-2 overflow-visible">
           <div id="victoryIcon" class="flex items-center justify-center mb-1">
@@ -259,7 +260,7 @@
         </div>
       </div>
 
-      <!-- Menú compacto de Ajustes / Partida (tablero oficial Tiny Swords) -->
+      <!-- Compact Settings / Match Drawer (official Tiny Swords board) -->
       <div id="menuDrawer" class="hidden absolute inset-0 bg-[#0e2e33]/65 backdrop-blur-[2px] flex items-start justify-end p-3 pt-14 z-[48]">
         <div class="ts-wood-table animate-pop text-amber-50 p-1.5 w-[290px] flex flex-col gap-2.5">
           <div class="flex items-center justify-between border-b border-[#8c5a32]/60 pb-2">
@@ -316,7 +317,7 @@
         </div>
       </div>
 
-      <!-- Modal de Mejora entre Oleadas (Defiende la Torre — tablero oficial Tiny Swords) -->
+      <!-- Between-Wave Upgrade Modal (Defend the Tower — official Tiny Swords board) -->
       <div id="perkModal" class="hidden absolute inset-0 bg-[#0e2e33]/75 backdrop-blur-[2px] flex items-center justify-center p-4 z-50">
         <div class="ts-wood-table animate-pop max-w-[345px] w-full text-center px-1.5 py-1.5 overflow-visible">
           <div class="flex justify-center mb-1">
@@ -330,7 +331,7 @@
         </div>
       </div>
 
-      <!-- Cortina de transición Iris / Viñeta medieval (GPU SVG mask) -->
+      <!-- Medieval Iris / Vignette transition curtain (GPU SVG mask) -->
       <div id="modeTransitionCurtain" class="mode-transition-curtain pointer-events-none absolute inset-0 z-[75] overflow-hidden">
         <svg class="w-full h-full block" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
           <defs>
@@ -350,22 +351,32 @@
       </div>
 
       <!-- =============================================================== -->
-      <!-- CORTINA DE CARGA INICIAL (EVITA QUE EL MENÚ SALGA ANTES QUE EL FONDO) -->
+      <!-- INITIAL LOADING CURTAIN (DARK WOOD CREST + GOLDEN PROGRESS)     -->
       <!-- =============================================================== -->
-      <div id="bootCurtain" class="boot-curtain absolute inset-0 z-[70] flex flex-col items-center justify-center gap-3 pointer-events-auto">
-        <img src="./assets/ui/favicon.png" alt="Iron Banner" class="w-16 h-16 drop-shadow-[0_6px_12px_rgba(0,0,0,0.45)] animate-pulse" style="image-rendering: pixelated;">
+      <div id="bootCurtain" class="boot-curtain absolute inset-0 z-[70] flex flex-col items-center justify-center gap-4 px-6 pointer-events-auto">
+        <div class="boot-crest flex flex-col items-center gap-3">
+          <div class="w-20 h-20 rounded-2xl bg-gradient-to-b from-[#4a2b16] to-[#26140a] border-2 border-[#c88d3a] shadow-[0_10px_28px_rgba(0,0,0,0.65),inset_0_1.5px_0_rgba(255,232,170,0.3)] flex items-center justify-center">
+            <img src="./assets/ui/icons/crossed_swords.png" alt="Iron Banner" class="ui-icon w-12 h-12 drop-shadow-[0_3px_4px_rgba(0,0,0,0.6)]">
+          </div>
+          <div class="font-game text-2xl sm:text-3xl font-extrabold tracking-[0.14em] text-[#fdf3d1] drop-shadow-[0_3px_0_rgba(20,10,4,0.95)]">
+            IRON BANNER
+          </div>
+          <div class="boot-progress-track w-48 h-2.5 rounded-full bg-[#1a0f08] border border-[#c88d3a]/60 p-[2px] shadow-inner overflow-hidden">
+            <div class="boot-progress-fill h-full rounded-full"></div>
+          </div>
+        </div>
       </div>
 
       <!-- =============================================================== -->
-      <!-- PANTALLA PRINCIPAL / MENÚ DE INICIO (FONDO VIVO ANIMADO)        -->
+      <!-- HOME SCREEN / MAIN MENU (ANIMATED LIVE BACKDROP)                -->
       <!-- =============================================================== -->
       <div id="homeOverlay" class="home-backdrop home-booting absolute inset-0 z-40 flex flex-col items-center justify-center gap-6 p-4 sm:p-5 overflow-y-auto no-scrollbar">
-        <!-- Botón temporal de Desarrollador (arriba izquierda) para desbloquear todo -->
+        <!-- Temporary Developer button (top-left) to unlock everything -->
         <button id="homeDevUnlockBtn" class="absolute top-3 left-3 z-20 px-2.5 py-1 rounded-lg bg-[#2b170b]/85 border-2 border-[#eab308] text-[#fde047] font-game text-[10px] tracking-wider shadow-md hover:scale-105 active:scale-95 transition-transform cursor-pointer" title="Developer: Desbloquear todos los Actos, niveles, edificios y mejoras">
           DEV · 🔓
         </button>
 
-        <!-- Botones flotantes arriba derecha: Logros (Trofeo libre estilo Tiny Swords) + Ajustes -->
+        <!-- Top-right floating buttons: Achievements (Tiny Swords trophy) + Settings -->
         <div class="absolute top-3 right-3 z-20 flex items-start gap-2.5">
           <button id="homeAchievementsBtn" class="relative p-1.5 flex flex-col items-center justify-center transition-transform duration-200 hover:scale-110 active:scale-95 focus:outline-none cursor-pointer" title="Logros">
             <img src="./assets/ui/icons/crown_medal.png" alt="Logros" class="ui-icon w-8 h-8 drop-shadow-[0_3px_2px_rgba(14,32,38,0.75)]">
@@ -376,13 +387,13 @@
           </button>
         </div>
 
-        <!-- Cabecera: Duelo animado Blue vs. Red sobre la espada IRON BANNER -->
+        <!-- Header: Animated Blue vs. Red duel over the IRON BANNER sword -->
         <div class="home-enter-header flex flex-col items-center">
           <div id="homeClashStage" class="home-clash-stage relative flex items-end justify-center mb-1 z-10 cursor-pointer" role="button" tabindex="0" aria-label="Iron Banner Clash">
             <canvas id="homeClashCanvas" width="344" height="104" class="home-clash-canvas"></canvas>
           </div>
 
-          <!-- Espada oficial Tiny Swords con IRON BANNER grabado + animación interactiva -->
+          <!-- Official Tiny Swords sword with engraved IRON BANNER + interactive animation -->
           <div id="homeLogoSword" class="ts-sword-title h-[78px] flex items-center justify-center px-2 max-w-[96%]" role="button" tabindex="0" aria-label="Iron Banner">
             <div class="ts-blade-sheen"></div>
             <h1 class="ts-logo-text leading-none whitespace-nowrap">
@@ -391,7 +402,7 @@
           </div>
         </div>
 
-        <!-- Tablero oficial de madera tallada Tiny Swords con 4 modos de juego -->
+        <!-- Official carved Tiny Swords wooden board with 4 game modes -->
         <div class="home-enter-menu ts-wood-table w-full max-w-[390px] mx-auto px-0.5 py-0.5 flex flex-col gap-1.5">
           <button id="homePlayDefenseBtn" class="ts-paper-btn h-[72px] text-left px-1 py-0 text-[#2c1a0e] w-full flex items-center justify-between gap-2">
             <div class="flex items-center gap-2.5 min-w-0">
@@ -453,7 +464,7 @@
         </div>
       </div>
 
-      <!-- Toast flotante de Logro desbloqueado (siempre encima de todo) -->
+      <!-- Achievement unlocked floating toast (always on top) -->
       <div id="achievementToast" class="hidden pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 z-[80] items-center gap-2.5 px-3.5 py-2 rounded-2xl bg-gradient-to-b from-[#3b2110] to-[#231208] border-2 border-[#eab308] shadow-[0_10px_28px_rgba(0,0,0,0.65)] max-w-[92%] animate-pop">
         <img id="achToastIcon" src="./assets/ui/icons/crown_medal.png" alt="" class="ui-icon w-7 h-7 shrink-0 drop-shadow-[0_2px_2px_rgba(0,0,0,0.45)]">
         <div class="min-w-0">
@@ -462,7 +473,7 @@
         </div>
       </div>
 
-      <!-- Modal de Logros (tablero oficial Tiny Swords) -->
+      <!-- Achievements Modal (official Tiny Swords board) -->
       <div id="achievementsModal" class="hidden absolute inset-0 bg-[#0e2e33]/80 backdrop-blur-[2px] flex items-center justify-center p-3 z-[60]">
         <div class="ts-wood-table animate-pop w-[372px] max-w-[96vw] max-h-[86dvh] flex flex-col px-1.5 py-1.5 text-[#2c1a0e]">
           <div class="flex items-center justify-between pb-2 mb-2 border-b-2 border-[#3b2110]/70 shrink-0">
@@ -478,22 +489,22 @@
             <div class="flex-1 h-2.5 rounded-full bg-[#24130a]/75 border border-[#c88d3a]/50 overflow-hidden">
               <div id="achModalProgressBar" class="h-full bg-gradient-to-r from-[#f59e0b] to-[#fde047] rounded-full transition-all duration-300" style="width:0%"></div>
             </div>
-            <span id="achModalCount" class="font-game text-xs text-amber-200 shrink-0">0 / 15</span>
+            <span id="achModalCount" class="font-game text-xs text-amber-200 shrink-0">0 / 25</span>
           </div>
           <div id="achModalList" class="flex-1 overflow-y-auto no-scrollbar flex flex-col gap-2 pr-0.5"></div>
         </div>
       </div>
 
-      <!-- Modal Mesa de Guerra: Selector de Campo de Batalla (sobre el mapa en vivo) -->
+      <!-- War-Table Modal: Battlefield Selector (over live battlefield preview) -->
       <div id="skirmishMapModal" class="hidden modal-backdrop-fade absolute inset-0 bg-[#0e2e33]/48 backdrop-blur-[1.5px] z-[55] flex items-center justify-center p-3">
         <div class="ts-wood-table animate-pop relative w-full max-w-[356px] px-1 py-1 overflow-visible">
           <div class="ts-ribbon-blue w-[112%] -ml-[6%] min-h-[46px] flex items-center justify-center px-2 mb-1.5">
             <span data-i18n="map_picker_title" class="font-game text-xs sm:text-sm text-[#fdf6e3] tracking-wide drop-shadow-[0_2px_0_rgba(18,24,33,0.9)] -mt-0.5 uppercase whitespace-nowrap">Elige Campo de Batalla</span>
           </div>
           <div id="skirmishMapList" class="flex flex-col gap-1 mb-2">
-            <!-- Generado dinámicamente por hud.syncMapSelectors -->
+            <!-- Dynamically generated by hud.syncMapSelectors -->
           </div>
-          <!-- Selector de Dificultad (Escaramuza / Supervivencia) -->
+          <!-- Difficulty Selector (Skirmish / Survival) -->
           <div class="border-t-2 border-[#3b2110]/70 pt-1.5 mb-2">
             <div data-i18n="diff_label" class="font-game text-[10px] uppercase tracking-wider text-amber-200/90 text-center mb-1">Dificultad</div>
             <div id="skirmishDiffRow" class="grid grid-cols-3 gap-1.5">
@@ -503,17 +514,22 @@
             </div>
             <div id="skirmishDiffDesc" class="text-[9.5px] text-amber-100/90 text-center mt-1.5 bg-[#2c1a0e]/55 rounded-lg py-0.5 px-2 border border-[#c88d3a]/30 truncate">Batalla equilibrada estándar (100%)</div>
           </div>
-          <button id="skirmishMapConfirmBtn" type="button" class="ts-btn-blue font-game text-sm py-0.5 text-[#fdf6e3] w-full flex items-center justify-center gap-1.5">
-            <img src="./assets/ui/icons/icon_sword.png" alt="" class="ui-icon w-4 h-4 shrink-0">
-            <span data-i18n="map_picker_deploy" class="drop-shadow-[0_1.5px_0_rgba(18,24,33,0.75)]">¡DESPLEGAR AQUÍ!</span>
-          </button>
+          <div class="flex items-center gap-1.5">
+            <button id="skirmishMapBackBtn" type="button" class="ts-btn-red shrink-0 px-2 py-0.5 flex items-center justify-center" title="Volver">
+              <img src="./assets/ui/controls/icon_back.png" alt="Volver" class="ui-icon w-4 h-4">
+            </button>
+            <button id="skirmishMapConfirmBtn" type="button" class="ts-btn-blue font-game text-sm py-0.5 text-[#fdf6e3] flex-1 flex items-center justify-center gap-1.5">
+              <img src="./assets/ui/icons/icon_sword.png" alt="" class="ui-icon w-4 h-4 shrink-0">
+              <span data-i18n="map_picker_deploy" class="drop-shadow-[0_1.5px_0_rgba(18,24,33,0.75)]">¡DESPLEGAR AQUÍ!</span>
+            </button>
+          </div>
         </div>
       </div>
 
-      <!-- Modal de Ajustes Generales (tablero oficial Tiny Swords + filas pergamino) -->
+      <!-- General Settings Modal (official Tiny Swords board + parchment rows) -->
       <div id="homeSettingsModal" class="hidden absolute inset-0 bg-[#0e2e33]/75 backdrop-blur-[2px] flex items-center justify-center p-4 z-[55]">
         <div class="ts-wood-table animate-pop w-[348px] max-w-[95vw] px-1.5 py-1.5 text-[#2c1a0e] overflow-visible">
-          <!-- Cabecera con título y cierre -->
+          <!-- Header with title and close button -->
           <div class="flex items-center justify-between pb-2 mb-2 border-b-2 border-[#3b2110]/70">
             <h2 class="font-game text-base text-[#fdf6e3] drop-shadow-[0_2px_0_rgba(18,24,33,0.85)] flex items-center gap-2">
               <img src="./assets/ui/controls/icon_gear.png" alt="" class="ui-icon w-5 h-5">
@@ -524,9 +540,9 @@
             </button>
           </div>
 
-          <!-- Filas pergamino (tamaño fijo independiente del idioma) -->
+          <!-- Parchment rows (fixed size regardless of language) -->
           <div class="flex flex-col gap-2">
-            <!-- Idioma -->
+            <!-- Language -->
             <div class="flex items-center justify-between gap-2 bg-[#efe2be] border-2 border-[#231d19] rounded-2xl px-2.5 h-[52px] shadow-inner">
               <div class="flex items-center gap-2 min-w-0">
                 <img src="./assets/ui/icons/icon_info.png" alt="" class="ui-icon w-5 h-5">
@@ -540,7 +556,7 @@
               </button>
             </div>
 
-            <!-- Efectos de sonido -->
+            <!-- Sound effects -->
             <div class="flex items-center justify-between gap-2 bg-[#efe2be] border-2 border-[#231d19] rounded-2xl px-2.5 h-[52px] shadow-inner">
               <div class="flex items-center gap-2 min-w-0">
                 <img src="./assets/ui/icons/icon_sword.png" alt="" class="ui-icon w-5 h-5">
@@ -554,7 +570,7 @@
               </button>
             </div>
 
-            <!-- Música medieval -->
+            <!-- Medieval music -->
             <div class="flex items-center justify-between gap-2 bg-[#efe2be] border-2 border-[#231d19] rounded-2xl px-2.5 h-[52px] shadow-inner">
               <div class="flex items-center gap-2 min-w-0">
                 <img src="./assets/ui/icons/icon_music.png" alt="" class="ui-icon w-5 h-5">
@@ -568,7 +584,7 @@
               </button>
             </div>
 
-            <!-- Velocidad de combate -->
+            <!-- Combat speed -->
             <div class="flex items-center justify-between gap-2 bg-[#efe2be] border-2 border-[#231d19] rounded-2xl px-2.5 h-[52px] shadow-inner">
               <div class="flex items-center gap-2 min-w-0">
                 <img src="./assets/ui/icons/hourglass.png" alt="" class="ui-icon w-5 h-5">
@@ -582,7 +598,7 @@
               </button>
             </div>
 
-            <!-- Progreso de campaña -->
+            <!-- Campaign progress -->
             <div class="border-t-2 border-[#3b2110]/70 pt-2.5 mt-0.5 flex flex-col gap-2">
               <div class="flex items-center justify-between text-xs px-0.5">
                 <span class="font-game text-[11px] text-[#fdf6e3] drop-shadow-[0_1.5px_0_rgba(18,24,33,0.75)] inline-flex items-center gap-1.5 truncate">
@@ -604,7 +620,7 @@
         </div>
       </div>
 
-      <!-- Modal de Créditos y Licencias (extensible para futuras atribuciones) -->
+      <!-- Credits & Licenses Modal (extensible for future attributions) -->
       <div id="creditsModal" class="hidden absolute inset-0 bg-[#0e2e33]/82 backdrop-blur-[2px] flex items-center justify-center p-3 z-[65]">
         <div class="ts-wood-table animate-pop w-[360px] max-w-[96vw] max-h-[84dvh] flex flex-col px-1.5 py-1.5 text-[#2c1a0e]">
           <div class="flex items-center justify-between pb-2 mb-2 border-b-2 border-[#3b2110]/70 shrink-0">
@@ -644,10 +660,10 @@
       </div>
 
       <!-- =============================================================== -->
-      <!-- MAPA DE CAMPAÑA (DEFIENDE LA TORRE — RUTA DE 10 NIVELES)        -->
+      <!-- CAMPAIGN MAP (DEFEND THE TOWER — 4-ACT BRANCHING ROUTE)         -->
       <!-- =============================================================== -->
       <div id="campaignOverlay" class="hidden absolute inset-0 z-[45] flex flex-col bg-[#47aba9]">
-        <!-- Cabecera de madera -->
+        <!-- Wooden header -->
         <div class="wood-bar px-2.5 py-2 flex items-center justify-between gap-1.5 border-b-[3px] border-[#261409] shrink-0 z-10">
           <button id="campaignBackBtn" class="ts-icon-btn shrink-0" title="Volver al inicio">
             <img src="./assets/ui/controls/icon_back.png" alt="Inicio" class="ui-icon w-6 h-6">
@@ -670,10 +686,10 @@
           </div>
         </div>
 
-        <!-- Selector de 4 Actos -->
+        <!-- 4-Act selector -->
         <div id="campaignActTabs" class="wood-bar px-2 py-1.5 grid grid-cols-4 gap-1 border-b-2 border-[#261409] shrink-0 z-10"></div>
 
-        <!-- Archipiélago vivo Tiny Swords del Acto activo -->
+        <!-- Live Tiny Swords archipelago for the active Act -->
         <div id="campaignScroll" class="flex-1 overflow-hidden relative">
           <div id="campaignBoard" class="relative w-full h-full bg-[#3ca7a6]">
             <canvas id="campaignCanvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
@@ -683,7 +699,7 @@
           </div>
         </div>
 
-        <!-- Tarjeta inferior del nivel seleccionado + selector Normal / Heroico / Hierro -->
+        <!-- Selected stage bottom card + Normal / Heroic / Iron selector -->
         <div class="wood-bar p-2 border-t-[3px] border-[#261409] shrink-0 z-10">
           <div class="parchment-card rounded-2xl p-2.5 flex flex-col gap-2">
             <div class="flex items-center justify-between gap-2">
@@ -707,7 +723,7 @@
             </div>
           </div>
         </div>
-        <!-- Modal de Construcción / Mejora de Edificio de Isla (tablero oficial Tiny Swords) -->
+        <!-- Island Building Construction / Upgrade Modal (official Tiny Swords board) -->
         <div id="buildingModal" class="hidden absolute inset-0 bg-[#0e2e33]/75 backdrop-blur-[2px] flex items-center justify-center p-4 z-30">
           <div class="ts-wood-table animate-pop max-w-[335px] w-full px-1.5 py-1.5 text-[#fdf6e3]">
             <div class="flex items-start justify-between gap-2 border-b-2 border-[#3b2110]/70 pb-2.5">
@@ -745,7 +761,7 @@
           </div>
         </div>
 
-        <!-- Modal de Mejoras de Campaña (Tropas + Talentos con Oro de Guerra) -->
+        <!-- Campaign Upgrades Modal (Troops + Talents with War Gold) -->
         <div id="campaignUpgradesModal" class="hidden absolute inset-0 bg-[#0e2e33]/78 backdrop-blur-[2px] flex items-center justify-center p-3 z-30">
           <div class="ts-wood-table animate-pop w-[360px] max-w-[95vw] max-h-[88dvh] flex flex-col px-1.5 py-1.5 text-[#fdf6e3]">
             <div class="flex items-center justify-between gap-2 pb-2 border-b-2 border-[#3b2110]/70 shrink-0">
@@ -766,13 +782,13 @@
 
             <p data-i18n="upg_hint" class="text-[10.5px] text-amber-100/90 bg-[#2c1a0e]/45 border border-[#c88d3a]/35 rounded-xl px-2.5 py-1.5 mt-2 shrink-0">Solo aplica en Campaña. Ganas Oro de Guerra incluso al caer.</p>
 
-            <!-- Pestañas Tropas / Talentos -->
+            <!-- Troops / Talents tabs -->
             <div class="grid grid-cols-2 gap-2 mt-2 shrink-0">
               <button id="upgTabTroops" data-i18n="upg_tab_troops" class="ts-btn-blue-sm font-game text-xs py-0.5 leading-none">Tropas</button>
               <button id="upgTabTalents" data-i18n="upg_tab_talents" class="ts-paper-btn-sm font-game text-xs py-0.5 leading-none">Talentos</button>
             </div>
 
-            <!-- Lista desplazable -->
+            <!-- Scrollable list -->
             <div id="campaignUpgradesList" class="mt-2 flex-1 overflow-y-auto no-scrollbar flex flex-col gap-2 pr-0.5 max-h-[52dvh]"></div>
           </div>
         </div>
@@ -791,14 +807,14 @@
             <span class="w-7 shrink-0" aria-hidden="true"></span>
           </div>
 
-          <!-- Vista: Sin sala -->
+          <!-- View: No room -->
           <div id="mpSetupView" class="flex flex-col gap-3">
             <button id="createRoomBtn" class="ts-btn-blue font-game text-sm px-3 py-1.5 text-[#fdf6e3] w-full flex items-center justify-center gap-2">
               <img src="./assets/ui/icons/war_horn.png" alt="" class="ui-icon w-4 h-4 shrink-0">
-              <span data-i18n="mp_create">Crear Sala (Equipo Azul)</span>
+              <span data-i18n="mp_create">Crear Sala</span>
             </button>
 
-            <div class="flex items-center gap-2 text-xs text-amber-100/90 font-semibold">
+            <div class="flex items-center gap-2 font-game text-[11px] tracking-wide text-amber-100/90">
               <div class="flex-1 h-px bg-[#c88d3a]/50"></div>
               <span data-i18n="mp_or_join">o únete con código</span>
               <div class="flex-1 h-px bg-[#c88d3a]/50"></div>
@@ -817,13 +833,13 @@
             </div>
           </div>
 
-          <!-- Vista: Esperando rival (Host) -->
+          <!-- View: Waiting for rival (Host) -->
           <div id="mpHostWaitView" class="hidden flex flex-col items-center gap-2.5 text-center">
             <p data-i18n="mp_share_hint" class="text-xs text-amber-100/95 font-medium">Comparte este código o escanea el QR con el otro móvil:</p>
             <div id="roomCodeDisplay" class="font-game text-3xl tracking-[0.22em] text-[#2c1a0e] bg-[#efe2be] border-2 border-[#231d19] rounded-2xl px-5 py-1.5 shadow-inner">
               ----
             </div>
-            <div id="qrContainer" class="bg-white p-2 rounded-2xl border-2 border-[#231d19] shadow-inner flex items-center justify-center"></div>
+            <div id="qrContainer" class="bg-white p-2 rounded-2xl border-2 border-[#231d19] shadow-[0_4px_12px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.8)] flex items-center justify-center"></div>
             <button id="copyInviteBtn" class="ts-btn-blue font-game text-xs px-3 py-1 text-[#fdf6e3] w-full flex items-center justify-center gap-1.5">
               <img src="./assets/ui/icons/open_book.png" alt="" class="ui-icon w-4 h-4 shrink-0">
               <span data-i18n="mp_copy_invite">Copiar enlace de invitación</span>
@@ -832,10 +848,9 @@
               <img src="./assets/ui/icons/hourglass.png" alt="" class="ui-icon w-3.5 h-3.5 shrink-0">
               <span data-i18n="mp_waiting">Esperando a que se una tu rival...</span>
             </p>
-            <button id="cancelHostBtn" data-i18n="mp_cancel" class="text-xs text-amber-100/85 underline font-medium mt-0.5">Cancelar y volver</button>
           </div>
 
-          <!-- Vista: Conectado -->
+          <!-- View: Connected -->
           <div id="mpConnectedView" class="hidden flex flex-col items-center gap-3 text-center">
             <div class="w-full bg-[#efe2be] border-2 border-[#231d19] rounded-2xl p-3 text-[#2c1a0e]">
               <p class="font-game text-emerald-800 text-base inline-flex items-center justify-center gap-1.5">
@@ -861,10 +876,10 @@
     </div>
 
     <!-- =================================================================== -->
-    <!-- PANEL LATERAL TÁCTICO PARA PC (MESA DE GUERRA TINY SWORDS)          -->
+    <!-- DESKTOP TACTICAL SIDE PANEL (TINY SWORDS WAR TABLE)                 -->
     <!-- =================================================================== -->
     <aside class="hidden lg:flex flex-col w-[345px] h-[94dvh] max-h-[860px] rounded-3xl border-[5px] border-[#3b2110] wood-panel shadow-[0_24px_60px_rgba(0,0,0,0.65)] overflow-hidden text-[#2c1a0e]">
-      <!-- Cabecera de madera tallada a juego con la cabina principal -->
+      <!-- Carved wooden header matching the main cabinet -->
       <div class="wood-bar px-4 py-2.5 border-b-[3px] border-[#261409] flex items-center justify-between shrink-0">
         <div class="flex items-center gap-2">
           <img src="./assets/ui/icons/icon_sword.png" alt="" class="ui-icon w-5 h-5">
@@ -874,7 +889,7 @@
       </div>
 
       <div class="flex-1 flex flex-col gap-3 p-3 overflow-y-auto no-scrollbar">
-        <!-- Ficha de unidad seleccionada en pergamino -->
+        <!-- Selected unit card on parchment -->
         <section class="parchment-card rounded-2xl p-3.5">
           <div class="flex items-center justify-between mb-2">
             <span class="text-[10px] font-bold uppercase tracking-wider text-[#7a4b2a] flex items-center gap-1">
@@ -901,7 +916,7 @@
           </div>
         </section>
 
-        <!-- Bonificaciones, Sinergias y Atajos -->
+        <!-- Bonuses, Synergies, and Shortcuts -->
         <section class="parchment-card rounded-2xl p-3.5 flex-1 flex flex-col gap-3">
           <div id="sideBonusesSection" class="hidden border-b-2 border-[#c9ad79] pb-2.5">
             <span data-i18n="bonuses_title" class="text-[10px] font-bold uppercase tracking-wider text-[#7a4b2a] block mb-1.5">Bonificaciones de batalla</span>

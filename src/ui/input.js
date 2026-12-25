@@ -51,7 +51,7 @@ export function createInputController(deps) {
     updateUnitButtonStyles();
     updateUnitInspector();
 
-    if (wasAlreadySelected && window.innerWidth < 1024) {
+    if (wasAlreadySelected && state.phase !== 'battle' && window.innerWidth < 1024) {
       document.getElementById('unitInfoPopover').classList.toggle('hidden');
     }
   }

@@ -7,21 +7,31 @@ import { loadEndlessStats } from './endless.js';
 const ACHIEVEMENTS_STORAGE_KEY = 'stickman_brawl_achievements_v1';
 
 export const ACHIEVEMENT_DEFS = [
-  { id: 'first_blood',    iconSrc: './assets/ui/icons/crossed_swords.png', goal: 1,   stat: 'totalWins' },
-  { id: 'slayer_100',     iconSrc: './assets/ui/icons/skull.png',          goal: 100, stat: 'totalKills' },
-  { id: 'slayer_500',     iconSrc: './assets/ui/icons/flaming_skull.png',  goal: 500, stat: 'totalKills' },
-  { id: 'campaign_act1',  iconSrc: './assets/ui/icons/sunrise.png',        goal: 1,   check: (ctx) => Number(ctx.camp.stars?.[4] || 0) > 0 },
-  { id: 'campaign_act2',  iconSrc: './assets/ui/icons/old_map.png',        goal: 1,   check: (ctx) => Number(ctx.camp.stars?.[10] || 0) > 0 },
-  { id: 'campaign_act3',  iconSrc: './assets/ui/icons/moon.png',           goal: 1,   check: (ctx) => Number(ctx.camp.stars?.[16] || 0) > 0 },
-  { id: 'campaign_act4',  iconSrc: './assets/ui/icons/iron_helm.png',      goal: 1,   check: (ctx) => Number(ctx.camp.stars?.[22] || 0) > 0 },
-  { id: 'stars_30',       iconSrc: './assets/ui/icons/crown_medal.png',    goal: 30,  value: (ctx) => ctx.totalStars },
-  { id: 'heroic_clear',   iconSrc: './assets/ui/icons/royal_shield.png',   goal: 1,   check: (ctx) => Object.values(ctx.camp.heroic || {}).some(Boolean) },
-  { id: 'iron_clear',     iconSrc: './assets/ui/icons/iron_shackles.png',  goal: 1,   check: (ctx) => Object.values(ctx.camp.iron || {}).some(Boolean) },
-  { id: 'endless_5',      iconSrc: './assets/ui/icons/hourglass.png',      goal: 5,   value: (ctx) => ctx.endless.bestWave },
-  { id: 'endless_10',     iconSrc: './assets/ui/icons/plate_armor.png',    goal: 10,  value: (ctx) => ctx.endless.bestWave },
-  { id: 'endless_20',     iconSrc: './assets/ui/icons/fire_ring.png',      goal: 20,  value: (ctx) => ctx.endless.bestWave },
-  { id: 'synergy_master', iconSrc: './assets/ui/icons/spellbook.png',      goal: 3,   stat: 'maxSynergies' },
-  { id: 'sheep_bomber',   iconSrc: './assets/ui/icons/bomb.png',           goal: 1,   stat: 'sheepExplosions' }
+  { id: 'first_blood',      iconSrc: './assets/ui/icons/crossed_swords.png',  goal: 1,    stat: 'totalWins' },
+  { id: 'veteran_10',       iconSrc: './assets/ui/icons/icon_sword.png',      goal: 10,   stat: 'totalWins' },
+  { id: 'warlord_25',       iconSrc: './assets/ui/icons/enchanted_sword.png', goal: 25,   stat: 'totalWins' },
+  { id: 'slayer_100',       iconSrc: './assets/ui/icons/skull.png',           goal: 100,  stat: 'totalKills' },
+  { id: 'slayer_500',       iconSrc: './assets/ui/icons/flaming_skull.png',   goal: 500,  stat: 'totalKills' },
+  { id: 'slayer_2000',      iconSrc: './assets/ui/icons/raining_arrows.png',  goal: 2000, stat: 'totalKills' },
+  { id: 'campaign_act1',    iconSrc: './assets/ui/icons/sunrise.png',         goal: 1,    check: (ctx) => Number(ctx.camp.stars?.[4] || 0) > 0 },
+  { id: 'campaign_act2',    iconSrc: './assets/ui/icons/old_map.png',         goal: 1,    check: (ctx) => Number(ctx.camp.stars?.[10] || 0) > 0 },
+  { id: 'campaign_act3',    iconSrc: './assets/ui/icons/moon.png',            goal: 1,    check: (ctx) => Number(ctx.camp.stars?.[16] || 0) > 0 },
+  { id: 'campaign_act4',    iconSrc: './assets/ui/icons/iron_helm.png',       goal: 1,    check: (ctx) => Number(ctx.camp.stars?.[22] || 0) > 0 },
+  { id: 'secret_boss',      iconSrc: './assets/ui/icons/battle_gear.png',     goal: 1,    check: (ctx) => Number(ctx.camp.stars?.[24] || 0) > 0 },
+  { id: 'stars_30',         iconSrc: './assets/ui/icons/crown_medal.png',     goal: 30,   value: (ctx) => ctx.totalStars },
+  { id: 'stars_60',         iconSrc: './assets/ui/icons/gold_stack.png',      goal: 60,   value: (ctx) => ctx.totalStars },
+  { id: 'flawless_6',       iconSrc: './assets/ui/icons/guard_shield.png',    goal: 6,    value: (ctx) => Object.values(ctx.camp.stars || {}).filter((s) => Number(s) >= 3).length },
+  { id: 'heroic_clear',     iconSrc: './assets/ui/icons/royal_shield.png',    goal: 1,    check: (ctx) => Object.values(ctx.camp.heroic || {}).some(Boolean) },
+  { id: 'iron_clear',       iconSrc: './assets/ui/icons/iron_shackles.png',   goal: 1,    check: (ctx) => Object.values(ctx.camp.iron || {}).some(Boolean) },
+  { id: 'master_architect', iconSrc: './assets/ui/icons/icon_hammer.png',     goal: 5,    value: (ctx) => Object.values(ctx.camp.buildings || {}).reduce((sum, v) => sum + Number(v || 0), 0) },
+  { id: 'blacksmith_max',   iconSrc: './assets/ui/icons/anvil.png',           goal: 1,    check: (ctx) => Object.values(ctx.camp.unitUpgrades || {}).some((lvl) => Number(lvl) >= 3) },
+  { id: 'royal_patron',     iconSrc: './assets/ui/icons/treasure_chest.png',  goal: 3,    value: (ctx) => Object.values(ctx.camp.talents || {}).reduce((sum, v) => sum + Number(v || 0), 0) },
+  { id: 'endless_5',        iconSrc: './assets/ui/icons/hourglass.png',       goal: 5,    value: (ctx) => ctx.endless.bestWave },
+  { id: 'endless_10',       iconSrc: './assets/ui/icons/plate_armor.png',     goal: 10,   value: (ctx) => ctx.endless.bestWave },
+  { id: 'endless_20',       iconSrc: './assets/ui/icons/fire_ring.png',       goal: 20,   value: (ctx) => ctx.endless.bestWave },
+  { id: 'endless_30',       iconSrc: './assets/ui/icons/war_horn.png',        goal: 30,   value: (ctx) => ctx.endless.bestWave },
+  { id: 'synergy_master',   iconSrc: './assets/ui/icons/spellbook.png',       goal: 3,    stat: 'maxSynergies' },
+  { id: 'sheep_bomber',     iconSrc: './assets/ui/icons/bomb.png',            goal: 1,    stat: 'sheepExplosions' }
 ];
 
 const listeners = new Set();

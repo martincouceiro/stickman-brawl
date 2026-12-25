@@ -32,7 +32,8 @@ export function createMultiplayerController(deps) {
     hideHomeOverlay,
     showHomeOverlay,
     closeMenuDrawer,
-    resetGame
+    resetGame,
+    transitionScreen = (fn) => fn()
   } = deps;
 
   let currentInviteUrl = '';
@@ -247,15 +248,62 @@ export function createMultiplayerController(deps) {
       container.innerHTML = '<span class="text-xs text-slate-400">QR no disponible sin conexión</span>';
       return;
     }
-    const qr = window.qrcode(0, 'M');
+    // Use High ('H') error correction so the center emblem stays 100% scannable
+    const qr = window.qrcode(0, 'H');
     qr.addData(url);
     qr.make();
-    container.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2 });
-    const svg = container.querySelector('svg');
-    if (svg) {
-      svg.style.width = '148px';
-      svg.style.height = '148px';
+
+    const n = qr.getModuleCount();
+    const quiet = 2;
+    const total = n + quiet * 2;
+
+    const isFinder = (r, c) =>
+      (r < 7 && c < 7) ||
+      (r < 7 && c >= n - 7) ||
+      (r >= n - 7 && c < 7);
+
+    // Clear a small circular center zone for the emblem (safe under EC level H)
+    const center = (n - 1) / 2;
+    const badgeRadius = Math.max(2.6, n * 0.14);
+    const isCenterBadge = (r, c) => Math.hypot(r - center, c - center) <= badgeRadius;
+
+    const dots = [];
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        if (!qr.isDark(r, c) || isFinder(r, c) || isCenterBadge(r, c)) continue;
+        const x = c + quiet + 0.5;
+        const y = r + quiet + 0.5;
+        dots.push(`<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="0.44"/>`);
+      }
     }
+
+    const drawFinder = (ox, oy) => {
+      const x = ox + quiet;
+      const y = oy + quiet;
+      return `
+        <rect x="${x + 0.5}" y="${y + 0.5}" width="6" height="6" rx="1.6" fill="none" stroke="#111111" stroke-width="1"/>
+        <rect x="${x + 2}" y="${y + 2}" width="3" height="3" rx="0.9" fill="#111111"/>
+      `;
+    };
+
+    const badgePx = Math.round(164 * (badgeRadius * 2 / total));
+    const iconPx = Math.max(18, Math.round(badgePx * 0.68));
+
+    container.innerHTML = `
+      <div class="relative inline-flex items-center justify-center" style="width:164px;height:164px;">
+        <svg viewBox="0 0 ${total} ${total}" width="164" height="164" role="img" aria-label="QR">
+          <rect width="${total}" height="${total}" rx="2.2" fill="#ffffff"/>
+          <g fill="#111111">${dots.join('')}</g>
+          ${drawFinder(0, 0)}
+          ${drawFinder(n - 7, 0)}
+          ${drawFinder(0, n - 7)}
+        </svg>
+        <div class="pointer-events-none absolute flex items-center justify-center rounded-full bg-white border-2 border-[#111111]/20 shadow-sm"
+             style="width:${badgePx}px;height:${badgePx}px;">
+          <img src="./assets/ui/icons/battle_gear.png" alt="" class="ui-icon" style="width:${iconPx}px;height:${iconPx}px;">
+        </div>
+      </div>
+    `;
   }
 
   function showMpView(view) {
@@ -282,14 +330,37 @@ export function createMultiplayerController(deps) {
     else showMpView('setup');
   }
 
+  function isInHostWaitView() {
+    const el = document.getElementById('mpHostWaitView');
+    return Boolean(el && !el.classList.contains('hidden') && !net.connected);
+  }
+
+  function returnToMpSetup() {
+    if (net.role !== 'local') leaveMultiplayerToSolo();
+    else showMpView('setup');
+  }
+
   function closeMpModal() {
-    document.getElementById('mpModal').classList.add('hidden');
-    if (mpOpenedFromHome && !net.connected) {
-      if (net.role !== 'local') leaveMultiplayerToSolo();
-      mpOpenedFromHome = false;
-      if (document.getElementById('homeOverlay').classList.contains('hidden')) {
-        showHomeOverlay();
+    // If currently waiting in a created room, Back returns to the Setup view (Crear Sala / Unirse)
+    if (isInHostWaitView()) {
+      returnToMpSetup();
+      return;
+    }
+    const returningHome = mpOpenedFromHome && !net.connected;
+    const doClose = () => {
+      document.getElementById('mpModal').classList.add('hidden');
+      if (returningHome) {
+        if (net.role !== 'local') leaveMultiplayerToSolo();
+        mpOpenedFromHome = false;
+        if (document.getElementById('homeOverlay').classList.contains('hidden')) {
+          showHomeOverlay();
+        }
       }
+    };
+    if (returningHome) {
+      transitionScreen(doClose);
+    } else {
+      doClose();
     }
   }
 
@@ -326,8 +397,10 @@ export function createMultiplayerController(deps) {
   function bindEvents() {
     document.getElementById('homePlayMpBtn').addEventListener('click', () => {
       Sound.init();
-      state.gameMode = 'skirmish';
-      openMpModal(true);
+      transitionScreen(() => {
+        state.gameMode = 'skirmish';
+        openMpModal(true);
+      });
     });
     document.getElementById('mpBtn').addEventListener('click', () => openMpModal(false));
     document.getElementById('closeMpModalBtn').addEventListener('click', closeMpModal);
@@ -363,10 +436,6 @@ export function createMultiplayerController(deps) {
       } catch (_) {
         showToast(t('mp_toast_code', { code: net.roomCode }));
       }
-    });
-    document.getElementById('cancelHostBtn').addEventListener('click', () => {
-      leaveMultiplayerToSolo();
-      closeMpModal();
     });
     document.getElementById('leaveRoomBtn').addEventListener('click', () => {
       leaveMultiplayerToSolo();
