@@ -55,8 +55,10 @@ export function createCampaignController(deps) {
     showHomeOverlay,
     resetGame,
     openBuildingModal,
-    closeBuildingModal
+    closeBuildingModal,
+    transitionScreen
   } = deps;
+  const runScreen = typeof transitionScreen === 'function' ? transitionScreen : (fn) => fn();
 
   let campaignProgCache = loadCampaignProgress();
   let activeCampaignActId = 1;
@@ -285,9 +287,9 @@ export function createCampaignController(deps) {
       modeIronBtn.textContent = `${t('mode_iron')}${prog.iron?.[sel.id] ? ' ✓' : ''}`;
       modeHeroicBtn.disabled = !canChallenge;
       modeIronBtn.disabled = !canChallenge;
-      modeNormalBtn.className = `${selectedChallengeMode === 'normal' ? 'ts-btn-blue-sm' : 'ts-paper-btn-sm'} font-game text-[10px] py-0 leading-none`;
-      modeHeroicBtn.className = `${selectedChallengeMode === 'heroic' ? 'ts-btn-red-sm' : 'ts-paper-btn-sm'} font-game text-[10px] py-0 leading-none`;
-      modeIronBtn.className = `${selectedChallengeMode === 'iron' ? 'ts-btn-red-sm' : 'ts-paper-btn-sm'} font-game text-[10px] py-0 leading-none`;
+      modeNormalBtn.className = `ts-diff-pill font-game text-[10px] leading-none ${selectedChallengeMode === 'normal' ? 'ts-diff-blue' : 'ts-diff-idle'}`;
+      modeHeroicBtn.className = `ts-diff-pill font-game text-[10px] leading-none ${selectedChallengeMode === 'heroic' ? 'ts-diff-gold' : 'ts-diff-idle'}`;
+      modeIronBtn.className = `ts-diff-pill font-game text-[10px] leading-none ${selectedChallengeMode === 'iron' ? 'ts-diff-iron' : 'ts-diff-idle'}`;
     }
   }
 
@@ -359,12 +361,14 @@ export function createCampaignController(deps) {
   function bindEvents() {
     document.getElementById('homePlayDefenseBtn').addEventListener('click', () => {
       Sound.init();
-      openCampaignMap();
+      runScreen(() => openCampaignMap());
     });
     document.getElementById('campaignBackBtn').addEventListener('click', () => {
       Sound.init();
-      closeBuildingModal();
-      showHomeOverlay();
+      runScreen(() => {
+        closeBuildingModal();
+        showHomeOverlay();
+      });
     });
     document.getElementById('stageModeNormal').addEventListener('click', () => {
       Sound.init();
@@ -385,7 +389,7 @@ export function createCampaignController(deps) {
     });
     document.getElementById('playSelectedStageBtn').addEventListener('click', () => {
       Sound.init();
-      startCampaignStage(selectedCampaignStageId, selectedChallengeMode);
+      runScreen(() => startCampaignStage(selectedCampaignStageId, selectedChallengeMode));
     });
     document.getElementById('nextStageBtn').addEventListener('click', () => {
       Sound.init();

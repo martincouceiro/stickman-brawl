@@ -228,6 +228,8 @@ export function createUpgradesController(deps) {
       btn.addEventListener('click', () => {
         Sound.play('spawn');
         perk.apply(state);
+        if (!state.defense.appliedPerks) state.defense.appliedPerks = {};
+        state.defense.appliedPerks[perk.id] = (state.defense.appliedPerks[perk.id] || 0) + 1;
         state.defense.awaitingPerk = false;
         state.defense.perkChoices = [];
         modal.classList.add('hidden');

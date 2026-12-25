@@ -111,42 +111,30 @@
       <main class="flex-1 relative w-full overflow-hidden flex items-center justify-center" id="arenaContainer">
         <canvas id="gameCanvas"></canvas>
 
-        <!-- Insignias flotantes de sinergias activas (solo aparecen si hay alguna activa) -->
-        <div id="synergyBar" class="hidden pointer-events-none absolute top-2 left-2 right-2 flex flex-wrap items-center justify-center gap-1 z-20"></div>
+        <!-- Insignias flotantes de sinergias y bonificaciones activas -->
+        <div class="pointer-events-none absolute top-2 left-2 right-2 flex flex-col items-center gap-1 z-20">
+          <div id="synergyBar" class="hidden flex flex-wrap items-center justify-center gap-1"></div>
+          <div id="bonusesBar" class="hidden pointer-events-auto flex flex-wrap items-center justify-center gap-1"></div>
+        </div>
+
+        <!-- Popover de detalle de Bonificaciones activas (al tocar cualquier insignia) -->
+        <div id="bonusesPopover" class="hidden parchment-card absolute top-11 left-1/2 -translate-x-1/2 w-[min(92%,320px)] text-[#2c1a0e] rounded-2xl p-2.5 z-30 shadow-xl animate-pop">
+          <div class="flex items-center justify-between gap-2 pb-1.5 mb-1.5 border-b border-[#c9ad79]">
+            <div class="flex items-center gap-1.5">
+              <img src="./assets/ui/icons/spellbook.png" alt="" class="ui-icon w-4 h-4">
+              <span data-i18n="bonuses_title" class="font-game text-xs text-[#2c1a0e]">Bonificaciones de batalla</span>
+            </div>
+            <button id="closeBonusesPopoverBtn" class="p-0.5 hover:scale-110 transition-transform" title="Cerrar">
+              <img src="./assets/ui/controls/icon_close.png" alt="Cerrar" class="ui-icon w-3.5 h-3.5">
+            </button>
+          </div>
+          <div id="bonusesPopoverList" class="flex flex-col gap-1.5 text-[11px] max-h-52 overflow-y-auto"></div>
+        </div>
 
         <!-- Leyenda táctica del mapa activo durante la preparación (Campaña / 1v1 invitado) -->
         <div id="mapLegend" class="pointer-events-none absolute top-[48%] left-1/2 -translate-x-1/2 -translate-y-1/2 bg-[#3d2312]/90 backdrop-blur-sm text-amber-100 text-[10px] sm:text-[11px] font-medium px-3.5 py-1 rounded-full shadow-lg border-2 border-[#c88d3a]/70 z-20 max-w-[92%] inline-flex items-center gap-1.5 truncate">
           <img src="./assets/ui/maps/map_pradera.png" alt="" class="ui-icon w-4 h-4 shrink-0">
           <span class="truncate">Pradera: Campo abierto sin obstáculos.</span>
-        </div>
-
-        <!-- Selector rápido de mapa en Escaramuza (tablero oficial Tiny Swords, sobre la línea central) -->
-        <div id="skirmishMapBar" class="hidden ts-wood-table ts-wood-table-compact absolute top-[47%] left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 w-[94%] max-w-[380px]">
-          <div id="skirmishMapPills" class="grid grid-cols-5 gap-1">
-            <button data-map="pradera" class="skirmish-map-pill map-pill-active flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 rounded-xl bg-[#efe2be] hover:bg-[#faf0d7] text-[#2c1a0e] border-2 border-[#231d19] shadow-[inset_0_1.5px_0_rgba(255,255,255,0.65),0_2px_0_#231d19] transition-transform active:translate-y-0.5">
-              <img src="./assets/ui/maps/map_pradera.png" alt="" class="ui-icon w-5 h-5">
-              <span data-map-short="pradera" class="text-[8px] font-bold leading-none truncate w-full text-center">Pradera</span>
-            </button>
-            <button data-map="puentes" class="skirmish-map-pill flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 rounded-xl bg-[#efe2be] hover:bg-[#faf0d7] text-[#2c1a0e] border-2 border-[#231d19] shadow-[inset_0_1.5px_0_rgba(255,255,255,0.65),0_2px_0_#231d19] transition-transform active:translate-y-0.5">
-              <img src="./assets/ui/maps/map_puentes.png" alt="" class="ui-icon w-5 h-5">
-              <span data-map-short="puentes" class="text-[8px] font-bold leading-none truncate w-full text-center">Puentes</span>
-            </button>
-            <button data-map="bosque" class="skirmish-map-pill flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 rounded-xl bg-[#efe2be] hover:bg-[#faf0d7] text-[#2c1a0e] border-2 border-[#231d19] shadow-[inset_0_1.5px_0_rgba(255,255,255,0.65),0_2px_0_#231d19] transition-transform active:translate-y-0.5">
-              <img src="./assets/ui/maps/map_bosque.png" alt="" class="ui-icon w-5 h-5">
-              <span data-map-short="bosque" class="text-[8px] font-bold leading-none truncate w-full text-center">Bosque</span>
-            </button>
-            <button data-map="colina" class="skirmish-map-pill flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 rounded-xl bg-[#efe2be] hover:bg-[#faf0d7] text-[#2c1a0e] border-2 border-[#231d19] shadow-[inset_0_1.5px_0_rgba(255,255,255,0.65),0_2px_0_#231d19] transition-transform active:translate-y-0.5">
-              <img src="./assets/ui/maps/map_colina.png" alt="" class="ui-icon w-5 h-5">
-              <span data-map-short="colina" class="text-[8px] font-bold leading-none truncate w-full text-center">Colina</span>
-            </button>
-            <button data-map="ruinas" class="skirmish-map-pill flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 rounded-xl bg-[#efe2be] hover:bg-[#faf0d7] text-[#2c1a0e] border-2 border-[#231d19] shadow-[inset_0_1.5px_0_rgba(255,255,255,0.65),0_2px_0_#231d19] transition-transform active:translate-y-0.5">
-              <img src="./assets/ui/maps/map_ruinas.png" alt="" class="ui-icon w-5 h-5">
-              <span data-map-short="ruinas" class="text-[8px] font-bold leading-none truncate w-full text-center">Ruinas</span>
-            </button>
-          </div>
-          <p id="skirmishMapDesc" class="text-[10px] text-[#fdf6e3] bg-[#2c1a0e]/55 border border-[#c88d3a]/45 rounded-xl font-semibold text-center leading-tight mt-1.5 py-1 px-2 truncate">
-            Pradera: Campo abierto sin obstáculos.
-          </p>
         </div>
 
         <!-- Zona de borrado al arrastrar una tropa durante preparación -->
@@ -283,32 +271,6 @@
             </button>
           </div>
 
-          <div id="mapSelectGroup" class="flex flex-col gap-1.5">
-            <span data-i18n="drawer_map_label" class="text-[10px] font-bold uppercase tracking-wider text-amber-200/80">Mapa (solo en preparación)</span>
-            <div id="drawerMapPills" class="grid grid-cols-5 gap-1">
-              <button data-map="pradera" class="drawer-map-pill map-pill-active flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 rounded-xl bg-[#e6d1a4] text-[#3d210e] border-2 border-[#2b170b]">
-                <img src="./assets/ui/maps/map_pradera.png" alt="" class="ui-icon w-5 h-5">
-                <span data-map-short="pradera" class="text-[8px] font-bold leading-none truncate w-full text-center">Pradera</span>
-              </button>
-              <button data-map="puentes" class="drawer-map-pill flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 rounded-xl bg-[#e6d1a4] text-[#3d210e] border-2 border-[#2b170b]">
-                <img src="./assets/ui/maps/map_puentes.png" alt="" class="ui-icon w-5 h-5">
-                <span data-map-short="puentes" class="text-[8px] font-bold leading-none truncate w-full text-center">Puentes</span>
-              </button>
-              <button data-map="bosque" class="drawer-map-pill flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 rounded-xl bg-[#e6d1a4] text-[#3d210e] border-2 border-[#2b170b]">
-                <img src="./assets/ui/maps/map_bosque.png" alt="" class="ui-icon w-5 h-5">
-                <span data-map-short="bosque" class="text-[8px] font-bold leading-none truncate w-full text-center">Bosque</span>
-              </button>
-              <button data-map="colina" class="drawer-map-pill flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 rounded-xl bg-[#e6d1a4] text-[#3d210e] border-2 border-[#2b170b]">
-                <img src="./assets/ui/maps/map_colina.png" alt="" class="ui-icon w-5 h-5">
-                <span data-map-short="colina" class="text-[8px] font-bold leading-none truncate w-full text-center">Colina</span>
-              </button>
-              <button data-map="ruinas" class="drawer-map-pill flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 rounded-xl bg-[#e6d1a4] text-[#3d210e] border-2 border-[#2b170b]">
-                <img src="./assets/ui/maps/map_ruinas.png" alt="" class="ui-icon w-5 h-5">
-                <span data-map-short="ruinas" class="text-[8px] font-bold leading-none truncate w-full text-center">Ruinas</span>
-              </button>
-            </div>
-          </div>
-
           <div class="grid grid-cols-2 gap-1.5">
             <button id="speedBtn" class="ts-paper-btn-sm font-game text-xs py-0.5 flex items-center justify-center gap-1 leading-none">
               <img src="./assets/ui/controls/icon_play.png" alt="" class="ui-icon w-3.5 h-3.5">
@@ -366,6 +328,25 @@
           <p id="perkModalSub" class="text-[11px] text-[#fdf6e3] bg-[#2c1a0e]/45 border border-[#c88d3a]/40 rounded-xl px-2 py-1 mb-2.5">Tus tropas recuperan +20% vida. Elige 1 mejora:</p>
           <div id="perkChoicesList" class="flex flex-col gap-2 text-left"></div>
         </div>
+      </div>
+
+      <!-- Cortina de transición Iris / Viñeta medieval (GPU SVG mask) -->
+      <div id="modeTransitionCurtain" class="mode-transition-curtain pointer-events-none absolute inset-0 z-[75] overflow-hidden">
+        <svg class="w-full h-full block" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <radialGradient id="irisShade" cx="50%" cy="50%" r="65%">
+              <stop offset="0%" stop-color="#113138" />
+              <stop offset="100%" stop-color="#07171b" />
+            </radialGradient>
+            <mask id="irisMask">
+              <rect x="-25" y="-25" width="150" height="150" fill="white" />
+              <circle cx="50" cy="50" r="74" fill="black" class="iris-mask-circle" />
+            </mask>
+          </defs>
+          <rect x="-25" y="-25" width="150" height="150" fill="url(#irisShade)" mask="url(#irisMask)" />
+          <circle cx="50" cy="50" r="74" fill="none" stroke="#c88d3a" stroke-opacity="0.78" stroke-width="0.9" class="iris-ring-circle" />
+          <circle cx="50" cy="50" r="72.4" fill="none" stroke="#07171b" stroke-opacity="0.55" stroke-width="1.4" class="iris-ring-circle" />
+        </svg>
       </div>
 
       <!-- =============================================================== -->
@@ -500,6 +481,32 @@
             <span id="achModalCount" class="font-game text-xs text-amber-200 shrink-0">0 / 15</span>
           </div>
           <div id="achModalList" class="flex-1 overflow-y-auto no-scrollbar flex flex-col gap-2 pr-0.5"></div>
+        </div>
+      </div>
+
+      <!-- Modal Mesa de Guerra: Selector de Campo de Batalla (sobre el mapa en vivo) -->
+      <div id="skirmishMapModal" class="hidden modal-backdrop-fade absolute inset-0 bg-[#0e2e33]/48 backdrop-blur-[1.5px] z-[55] flex items-center justify-center p-3">
+        <div class="ts-wood-table animate-pop relative w-full max-w-[356px] px-1 py-1 overflow-visible">
+          <div class="ts-ribbon-blue w-[112%] -ml-[6%] min-h-[46px] flex items-center justify-center px-2 mb-1.5">
+            <span data-i18n="map_picker_title" class="font-game text-xs sm:text-sm text-[#fdf6e3] tracking-wide drop-shadow-[0_2px_0_rgba(18,24,33,0.9)] -mt-0.5 uppercase whitespace-nowrap">Elige Campo de Batalla</span>
+          </div>
+          <div id="skirmishMapList" class="flex flex-col gap-1 mb-2">
+            <!-- Generado dinámicamente por hud.syncMapSelectors -->
+          </div>
+          <!-- Selector de Dificultad (Escaramuza / Supervivencia) -->
+          <div class="border-t-2 border-[#3b2110]/70 pt-1.5 mb-2">
+            <div data-i18n="diff_label" class="font-game text-[10px] uppercase tracking-wider text-amber-200/90 text-center mb-1">Dificultad</div>
+            <div id="skirmishDiffRow" class="grid grid-cols-3 gap-1.5">
+              <button type="button" data-diff="easy" data-i18n="diff_easy" class="skirmish-diff-btn ts-diff-pill ts-diff-idle font-game text-[11px] leading-none">Recluta</button>
+              <button type="button" data-diff="normal" data-i18n="diff_normal" class="skirmish-diff-btn ts-diff-pill ts-diff-blue font-game text-[11px] leading-none">Capitán</button>
+              <button type="button" data-diff="hard" data-i18n="diff_hard" class="skirmish-diff-btn ts-diff-pill ts-diff-idle font-game text-[11px] leading-none">Leyenda</button>
+            </div>
+            <div id="skirmishDiffDesc" class="text-[9.5px] text-amber-100/90 text-center mt-1.5 bg-[#2c1a0e]/55 rounded-lg py-0.5 px-2 border border-[#c88d3a]/30 truncate">Batalla equilibrada estándar (100%)</div>
+          </div>
+          <button id="skirmishMapConfirmBtn" type="button" class="ts-btn-blue font-game text-sm py-0.5 text-[#fdf6e3] w-full flex items-center justify-center gap-1.5">
+            <img src="./assets/ui/icons/icon_sword.png" alt="" class="ui-icon w-4 h-4 shrink-0">
+            <span data-i18n="map_picker_deploy" class="drop-shadow-[0_1.5px_0_rgba(18,24,33,0.75)]">¡DESPLEGAR AQUÍ!</span>
+          </button>
         </div>
       </div>
 
@@ -771,16 +778,17 @@
         </div>
       </div>
       <!-- =============================================================== -->
-      <div id="mpModal" class="hidden absolute inset-0 bg-[#0e2e33]/80 backdrop-blur-sm flex items-center justify-center p-4 z-50 overflow-y-auto">
+      <div id="mpModal" class="hidden modal-backdrop-fade absolute inset-0 bg-[#0e2e33]/80 backdrop-blur-sm flex items-center justify-center p-4 z-50 overflow-y-auto">
         <div class="ts-wood-table animate-pop max-w-[355px] w-full px-1.5 py-1.5 text-[#fdf6e3] my-auto">
-          <div class="flex items-center justify-between mb-3 border-b-2 border-[#3b2110]/70 pb-2">
-            <h2 class="font-game text-base sm:text-lg text-[#fdf6e3] drop-shadow-[0_1.5px_0_rgba(18,24,33,0.85)] flex items-center gap-2">
-              <img src="./assets/ui/icons/battle_gear.png" alt="" class="ui-icon w-6 h-6 drop-shadow-[0_1.5px_1px_rgba(0,0,0,0.45)]">
-              <span data-i18n="mp_title">Multijugador 1v1</span>
-            </h2>
+          <div class="flex items-center justify-between gap-2 mb-3 border-b-2 border-[#3b2110]/70 pb-2">
             <button id="closeMpModalBtn" class="ts-icon-btn shrink-0" title="Volver">
               <img id="closeMpModalIcon" src="./assets/ui/controls/icon_back.png" alt="Volver" class="ui-icon w-5 h-5">
             </button>
+            <h2 class="font-game text-base sm:text-lg text-[#fdf6e3] drop-shadow-[0_1.5px_0_rgba(18,24,33,0.85)] flex items-center justify-center gap-2 flex-1 min-w-0">
+              <img src="./assets/ui/icons/battle_gear.png" alt="" class="ui-icon w-6 h-6 drop-shadow-[0_1.5px_1px_rgba(0,0,0,0.45)] shrink-0">
+              <span data-i18n="mp_title" class="truncate">Multijugador 1v1</span>
+            </h2>
+            <span class="w-7 shrink-0" aria-hidden="true"></span>
           </div>
 
           <!-- Vista: Sin sala -->
@@ -893,8 +901,13 @@
           </div>
         </section>
 
-        <!-- Sinergias y Atajos -->
+        <!-- Bonificaciones, Sinergias y Atajos -->
         <section class="parchment-card rounded-2xl p-3.5 flex-1 flex flex-col gap-3">
+          <div id="sideBonusesSection" class="hidden border-b-2 border-[#c9ad79] pb-2.5">
+            <span data-i18n="bonuses_title" class="text-[10px] font-bold uppercase tracking-wider text-[#7a4b2a] block mb-1.5">Bonificaciones de batalla</span>
+            <div id="sideBonusesList" class="flex flex-col gap-1.5 text-xs"></div>
+          </div>
+
           <div>
             <span data-i18n="synergies_title" class="text-[10px] font-bold uppercase tracking-wider text-[#7a4b2a] block mb-1.5">Sinergias del mazo</span>
             <div id="sideSynergyList" class="flex flex-col gap-1.5 text-xs"></div>

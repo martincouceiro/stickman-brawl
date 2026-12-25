@@ -128,13 +128,17 @@ export function spawnUnit(state, typeId, team, x, y, options = {}) {
       const bossHpMult = typeId === 'escudero' ? 3.2 : 4.0;
       if (state.defense.isEndless) {
         const scales = getEndlessEnemyScales(state.defense.wave);
-        hp = Math.round(hp * scales.hpScale * (isBoss ? bossHpMult : 1));
+        const diffMult = state.difficulty === 'easy' ? 0.82 : (state.difficulty === 'hard' ? 1.22 : 1);
+        hp = Math.round(hp * scales.hpScale * diffMult * (isBoss ? bossHpMult : 1));
       } else {
         const stage = getStageDef(state.defense.stageId);
         const heroicMult = state.defense.challengeMode === 'heroic' ? 1.22 : 1;
         hp = Math.round(hp * stage.hpScale * heroicMult * (isBoss ? bossHpMult : 1));
       }
     }
+  } else if (!state.multiplayer && team === 'red') {
+    const diffMult = state.difficulty === 'easy' ? 0.85 : (state.difficulty === 'hard' ? 1.18 : 1);
+    hp = Math.round(hp * diffMult);
   }
   const paths = state.gameMode === 'defense' && team === 'red' ? DEFENSE_PATHS[state.currentMap] : null;
   const unitId = state.nextUnitId++;
@@ -194,7 +198,7 @@ export function findValidRedSpawn(state, isRanged) {
 }
 
 export function spawnRedPrepArmy(state) {
-  let budget = 14;
+  let budget = state.difficulty === 'easy' ? 11 : (state.difficulty === 'hard' ? 18 : 14);
   const presets = [
     ['escudero', 'escudero', 'arquero', 'arquero', 'mago', 'espadachin', 'espadachin'],
     ['espadachin', 'espadachin', 'espadachin', 'espadachin', 'asesino', 'lancero', 'lancero', 'curandero'],
@@ -504,13 +508,16 @@ function performAttack(state, u, target, def, syn, isBanner, callbacks) {
       const bossDmgMult = u.type === 'mago' ? 1.35 : 1.7;
       if (state.defense.isEndless) {
         const scales = getEndlessEnemyScales(state.defense.wave);
-        dmgMult = scales.dmgScale * (u.isBoss ? bossDmgMult : 1);
+        const diffMult = state.difficulty === 'easy' ? 0.82 : (state.difficulty === 'hard' ? 1.22 : 1);
+        dmgMult = scales.dmgScale * diffMult * (u.isBoss ? bossDmgMult : 1);
       } else {
         const stage = getStageDef(state.defense.stageId);
         const heroicDmgMult = state.defense.challengeMode === 'heroic' ? 1.22 : 1;
         dmgMult = stage.dmgScale * heroicDmgMult * (u.isBoss ? bossDmgMult : 1);
       }
     }
+  } else if (!state.multiplayer && u.team === 'red') {
+    dmgMult = state.difficulty === 'easy' ? 0.85 : (state.difficulty === 'hard' ? 1.18 : 1);
   }
   const scaledDmg = Math.round(def.dmg * dmgMult);
 
@@ -1003,8 +1010,11 @@ export function updateSimulation(state, dt, callbacks = {}) {
     // Economy: +0.5 gold/sec in Skirmish/1v1 (in Defend the Tower only kills + wave clear)
     if (state.gameMode !== 'defense') {
       const prevBlueInt = Math.floor(state.blueGold);
+      const redGoldRate = !state.multiplayer
+        ? (state.difficulty === 'easy' ? 0.38 : (state.difficulty === 'hard' ? 0.65 : 0.5))
+        : 0.5;
       state.blueGold = Math.min(25, state.blueGold + 0.5 * stepDt);
-      state.redGold = Math.min(25, state.redGold + 0.5 * stepDt);
+      state.redGold = Math.min(25, state.redGold + redGoldRate * stepDt);
       if (Math.floor(state.blueGold) !== prevBlueInt && callbacks.onHudChange) {
         callbacks.onHudChange();
       }
@@ -1023,7 +1033,9 @@ export function updateSimulation(state, dt, callbacks = {}) {
           const pos = findValidRedSpawn(state, isRanged);
           spawnUnit(state, pick, 'red', pos.x, pos.y);
           recalculateSynergies(state, callbacks.onSynergiesChange);
-          state.aiSpawnTimer = 2.3 + Math.random() * 1.7;
+          const baseDelay = state.difficulty === 'easy' ? 3.0 : (state.difficulty === 'hard' ? 1.7 : 2.3);
+          const jitter = state.difficulty === 'easy' ? 2.0 : (state.difficulty === 'hard' ? 1.3 : 1.7);
+          state.aiSpawnTimer = baseDelay + Math.random() * jitter;
         }
       }
     }

@@ -12,7 +12,9 @@ import { Sound } from '../systems/sound.js';
 import { getUnitSvg } from '../render/icons.js';
 import {
   CAMPAIGN_STAGES,
+  DEFENSE_PERKS,
   getStageDef,
+  getKingdomBonuses,
   loadCampaignProgress,
   getMaxCampaignStars,
   getTotalCampaignStars,
@@ -25,9 +27,9 @@ import {
   tMap,
   tUnit,
   tSynergy,
+  tPerk,
   tStageName,
-  tWaveTitle,
-  tWavePreview
+  tWaveTitle
 } from '../systems/i18n.js';
 import { getEndlessWaveDef } from '../core/endless.js';
 
@@ -71,13 +73,99 @@ export function createHudController(deps) {
 
   function syncMapSelectors(mapKey) {
     document.getElementById('mapLegend').innerHTML = renderMapLegendHtml(mapKey);
-    const skirmishDesc = document.getElementById('skirmishMapDesc');
-    if (skirmishDesc) {
-      skirmishDesc.textContent = tMap(mapKey).legend;
+
+    const listEl = document.getElementById('skirmishMapList');
+    if (listEl) {
+      const MAP_BADGE_BG = {
+        pradera: 'from-[#4f8f7a] to-[#2e6253]',
+        puentes: 'from-[#4b8ea0] to-[#2c6173]',
+        bosque: 'from-[#3f7a4d] to-[#244e2f]',
+        colina: 'from-[#d9a648] to-[#9b6a21]',
+        ruinas: 'from-[#8c6b54] to-[#573e2e]'
+      };
+      const keys = Object.keys(MAPS);
+      listEl.innerHTML = '';
+      keys.forEach((k) => {
+        const m = MAPS[k];
+        const meta = tMap(k);
+        const active = k === mapKey;
+        const rawDesc = meta.legend.includes(':') ? meta.legend.split(':').slice(1).join(':').trim() : meta.legend;
+        const badgeBg = MAP_BADGE_BG[k] || 'from-[#4f8f7a] to-[#2e6253]';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.map = k;
+        btn.className = `skirmish-map-pill w-full flex items-center gap-2 text-left px-0.5 py-0 map-ts-paper ${active ? 'map-ts-paper-glow' : 'map-ts-paper-dim'}`;
+        btn.innerHTML = `
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-b ${badgeBg} border-2 ${active ? 'border-[#fbbf24] ring-1 ring-[#231d19]' : 'border-[#231d19]'} shadow-[inset_0_1px_0_rgba(255,255,255,0.4)] flex items-center justify-center shrink-0">
+            <img src="${m.icon}" class="ui-icon w-5 h-5" alt="">
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center justify-between gap-1">
+              <span class="font-game text-xs font-extrabold text-[#2b170b] truncate">${meta.name}</span>
+              <span class="text-[8.5px] font-bold px-1.5 py-0.5 rounded ${active ? 'bg-[#2f7588] text-white' : 'bg-[#3a200f]/12 text-[#6e4526]'} shrink-0">${active ? '✓ ' : ''}${t(`map_tag_${k}`)}</span>
+            </div>
+            <div class="text-[9.5px] font-semibold text-[#6b4426] leading-tight truncate">${rawDesc}</div>
+          </div>
+        `;
+        btn.addEventListener('click', () => {
+          Sound.init();
+          if (typeof deps.onSelectMap === 'function') deps.onSelectMap(k);
+        });
+        listEl.appendChild(btn);
+      });
     }
-    document.querySelectorAll('.skirmish-map-pill, .drawer-map-pill').forEach((btn) => {
-      btn.classList.toggle('map-pill-active', btn.dataset.map === mapKey);
+  }
+
+  let mapPickerCloseTimer = null;
+
+  function syncDifficultyButtons() {
+    const diff = state.difficulty || 'normal';
+    const DIFF_CLS = {
+      easy: 'ts-diff-emerald',
+      normal: 'ts-diff-blue',
+      hard: 'ts-diff-red'
+    };
+    document.querySelectorAll('.skirmish-diff-btn').forEach((btn) => {
+      const key = btn.dataset.diff;
+      const active = key === diff;
+      btn.className = `skirmish-diff-btn ts-diff-pill font-game text-[11px] leading-none ${active ? (DIFF_CLS[key] || 'ts-diff-blue') : 'ts-diff-idle'}`;
     });
+    const descEl = document.getElementById('skirmishDiffDesc');
+    if (descEl) {
+      descEl.textContent = t(`diff_desc_${diff}`);
+    }
+  }
+
+  function openMapPicker() {
+    const modal = document.getElementById('skirmishMapModal');
+    if (!modal) return;
+    if (mapPickerCloseTimer) {
+      clearTimeout(mapPickerCloseTimer);
+      mapPickerCloseTimer = null;
+    }
+    syncMapSelectors(state.currentMap);
+    syncDifficultyButtons();
+    modal.classList.remove('modal-closing', 'hidden');
+    updateHUD();
+  }
+
+  function closeMapPicker(immediate = false) {
+    const modal = document.getElementById('skirmishMapModal');
+    if (!modal || modal.classList.contains('hidden')) return;
+    if (immediate) {
+      modal.classList.remove('modal-closing');
+      modal.classList.add('hidden');
+      updateHUD();
+      return;
+    }
+    modal.classList.add('modal-closing');
+    if (mapPickerCloseTimer) clearTimeout(mapPickerCloseTimer);
+    mapPickerCloseTimer = setTimeout(() => {
+      modal.classList.add('hidden');
+      modal.classList.remove('modal-closing');
+      mapPickerCloseTimer = null;
+      updateHUD();
+    }, 140);
   }
 
   function updateUnitInspector() {
@@ -182,6 +270,206 @@ export function createHudController(deps) {
     }
   }
 
+  function collectActiveBattleBonuses() {
+    const perks = [];
+    const kingdom = [];
+    if (state.gameMode !== 'defense' || !state.defense) return { perks, kingdom };
+
+    const applied = state.defense.appliedPerks || {};
+    const perkById = Object.fromEntries(DEFENSE_PERKS.map((p) => [p.id, p]));
+    const persistentIds = ['troop_dmg', 'troop_hp', 'tower_power', 'repair'];
+
+    for (const id of persistentIds) {
+      const count = applied[id] || 0;
+      if (count <= 0) continue;
+      const def = perkById[id];
+      const pText = tPerk(id);
+      let shortLabel = pText.name;
+      let detail = pText.desc;
+      if (id === 'troop_dmg') {
+        const pct = Math.round(((state.defense.troopDmgMult || 1) - 1) * 100);
+        shortLabel = `+${pct}% DMG`;
+        detail = t('bonus_troop_dmg', { pct });
+      } else if (id === 'troop_hp') {
+        const pct = Math.round(((state.defense.troopHpMult || 1) - 1) * 100);
+        shortLabel = `+${pct}% HP`;
+        detail = t('bonus_troop_hp', { pct });
+      } else if (id === 'tower_power') {
+        const towerWord = getLang() === 'en' ? 'Tower' : 'Torre';
+        shortLabel = count > 1 ? `${towerWord} ×${count}` : `${towerWord} +50%`;
+        detail = t('bonus_tower_stats', { dmg: state.defense.towerDmg, rate: state.defense.towerRate });
+      } else if (id === 'repair') {
+        const hp = count * 35;
+        shortLabel = `+${hp} HP`;
+        detail = t('bonus_tower_maxhp', { hp });
+      }
+      perks.push({
+        id,
+        count,
+        iconSrc: def?.iconSrc || './assets/ui/icons/spellbook.png',
+        name: pText.name,
+        shortLabel,
+        detail
+      });
+    }
+
+    if (!state.defense.isEndless) {
+      const kb = getKingdomBonuses();
+      if (kb.towerHpBonus > 0) {
+        kingdom.push({
+          iconSrc: './assets/ui/icons/guard_shield.png',
+          detail: t('bonus_kb_tower_hp', { hp: kb.towerHpBonus })
+        });
+      }
+      if (kb.towerDmgMult > 1) {
+        kingdom.push({
+          iconSrc: './assets/ui/icons/raining_arrows.png',
+          detail: t('bonus_kb_tower_dmg', { pct: Math.round((kb.towerDmgMult - 1) * 100) })
+        });
+      }
+      if (kb.meleeHpMult > 1) {
+        kingdom.push({
+          iconSrc: './assets/ui/icons/plate_armor.png',
+          detail: t('bonus_kb_melee', { pct: Math.round((kb.meleeHpMult - 1) * 100) })
+        });
+      }
+      if (kb.archerDmgMult > 1) {
+        kingdom.push({
+          iconSrc: './assets/ui/icons/raining_arrows.png',
+          detail: t('bonus_kb_archer', { pct: Math.round((kb.archerDmgMult - 1) * 100) })
+        });
+      }
+      if (kb.magicHealMult > 1) {
+        kingdom.push({
+          iconSrc: './assets/ui/icons/healing.png',
+          detail: t('bonus_kb_magic', { pct: Math.round((kb.magicHealMult - 1) * 100) })
+        });
+      }
+      const upgradedUnits = Object.values(kb.unitMults || {}).filter((m) => m.hp > 1 || m.dmg > 1).length;
+      if (upgradedUnits > 0) {
+        kingdom.push({
+          iconSrc: './assets/ui/icons/enchanted_sword.png',
+          detail: t('bonus_kb_units', { n: upgradedUnits })
+        });
+      }
+    }
+
+    return { perks, kingdom };
+  }
+
+  function buildBonusesDetailHtml(perks, kingdom) {
+    const blocks = [];
+    if (perks.length > 0) {
+      blocks.push(`
+        <div>
+          <div class="text-[9.5px] font-bold uppercase tracking-wider text-[#7a4b2a] mb-1">${t('bonuses_perks_group')}</div>
+          <div class="flex flex-col gap-1">
+            ${perks
+              .map(
+                (p) => `
+              <div class="flex items-center gap-2 px-2 py-1 rounded-xl bg-amber-300/35 border border-amber-700/60 text-[#2c1a0e]">
+                <img src="${p.iconSrc}" alt="" class="ui-icon w-4 h-4 shrink-0">
+                <div class="min-w-0 flex-1">
+                  <div class="font-game text-[11px] leading-tight flex items-center gap-1">
+                    <span class="truncate">${p.name}</span>
+                    ${p.count > 1 ? `<span class="px-1 py-0.2 rounded bg-[#3a200f] text-amber-200 text-[9px] leading-none">×${p.count}</span>` : ''}
+                  </div>
+                  <div class="text-[10px] text-[#5c391d] leading-snug">${p.detail}</div>
+                </div>
+              </div>`
+              )
+              .join('')}
+          </div>
+        </div>`);
+    }
+    if (kingdom.length > 0) {
+      blocks.push(`
+        <div>
+          <div class="text-[9.5px] font-bold uppercase tracking-wider text-[#7a4b2a] mb-1">${t('bonuses_kingdom_group')}</div>
+          <div class="flex flex-col gap-1">
+            ${kingdom
+              .map(
+                (k) => `
+              <div class="flex items-center gap-2 px-2 py-1 rounded-xl bg-[#ead8b1] border border-[#c4a56e] text-[#2c1a0e]">
+                <img src="${k.iconSrc}" alt="" class="ui-icon w-4 h-4 shrink-0">
+                <span class="text-[10.5px] font-semibold leading-snug">${k.detail}</span>
+              </div>`
+              )
+              .join('')}
+          </div>
+        </div>`);
+    }
+    return blocks.join('');
+  }
+
+  function renderBattleBonuses(hideOverlay = false) {
+    const bar = document.getElementById('bonusesBar');
+    const popover = document.getElementById('bonusesPopover');
+    const popoverList = document.getElementById('bonusesPopoverList');
+    const sideSection = document.getElementById('sideBonusesSection');
+    const sideList = document.getElementById('sideBonusesList');
+
+    const { perks, kingdom } = collectActiveBattleBonuses();
+    const total = perks.length + kingdom.length;
+
+    if (bar) {
+      if (hideOverlay || total === 0) {
+        bar.innerHTML = '';
+        bar.classList.add('hidden');
+        if (popover) popover.classList.add('hidden');
+      } else {
+        bar.classList.remove('hidden');
+        const pills = perks.map(
+          (p) => `
+            <button type="button" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#2c1a0e]/88 hover:bg-[#3d2312] text-amber-100 text-[10px] font-bold border border-[#d4a353]/80 shadow-md transition-transform active:scale-95" title="${p.name}: ${p.detail}">
+              <img src="${p.iconSrc}" alt="" class="ui-icon w-3.5 h-3.5 shrink-0">
+              <span>${p.shortLabel}</span>
+              ${p.count > 1 ? `<span class="text-[9px] text-amber-300 font-game">×${p.count}</span>` : ''}
+            </button>`
+        );
+        if (kingdom.length > 0) {
+          pills.push(`
+            <button type="button" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#3b2509]/88 hover:bg-[#52330c] text-amber-200 text-[10px] font-bold border border-amber-400/80 shadow-md transition-transform active:scale-95" title="${t('bonuses_kingdom_group')}">
+              <img src="./assets/ui/icons/crown_medal.png" alt="" class="ui-icon w-3.5 h-3.5 shrink-0">
+              <span>${t('bonuses_kingdom_pill')} (${kingdom.length})</span>
+            </button>`);
+        }
+        bar.innerHTML = pills.join('');
+      }
+    }
+
+    const detailHtml = total > 0 ? buildBonusesDetailHtml(perks, kingdom) : '';
+    if (popoverList) popoverList.innerHTML = detailHtml;
+    if (sideSection && sideList) {
+      sideSection.classList.toggle('hidden', total === 0);
+      sideList.innerHTML = detailHtml;
+    }
+  }
+
+  const bonusesBarEl = document.getElementById('bonusesBar');
+  const bonusesPopoverEl = document.getElementById('bonusesPopover');
+  const closeBonusesPopoverBtn = document.getElementById('closeBonusesPopoverBtn');
+  if (bonusesBarEl && bonusesPopoverEl) {
+    bonusesBarEl.addEventListener('click', (e) => {
+      e.stopPropagation();
+      Sound.play('click');
+      bonusesPopoverEl.classList.toggle('hidden');
+    });
+  }
+  if (closeBonusesPopoverBtn && bonusesPopoverEl) {
+    closeBonusesPopoverBtn.addEventListener('click', () => {
+      Sound.play('click');
+      bonusesPopoverEl.classList.add('hidden');
+    });
+  }
+  if (typeof document !== 'undefined' && bonusesPopoverEl) {
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !bonusesPopoverEl.classList.contains('hidden')) {
+        bonusesPopoverEl.classList.add('hidden');
+      }
+    });
+  }
+
   function updateUnitButtonStyles() {
     const selDef = UNIT_TYPES[state.selectedUnitType];
     const synergyPeers = selDef ? selDef.synergiesWith : [];
@@ -240,9 +528,7 @@ export function createHudController(deps) {
 
     const fightBtn = document.getElementById('fightBtn');
     const phaseBadge = document.getElementById('phaseBadge');
-    const drawerMapBtns = document.querySelectorAll('.drawer-map-pill');
     const mapLegend = document.getElementById('mapLegend');
-    const skirmishMapBar = document.getElementById('skirmishMapBar');
     const speedBtn = document.getElementById('speedBtn');
     const pauseBtn = document.getElementById('pauseBtn');
     const resetBtn = document.getElementById('resetBtn');
@@ -252,35 +538,30 @@ export function createHudController(deps) {
     pauseBtn.disabled = isGuest;
     resetBtn.disabled = isGuest;
 
-    const mapSelectGroup = document.getElementById('mapSelectGroup');
     const drawerCampaignBtn = document.getElementById('drawerCampaignBtn');
-    const allowMapChange = !isDefense || (isEndless && state.defense.wave === 1 && state.phase === 'prep');
-    if (mapSelectGroup) mapSelectGroup.classList.toggle('hidden', !allowMapChange);
     if (drawerCampaignBtn) drawerCampaignBtn.classList.toggle('hidden', !isDefense || isEndless);
 
     const inHomeOverlay = !document.getElementById('homeOverlay').classList.contains('hidden');
     const inCampOverlay = !document.getElementById('campaignOverlay').classList.contains('hidden');
+    const mapModalOpen = !document.getElementById('skirmishMapModal')?.classList.contains('hidden');
 
     if (state.phase === 'prep') {
-      fightBtn.classList.toggle('hidden', inHomeOverlay || inCampOverlay);
+      fightBtn.classList.toggle('hidden', inHomeOverlay || inCampOverlay || mapModalOpen);
       phaseBadge.classList.add('hidden');
-      drawerMapBtns.forEach((b) => { b.disabled = isGuest || !allowMapChange; });
-
-      const showSkirmishPicker = allowMapChange && !isGuest;
-      if (skirmishMapBar) skirmishMapBar.classList.toggle('hidden', !showSkirmishPicker);
-      mapLegend.classList.toggle('hidden', showSkirmishPicker);
+      const showLegend = (isDefense || Boolean(state.multiplayer)) && !inHomeOverlay && !inCampOverlay && !mapModalOpen;
+      mapLegend.classList.toggle('hidden', !showLegend);
 
       const compact = window.innerWidth < 380;
       if (isEndless) {
         const eDef = getEndlessWaveDef(state.defense.wave, getLang());
         fightBtn.innerHTML = `<img src="./assets/ui/icons/icon_shield.png" alt="" class="ui-icon w-4 h-4"><span>${compact ? t('wave_btn_compact', { n: state.defense.wave }) : t('wave_btn', { n: state.defense.wave })}</span>`;
-        mapLegend.innerHTML = `<img src="${MAPS[state.currentMap].icon}" alt="" class="ui-icon w-4 h-4 shrink-0"><span class="truncate">${t('map_legend_endless', { w: state.defense.wave, title: eDef.title, preview: eDef.preview })}</span>`;
+        mapLegend.innerHTML = `<img src="${MAPS[state.currentMap].icon}" alt="" class="ui-icon w-4 h-4 shrink-0"><span class="truncate">${t('map_legend_endless', { w: state.defense.wave, title: eDef.title })}</span>`;
         mpStatusBanner.classList.add('hidden');
       } else if (isDefense) {
         const stage = getStageDef(state.defense.stageId);
         const waveIdx = Math.min(state.defense.wave - 1, stage.waves.length - 1);
         fightBtn.innerHTML = `<img src="./assets/ui/icons/icon_shield.png" alt="" class="ui-icon w-4 h-4"><span>${compact ? t('wave_btn_compact', { n: state.defense.wave }) : t('wave_btn', { n: state.defense.wave })}</span>`;
-        mapLegend.innerHTML = `<img src="${MAPS[state.currentMap].icon}" alt="" class="ui-icon w-4 h-4 shrink-0"><span class="truncate">${t('map_legend_defense', { id: stage.id, w: state.defense.wave, max: stage.waves.length, title: tWaveTitle(stage, waveIdx), preview: tWavePreview(stage, waveIdx) })}</span>`;
+        mapLegend.innerHTML = `<img src="${MAPS[state.currentMap].icon}" alt="" class="ui-icon w-4 h-4 shrink-0"><span class="truncate">${t('map_legend_defense', { id: stage.id, w: state.defense.wave, max: stage.waves.length, title: tWaveTitle(stage, waveIdx) })}</span>`;
         mpStatusBanner.classList.add('hidden');
       } else if (state.multiplayer) {
         const amIReady = state.ready[myTeam];
@@ -296,7 +577,6 @@ export function createHudController(deps) {
         else mpStatusBanner.textContent = statusText;
       } else {
         fightBtn.innerHTML = `<img src="./assets/ui/icons/icon_sword.png" alt="" class="ui-icon w-4 h-4"><span>${compact ? t('fight_btn_compact') : t('fight_btn')}</span>`;
-        mapLegend.innerHTML = renderMapLegendHtml(state.currentMap);
         mpStatusBanner.classList.add('hidden');
       }
     } else {
@@ -306,13 +586,12 @@ export function createHudController(deps) {
         state.phase === 'battle'
           ? isDefense ? t('phase_wave', { n: state.defense.wave }) : t('phase_combat')
           : t('phase_end');
-      drawerMapBtns.forEach((b) => { b.disabled = true; });
-      if (skirmishMapBar) skirmishMapBar.classList.add('hidden');
       mapLegend.classList.add('hidden');
       mpStatusBanner.classList.add('hidden');
     }
 
     updateUnitButtonStyles();
+    renderBattleBonuses(inHomeOverlay || inCampOverlay || mapModalOpen);
     Sound.setMusicMood(!inHomeOverlay && !inCampOverlay && state.phase === 'battle' ? 'battle' : 'calm');
   }
 
@@ -514,8 +793,12 @@ export function createHudController(deps) {
     showToast,
     renderMapLegendHtml,
     syncMapSelectors,
+    syncDifficultyButtons,
+    openMapPicker,
+    closeMapPicker,
     updateUnitInspector,
     renderSynergyBadges,
+    renderBattleBonuses,
     updateUnitButtonStyles,
     updateHUD,
     showVictoryBanner,

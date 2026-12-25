@@ -57,7 +57,12 @@ const hud = createHudController({
   getMyTeam: () => mp.getMyTeam(),
   getMyGold: () => mp.getMyGold(),
   getNetRole: () => mp.net.role,
-  onSelectUnit: (typeId) => input.selectUnit(typeId)
+  onSelectUnit: (typeId) => input.selectUnit(typeId),
+  onSelectMap: (mapKey) => {
+    state.currentMap = mapKey;
+    hud.syncMapSelectors(mapKey);
+    resetGame();
+  }
 });
 
 const mp = createMultiplayerController({
@@ -99,7 +104,8 @@ const campaign = createCampaignController({
   showHomeOverlay: () => showHomeOverlay(),
   resetGame: () => resetGame(),
   openBuildingModal: (id) => upgrades.openBuildingModal(id),
-  closeBuildingModal: () => upgrades.closeBuildingModal()
+  closeBuildingModal: () => upgrades.closeBuildingModal(),
+  transitionScreen: (fn) => runModeTransition(fn)
 });
 
 const input = createInputController({
@@ -134,6 +140,38 @@ function updateHomeEndlessBadge() {
 // =========================================================================
 // HOME OVERLAY, MENU DRAWER & SETTINGS
 // =========================================================================
+let isModeTransitioning = false;
+function runModeTransition(onSwap) {
+  const curtain = document.getElementById('modeTransitionCurtain');
+  if (!curtain) {
+    onSwap();
+    return;
+  }
+  if (isModeTransitioning) return;
+  isModeTransitioning = true;
+  curtain.classList.remove('opening', 'active');
+  curtain.classList.add('running');
+  // Force reflow so the iris starts fully open before closing
+  void curtain.offsetWidth;
+  curtain.classList.add('active');
+  setTimeout(() => {
+    try {
+      onSwap();
+    } finally {
+      setTimeout(() => {
+        curtain.classList.add('opening');
+        requestAnimationFrame(() => {
+          curtain.classList.remove('active');
+          setTimeout(() => {
+            curtain.classList.remove('running', 'opening');
+            isModeTransitioning = false;
+          }, 350);
+        });
+      }, 55);
+    }
+  }, 310);
+}
+
 function showHomeOverlay() {
   closeMenuDrawer();
   input.clearUnitSelectionAndDrag();
@@ -410,34 +448,64 @@ function setupEvents() {
   input.bindCanvasEvents();
   bindLogoInteraction();
 
-  // Quick map selector in Skirmish prep
-  document.querySelectorAll('.skirmish-map-pill').forEach((btn) => {
+  // Pre-match War-Table battlefield modal (over live arena preview)
+  function enterModeWithMapPicker(mode) {
+    runModeTransition(() => {
+      if (state.multiplayer) mp.leaveMultiplayerToSolo();
+      if (mode === 'endless') {
+        state.gameMode = 'defense';
+        state.defense.isEndless = true;
+        state.defense.challengeMode = 'endless';
+      } else {
+        state.gameMode = 'skirmish';
+        state.defense.isEndless = false;
+      }
+      hideHomeOverlay();
+      hud.buildUnitButtons();
+      hud.updateUnitInspector();
+      resetGame();
+      hud.openMapPicker();
+    });
+  }
+
+  function cancelMapPickerToHome() {
+    runModeTransition(() => {
+      hud.closeMapPicker(true);
+      showHomeOverlay();
+    });
+  }
+
+  document.querySelectorAll('.skirmish-diff-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       Sound.init();
-      changeMap(btn.dataset.map);
+      state.difficulty = btn.dataset.diff || 'normal';
+      hud.syncDifficultyButtons();
+      resetGame();
     });
+  });
+
+  document.getElementById('skirmishMapConfirmBtn')?.addEventListener('click', () => {
+    Sound.init();
+    hud.closeMapPicker();
+  });
+  document.getElementById('skirmishMapModal')?.addEventListener('click', (e) => {
+    if (e.target.id === 'skirmishMapModal') cancelMapPickerToHome();
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      const m = document.getElementById('skirmishMapModal');
+      if (m && !m.classList.contains('hidden')) cancelMapPickerToHome();
+    }
   });
 
   document.getElementById('homePlayEndlessBtn')?.addEventListener('click', () => {
     Sound.init();
-    if (state.multiplayer) mp.leaveMultiplayerToSolo();
-    state.gameMode = 'defense';
-    state.defense.isEndless = true;
-    state.defense.challengeMode = 'endless';
-    hideHomeOverlay();
-    hud.buildUnitButtons();
-    hud.updateUnitInspector();
-    resetGame();
+    enterModeWithMapPicker('endless');
   });
 
   document.getElementById('homePlayAiBtn').addEventListener('click', () => {
     Sound.init();
-    if (state.multiplayer) mp.leaveMultiplayerToSolo();
-    state.gameMode = 'skirmish';
-    hideHomeOverlay();
-    hud.buildUnitButtons();
-    hud.updateUnitInspector();
-    resetGame();
+    enterModeWithMapPicker('skirmish');
   });
 
   // Home settings modal
@@ -480,11 +548,13 @@ function setupEvents() {
 
   // HUD & Drawer buttons
   document.getElementById('arenaBackBtn').addEventListener('click', () => {
-    if (state.gameMode === 'defense' && !state.defense?.isEndless) {
-      campaign.openCampaignMap();
-    } else {
-      showHomeOverlay();
-    }
+    runModeTransition(() => {
+      if (state.gameMode === 'defense' && !state.defense?.isEndless) {
+        campaign.openCampaignMap();
+      } else {
+        showHomeOverlay();
+      }
+    });
   });
   document.getElementById('fightBtn').addEventListener('click', startBattleOrReady);
   document.getElementById('menuBtn').addEventListener('click', openMenuDrawer);
@@ -507,9 +577,9 @@ function setupEvents() {
     resetGame();
     closeMenuDrawer();
   });
-  document.getElementById('homeMenuBtn').addEventListener('click', showHomeOverlay);
+  document.getElementById('homeMenuBtn').addEventListener('click', () => runModeTransition(showHomeOverlay));
   document.getElementById('newBattleBtn').addEventListener('click', resetGame);
-  document.getElementById('victoryHomeBtn').addEventListener('click', showHomeOverlay);
+  document.getElementById('victoryHomeBtn').addEventListener('click', () => runModeTransition(showHomeOverlay));
 
   // Mobile unit info popover
   document.getElementById('mobileInfoBtn').addEventListener('click', () => {

@@ -90,7 +90,8 @@ export function createInitialDefenseState(stageId = 1, challengeMode = 'normal')
     earnedWarGold: 0,
     unlockedUnit: null,
     awaitingPerk: false,
-    perkChoices: []
+    perkChoices: [],
+    appliedPerks: {}
   };
 }
 
@@ -101,6 +102,7 @@ export function createInitialState() {
   return {
     phase: 'prep', // 'prep' | 'battle' | 'ended'
     gameMode: 'skirmish', // 'skirmish' | 'defense'
+    difficulty: 'normal', // 'easy' | 'normal' | 'hard' (Skirmish & Endless)
     currentMap: 'pradera',
     gameSpeed: 1,
     isPaused: false,
@@ -147,8 +149,10 @@ export function resetMatchState(state) {
   const challengeMode = isEndless ? 'endless' : (isDefense ? (state.defense?.challengeMode || 'normal') : 'normal');
   const kb = isDefense && !isEndless ? getKingdomBonuses() : null;
   const modeGoldBonus = challengeMode === 'iron' ? 10 : (challengeMode === 'heroic' ? 4 : 0);
+  const diff = state.difficulty || 'normal';
+  const endlessGold = diff === 'easy' ? ENDLESS_START_GOLD + 2 : (diff === 'hard' ? ENDLESS_START_GOLD - 2 : ENDLESS_START_GOLD);
   state.blueGold = isEndless
-    ? ENDLESS_START_GOLD
+    ? endlessGold
     : (isDefense ? stage.startGold + kb.startGoldBonus + modeGoldBonus : INITIAL_GOLD);
   state.redGold = INITIAL_GOLD;
   state.banners.blue.maxHp = isEndless
