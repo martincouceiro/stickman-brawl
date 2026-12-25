@@ -33,6 +33,17 @@ import {
   saveCampaignStageResult,
   awardCampaignWarGold
 } from './defense.js';
+import {
+  getEndlessEnemyScales,
+  getEndlessWaveDef,
+  recordEndlessWaveCleared,
+  saveEndlessRunResult
+} from './endless.js';
+import {
+  recordStatIncrement,
+  recordStatMax,
+  evaluateAchievements
+} from './achievements.js';
 
 // Sample the same smooth quadratic curve drawn by the renderer so waves follow the exact road
 const SAMPLED_DEFENSE_PATHS = {};
@@ -114,10 +125,15 @@ export function spawnUnit(state, typeId, team, x, y, options = {}) {
       hp = Math.round(hp * state.defense.troopHpMult * kbHp * unitHpMult);
     }
     if (team === 'red') {
-      const stage = getStageDef(state.defense.stageId);
       const bossHpMult = typeId === 'escudero' ? 3.2 : 4.0;
-      const heroicMult = state.defense.challengeMode === 'heroic' ? 1.22 : 1;
-      hp = Math.round(hp * stage.hpScale * heroicMult * (isBoss ? bossHpMult : 1));
+      if (state.defense.isEndless) {
+        const scales = getEndlessEnemyScales(state.defense.wave);
+        hp = Math.round(hp * scales.hpScale * (isBoss ? bossHpMult : 1));
+      } else {
+        const stage = getStageDef(state.defense.stageId);
+        const heroicMult = state.defense.challengeMode === 'heroic' ? 1.22 : 1;
+        hp = Math.round(hp * stage.hpScale * heroicMult * (isBoss ? bossHpMult : 1));
+      }
     }
   }
   const paths = state.gameMode === 'defense' && team === 'red' ? DEFENSE_PATHS[state.currentMap] : null;
@@ -231,6 +247,10 @@ export function recalculateSynergies(state, onSynergiesChange) {
     }
   });
 
+  const activeBlueSynCount = Object.values(state.activeSynergies.blue || {}).filter(Boolean).length;
+  if (activeBlueSynCount >= 3) {
+    recordStatMax('maxSynergies', activeBlueSynCount);
+  }
   if (onSynergiesChange) onSynergiesChange();
 }
 
@@ -481,10 +501,15 @@ function performAttack(state, u, target, def, syn, isBanner, callbacks) {
       if (u.type === 'arquero') dmgMult *= (state.defense.archerDmgMult || 1);
       if (u.type === 'mago') dmgMult *= (state.defense.magicHealMult || 1);
     } else {
-      const stage = getStageDef(state.defense.stageId);
       const bossDmgMult = u.type === 'mago' ? 1.35 : 1.7;
-      const heroicDmgMult = state.defense.challengeMode === 'heroic' ? 1.22 : 1;
-      dmgMult = stage.dmgScale * heroicDmgMult * (u.isBoss ? bossDmgMult : 1);
+      if (state.defense.isEndless) {
+        const scales = getEndlessEnemyScales(state.defense.wave);
+        dmgMult = scales.dmgScale * (u.isBoss ? bossDmgMult : 1);
+      } else {
+        const stage = getStageDef(state.defense.stageId);
+        const heroicDmgMult = state.defense.challengeMode === 'heroic' ? 1.22 : 1;
+        dmgMult = stage.dmgScale * heroicDmgMult * (u.isBoss ? bossDmgMult : 1);
+      }
     }
   }
   const scaledDmg = Math.round(def.dmg * dmgMult);
@@ -1123,10 +1148,12 @@ export function updateSimulation(state, dt, callbacks = {}) {
     // Process deaths and gold rewards (respects 35 cap in Defend the Tower and Boss bonuses)
     const maxGold = state.gameMode === 'defense' ? 35 : 25;
     const beforeCount = state.units.length;
+    let redKilledThisTick = 0;
     state.units = state.units.filter((u) => {
       if (u.hp <= 0) {
         spawnParticles(state, u.x, u.y - 12, u.team === 'blue' ? '#2563eb' : '#dc2626', 14);
         if (u.team === 'red') {
+          redKilledThisTick++;
           const reward = u.isBoss ? 3 : 0.5;
           state.blueGold = Math.min(maxGold, state.blueGold + reward);
           spawnFloatingText(state, u.x, u.y - 24, `+${reward}🪙`, u.isBoss ? '#f59e0b' : '#d97706');
@@ -1137,6 +1164,12 @@ export function updateSimulation(state, dt, callbacks = {}) {
       }
       return true;
     });
+    if (redKilledThisTick > 0) {
+      if (state.defense?.isEndless) {
+        state.defense.runKills = (state.defense.runKills || 0) + redKilledThisTick;
+      }
+      recordStatIncrement('totalKills', redKilledThisTick);
+    }
     if (state.units.length !== beforeCount) {
       recalculateSynergies(state, callbacks.onSynergiesChange);
       if (callbacks.onHudChange) callbacks.onHudChange();
@@ -1148,15 +1181,24 @@ export function updateSimulation(state, dt, callbacks = {}) {
         state.phase = 'ended';
         state.projectiles = [];
         state.defense.earnedStars = 0;
-        const reward = awardCampaignWarGold({
-          stageId: state.defense.stageId,
-          victory: false,
-          stars: 0,
-          waveReached: state.defense.wave,
-          challengeMode: state.defense.challengeMode
-        });
-        state.defense.earnedWarGold = reward.gained;
-        state.defense.unlockedUnit = null;
+        if (state.defense.isEndless) {
+          const runRes = saveEndlessRunResult(state.defense.wavesCleared || 0, state.currentMap);
+          state.defense.isNewRecord = Boolean(state.defense.isNewRecord || runRes.isNewRecord);
+          state.defense.bestWave = runRes.bestWave;
+          state.defense.earnedWarGold = 0;
+          state.defense.unlockedUnit = null;
+        } else {
+          const reward = awardCampaignWarGold({
+            stageId: state.defense.stageId,
+            victory: false,
+            stars: 0,
+            waveReached: state.defense.wave,
+            challengeMode: state.defense.challengeMode
+          });
+          state.defense.earnedWarGold = reward.gained;
+          state.defense.unlockedUnit = null;
+        }
+        evaluateAchievements();
         Sound.play('lose');
         if (callbacks.onHudChange) callbacks.onHudChange();
         if (callbacks.onVictory) callbacks.onVictory('red');
@@ -1170,10 +1212,11 @@ export function updateSimulation(state, dt, callbacks = {}) {
           state.defense.stragglerTimer = 0;
         }
         if (state.defense.spawnQueue.length === 0 && !redAlive) {
-          const stage = getStageDef(state.defense.stageId);
+          const isEndless = Boolean(state.defense.isEndless);
+          const stage = isEndless ? null : getStageDef(state.defense.stageId);
           const clearedWave = state.defense.wave;
           state.projectiles = [];
-          if (clearedWave >= state.defense.maxWaves) {
+          if (!isEndless && clearedWave >= state.defense.maxWaves) {
             state.phase = 'ended';
             const mode = state.defense.challengeMode || 'normal';
             const stars = mode === 'normal'
@@ -1190,13 +1233,25 @@ export function updateSimulation(state, dt, callbacks = {}) {
             });
             state.defense.earnedWarGold = reward.gained;
             state.defense.unlockedUnit = saveRes.unlockedUnit || null;
+            recordStatIncrement('totalWins', 1);
             Sound.play('win');
             if (callbacks.onHudChange) callbacks.onHudChange();
             if (callbacks.onVictory) callbacks.onVictory('blue');
           } else {
             // Wave cleared: heal survivors by 20%, regroup to formation, and offer 3 perks
-            const waveDef = stage.waves[clearedWave - 1];
-            state.blueGold = Math.min(35, state.blueGold + waveDef.reward);
+            let rewardGold = 6;
+            if (isEndless) {
+              const eDef = getEndlessWaveDef(clearedWave);
+              rewardGold = eDef.reward;
+              state.defense.wavesCleared = clearedWave;
+              const liveBest = recordEndlessWaveCleared(clearedWave, state.currentMap);
+              if (liveBest.isNewRecord) state.defense.isNewRecord = true;
+              state.defense.bestWave = liveBest.bestWave;
+              evaluateAchievements();
+            } else {
+              rewardGold = stage.waves[clearedWave - 1].reward;
+            }
+            state.blueGold = Math.min(35, state.blueGold + rewardGold);
             const blueBounds = getDeployBounds(state.currentMap, 'blue');
             state.units.forEach((u, idx) => {
               if (u.team === 'blue' && u.hp > 0) {
@@ -1241,7 +1296,7 @@ export function updateSimulation(state, dt, callbacks = {}) {
             Sound.play('win');
             recalculateSynergies(state, callbacks.onSynergiesChange);
             if (callbacks.onHudChange) callbacks.onHudChange();
-            if (callbacks.onWaveCleared) callbacks.onWaveCleared(clearedWave, waveDef.reward);
+            if (callbacks.onWaveCleared) callbacks.onWaveCleared(clearedWave, rewardGold);
           }
         }
       }
@@ -1249,6 +1304,7 @@ export function updateSimulation(state, dt, callbacks = {}) {
       state.phase = 'ended';
       state.projectiles = [];
       const winner = state.banners.red.hp <= 0 ? 'blue' : 'red';
+      if (winner === 'blue') recordStatIncrement('totalWins', 1);
       Sound.play(winner === 'blue' ? 'win' : 'lose');
       if (callbacks.onHudChange) callbacks.onHudChange();
       if (callbacks.onVictory) callbacks.onVictory(winner);

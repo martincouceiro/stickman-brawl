@@ -66,11 +66,6 @@ const STRINGS = {
     settings_reset_campaign: 'Reiniciar progreso de Campaña',
     settings_reset_confirm: '¿Seguro? Toca otra vez para borrar',
     settings_reset_done: 'Progreso de Campaña reiniciado',
-    credits_btn: 'Créditos y Licencias',
-    credits_title: 'Créditos y Licencias',
-    credits_art_title: 'Arte, Mapas y Tropas',
-    credits_icons_title: 'Iconos de Interfaz y Logros',
-    credits_tech_title: 'Librerías y Fuentes',
     state_on_m: 'Activado',
     state_on_f: 'Activada',
     state_muted: 'Mudo',
@@ -262,8 +257,8 @@ const STRINGS = {
     toast_refunded: 'Reembolsado +{n}🪙',
     map_legend_defense: 'Nv.{id} · Ol.{w}/{max} ({title}): {preview}',
     map_legend_endless: '♾️ Ol.{w} ({title}): {preview}',
-    endless_best_badge: '🏆 Récord: Oleada {n}',
-    endless_best_short: '🏆 Ol.{n}',
+    endless_best_badge: '★ Récord: Oleada {n}',
+    endless_best_short: '★ Ol.{n}',
     endless_new_record: '¡NUEVO RÉCORD!',
     endless_run_over: 'FIN DE SUPERVIVENCIA',
     endless_run_sub: 'Sobreviviste {cleared} oleadas · Récord: {best} · Bajas: {kills}',
@@ -271,6 +266,11 @@ const STRINGS = {
     ach_modal_title: 'Logros del Reino',
     ach_toast_title: '¡Logro Desbloqueado!',
     ach_unlocked_tag: 'LISTO',
+    credits_btn: 'Créditos y Licencias',
+    credits_title: 'Créditos y Licencias',
+    credits_art_title: 'Arte, Mapas y Tropas',
+    credits_icons_title: 'Iconos de Interfaz y Logros',
+    credits_tech_title: 'Librerías y Fuentes',
     canvas_level_up: '¡NIVEL {n}!',
 
     // Campaign map ambient dialogues & easter eggs
@@ -327,11 +327,6 @@ const STRINGS = {
     settings_reset_campaign: 'Reset Campaign Progress',
     settings_reset_confirm: 'Sure? Tap again to erase',
     settings_reset_done: 'Campaign progress reset',
-    credits_btn: 'Credits & Licenses',
-    credits_title: 'Credits & Licenses',
-    credits_art_title: 'Art, Maps & Units',
-    credits_icons_title: 'UI & Achievement Icons',
-    credits_tech_title: 'Libraries & Fonts',
     state_on_m: 'On',
     state_on_f: 'On',
     state_muted: 'Muted',
@@ -523,8 +518,8 @@ const STRINGS = {
     toast_refunded: 'Refunded +{n}🪙',
     map_legend_defense: 'St.{id} · W.{w}/{max} ({title}): {preview}',
     map_legend_endless: '♾️ W.{w} ({title}): {preview}',
-    endless_best_badge: '🏆 Record: Wave {n}',
-    endless_best_short: '🏆 W.{n}',
+    endless_best_badge: '★ Record: Wave {n}',
+    endless_best_short: '★ W.{n}',
     endless_new_record: 'NEW RECORD!',
     endless_run_over: 'SURVIVAL OVER',
     endless_run_sub: 'Survived {cleared} waves · Best: {best} · Kills: {kills}',
@@ -532,6 +527,11 @@ const STRINGS = {
     ach_modal_title: 'Kingdom Achievements',
     ach_toast_title: 'Achievement Unlocked!',
     ach_unlocked_tag: 'DONE',
+    credits_btn: 'Credits & Licenses',
+    credits_title: 'Credits & Licenses',
+    credits_art_title: 'Art, Maps & Units',
+    credits_icons_title: 'UI & Achievement Icons',
+    credits_tech_title: 'Libraries & Fonts',
     canvas_level_up: 'LEVEL {n}!',
 
     // Campaign map ambient dialogues & easter eggs
@@ -580,14 +580,14 @@ const MAPS_I18N = {
     puentes: { name: 'Dos Puentes', short: 'Puentes', legend: 'Dos Puentes: Tropas cruzan por puentes; flechas, magia y Asesinos cruzan el río.' },
     bosque: { name: 'Bosque Emboscada', short: 'Bosque', legend: 'Bosque: Arbustos = sigilo (invisibles a distancia) · Rocas = paran flechas.' },
     colina: { name: 'Colina Central', short: 'Colina', legend: 'Colina: Sube por las rampas laterales (-30% vel.). Arriba: +20% alcance.' },
-    ruinas: { name: 'Ruinas Partidas', short: 'Ruinas', legend: 'Ruinas: Muros rotos frenan flechas · Charcos de barro reducen vel. al 50%.' }
+    ruinas: { name: 'Ruinas Partidas', short: 'Ruinas', legend: 'Ruinas: Campo de ceniza abierto. Batalla táctica directa.' }
   },
   en: {
     pradera: { name: 'Meadow', short: 'Meadow', legend: 'Meadow: Open field with no obstacles.' },
     puentes: { name: 'Twin Bridges', short: 'Bridges', legend: 'Twin Bridges: Troops cross bridges; arrows, magic & Assassins cross the river.' },
     bosque: { name: 'Ambush Woods', short: 'Woods', legend: 'Woods: Bushes = stealth (hidden at range) · Rocks block arrows.' },
     colina: { name: 'Central Hill', short: 'Hill', legend: 'Hill: Climb side ramps (-30% speed). On top: +20% range.' },
-    ruinas: { name: 'Broken Ruins', short: 'Ruins', legend: 'Ruins: Broken walls block arrows · Mud puddles halve movement speed.' }
+    ruinas: { name: 'Broken Ruins', short: 'Ruins', legend: 'Ruins: Open ash battlefield. Direct tactical combat.' }
   }
 };
 

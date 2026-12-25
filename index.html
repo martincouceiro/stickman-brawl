@@ -384,10 +384,16 @@
           DEV · 🔓
         </button>
 
-        <!-- Botón de Ajustes flotante arriba derecha -->
-        <button id="homeSettingsBtn" class="absolute top-3 right-3 z-20 p-1.5 flex items-center justify-center transition-transform duration-200 hover:scale-110 hover:rotate-45 active:scale-95 focus:outline-none" title="Ajustes">
-          <img src="./assets/ui/controls/icon_gear.png" alt="Ajustes" class="ui-icon w-8 h-8 drop-shadow-[0_3px_2px_rgba(14,32,38,0.7)]">
-        </button>
+        <!-- Botones flotantes arriba derecha: Logros (Trofeo libre estilo Tiny Swords) + Ajustes -->
+        <div class="absolute top-3 right-3 z-20 flex items-start gap-2.5">
+          <button id="homeAchievementsBtn" class="relative p-1.5 flex flex-col items-center justify-center transition-transform duration-200 hover:scale-110 active:scale-95 focus:outline-none cursor-pointer" title="Logros">
+            <img src="./assets/ui/icons/crown_medal.png" alt="Logros" class="ui-icon w-8 h-8 drop-shadow-[0_3px_2px_rgba(14,32,38,0.75)]">
+            <span id="homeAchBadge" class="-mt-1 font-game text-[8.5px] px-1.5 py-0.5 rounded-full bg-[#2b170b]/92 text-amber-200 border border-[#c88d3a] leading-none shadow-sm">0/15</span>
+          </button>
+          <button id="homeSettingsBtn" class="p-1.5 flex items-center justify-center transition-transform duration-200 hover:scale-110 hover:rotate-45 active:scale-95 focus:outline-none" title="Ajustes">
+            <img src="./assets/ui/controls/icon_gear.png" alt="Ajustes" class="ui-icon w-8 h-8 drop-shadow-[0_3px_2px_rgba(14,32,38,0.7)]">
+          </button>
+        </div>
 
         <!-- Cabecera: Duelo animado Blue vs. Red sobre la espada IRON BANNER -->
         <div class="home-enter-header flex flex-col items-center">
@@ -422,6 +428,21 @@
             </div>
           </button>
 
+          <button id="homePlayEndlessBtn" class="ts-paper-btn h-[72px] text-left px-1 py-0 text-[#2c1a0e] w-full flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-9 h-9 rounded-xl bg-gradient-to-b from-[#b91c1c] to-[#7f1d1d] border-2 border-[#231d19] shadow-[inset_0_1.5px_0_rgba(254,202,202,0.45),0_2px_0_rgba(35,29,25,0.45)] flex items-center justify-center shrink-0">
+                <img src="./assets/ui/icons/skull.png" alt="" class="ui-icon w-6 h-6 drop-shadow-[0_1.5px_1px_rgba(0,0,0,0.45)]">
+              </div>
+              <div class="min-w-0">
+                <div data-i18n="mode_endless_title" class="font-game text-[13px] sm:text-sm font-extrabold text-[#2b170b] leading-tight truncate">Supervivencia</div>
+                <div data-i18n="mode_endless_sub" class="text-[10px] font-semibold text-[#6b4426] leading-tight mt-0.5 truncate">Oleadas infinitas y mejoras roguelike</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <span id="homeEndlessBestBadge" class="hidden font-game text-[9.5px] px-1.5 py-0.5 rounded-full bg-[#3a120f] text-amber-300 border border-[#ef4444]"></span>
+              <img src="./assets/ui/controls/icon_play.png" alt="" class="ui-icon w-4 h-4 sm:w-5 sm:h-5 drop-shadow-[0_1.5px_1px_rgba(0,0,0,0.28)]">
+            </div>
+          </button>
 
           <button id="homePlayAiBtn" class="ts-paper-btn h-[72px] text-left px-1 py-0 text-[#2c1a0e] w-full flex items-center justify-between gap-2">
             <div class="flex items-center gap-2.5 min-w-0">
@@ -448,6 +469,37 @@
             </div>
             <img src="./assets/ui/controls/icon_play.png" alt="" class="ui-icon w-4 h-4 sm:w-5 sm:h-5 shrink-0 drop-shadow-[0_1.5px_1px_rgba(0,0,0,0.28)]">
           </button>
+        </div>
+      </div>
+
+      <!-- Toast flotante de Logro desbloqueado (siempre encima de todo) -->
+      <div id="achievementToast" class="hidden pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 z-[80] items-center gap-2.5 px-3.5 py-2 rounded-2xl bg-gradient-to-b from-[#3b2110] to-[#231208] border-2 border-[#eab308] shadow-[0_10px_28px_rgba(0,0,0,0.65)] max-w-[92%] animate-pop">
+        <img id="achToastIcon" src="./assets/ui/icons/crown_medal.png" alt="" class="ui-icon w-7 h-7 shrink-0 drop-shadow-[0_2px_2px_rgba(0,0,0,0.45)]">
+        <div class="min-w-0">
+          <div data-i18n="ach_toast_title" class="text-[9px] font-game uppercase tracking-wider text-amber-300 leading-none">¡Logro Desbloqueado!</div>
+          <div id="achToastName" class="font-game text-xs text-[#fdf6e3] font-bold truncate mt-0.5">Primera Victoria</div>
+        </div>
+      </div>
+
+      <!-- Modal de Logros (tablero oficial Tiny Swords) -->
+      <div id="achievementsModal" class="hidden absolute inset-0 bg-[#0e2e33]/80 backdrop-blur-[2px] flex items-center justify-center p-3 z-[60]">
+        <div class="ts-wood-table animate-pop w-[372px] max-w-[96vw] max-h-[86dvh] flex flex-col px-1.5 py-1.5 text-[#2c1a0e]">
+          <div class="flex items-center justify-between pb-2 mb-2 border-b-2 border-[#3b2110]/70 shrink-0">
+            <h2 class="font-game text-base text-[#fdf6e3] drop-shadow-[0_2px_0_rgba(18,24,33,0.85)] flex items-center gap-2">
+              <img src="./assets/ui/icons/crown_medal.png" alt="" class="ui-icon w-6 h-6">
+              <span data-i18n="ach_modal_title">Logros del Reino</span>
+            </h2>
+            <button id="closeAchModalBtn" class="ts-icon-btn" title="Cerrar">
+              <img src="./assets/ui/controls/icon_close.png" alt="Cerrar" class="ui-icon w-5 h-5">
+            </button>
+          </div>
+          <div class="flex items-center justify-between gap-2 mb-2 px-1 shrink-0">
+            <div class="flex-1 h-2.5 rounded-full bg-[#24130a]/75 border border-[#c88d3a]/50 overflow-hidden">
+              <div id="achModalProgressBar" class="h-full bg-gradient-to-r from-[#f59e0b] to-[#fde047] rounded-full transition-all duration-300" style="width:0%"></div>
+            </div>
+            <span id="achModalCount" class="font-game text-xs text-amber-200 shrink-0">0 / 15</span>
+          </div>
+          <div id="achModalList" class="flex-1 overflow-y-auto no-scrollbar flex flex-col gap-2 pr-0.5"></div>
         </div>
       </div>
 
@@ -734,7 +786,7 @@
           <!-- Vista: Sin sala -->
           <div id="mpSetupView" class="flex flex-col gap-3">
             <button id="createRoomBtn" class="ts-btn-blue font-game text-sm px-3 py-1.5 text-[#fdf6e3] w-full flex items-center justify-center gap-2">
-              <img src="./assets/ui/icons/crown_medal.png" alt="" class="ui-icon w-4 h-4 shrink-0">
+              <img src="./assets/ui/icons/war_horn.png" alt="" class="ui-icon w-4 h-4 shrink-0">
               <span data-i18n="mp_create">Crear Sala (Equipo Azul)</span>
             </button>
 

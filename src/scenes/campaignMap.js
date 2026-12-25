@@ -1,5 +1,6 @@
 import { CAMPAIGN_BUILDINGS, getStagesByAct, isStageUnlocked } from '../core/defense.js';
 import { getLang, tRegion, t } from '../systems/i18n.js';
+import { recordStatIncrement } from '../core/achievements.js';
 import {
   TERRAIN_SPRITES,
   PAWN_WORK_SPRITES,
@@ -523,6 +524,7 @@ export function handleCampaignMapClick(boardEl, actId, clientX, clientY) {
         }
         activeExplosions.push({ x: sx, y: sy, startSec: nowSec, dur: 0.65, particles });
         spawnTempBubble(sx, sy - tw * 0.45, t('map_egg_sheep_boom'), 1.8);
+        recordStatIncrement('sheepExplosions', 1);
       } else {
         spawnTempBubble(sx, sy - tw * 0.35, t(`map_egg_sheep_${res._clicks}`), 1.2);
       }

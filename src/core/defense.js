@@ -33,18 +33,18 @@ export const CAMPAIGN_STAGES = [
   },
   {
     id: 2, act: 1, name: 'Curva de los Molinos', map: 'pradera',
-    startGold: 12, hpScale: 1.18, dmgScale: 1.10,
+    startGold: 12, hpScale: 1.15, dmgScale: 1.08,
     isBossStage: false, isSideStage: false, requiresStage: 1, edges: [3, 5],
     x: 60, y: 71,
     waves: [
-      { title: 'Vanguardia', preview: '4🔱 Lanceros · 4⚔️ Espadachines', reward: 5, spawns: [{ type: 'lancero', count: 4, delay: 0.3 }, { type: 'espadachin', count: 4, delay: 1.2 }] },
-      { title: 'Horda Veloz', preview: '6⚔️ Espadachines · 2🗡️ Asesinos', reward: 6, spawns: [{ type: 'espadachin', count: 6, delay: 0.3 }, { type: 'asesino', count: 2, delay: 2.0 }] },
-      { title: 'Formación', preview: '3🛡️ Escuderos · 4🔱 · 3⚔️', reward: 6, spawns: [{ type: 'escudero', count: 3, delay: 0.2 }, { type: 'lancero', count: 4, delay: 1.2 }, { type: 'espadachin', count: 3, delay: 2.2 }] }
+      { title: 'Vanguardia', preview: '3🔱 Lanceros · 3⚔️ Espadachines', reward: 5, spawns: [{ type: 'lancero', count: 3, delay: 0.3 }, { type: 'espadachin', count: 3, delay: 1.3 }] },
+      { title: 'Horda Veloz', preview: '5⚔️ Espadachines · 1🗡️ Asesino', reward: 6, spawns: [{ type: 'espadachin', count: 5, delay: 0.3 }, { type: 'asesino', count: 1, delay: 2.0 }] },
+      { title: 'Formación', preview: '3🛡️ Escuderos · 3🔱 · 3⚔️', reward: 6, spawns: [{ type: 'escudero', count: 3, delay: 0.2 }, { type: 'lancero', count: 3, delay: 1.3 }, { type: 'espadachin', count: 3, delay: 2.3 }] }
     ]
   },
   {
     id: 3, act: 1, name: 'Vado del Roble', map: 'pradera',
-    startGold: 13, hpScale: 1.24, dmgScale: 1.13,
+    startGold: 13, hpScale: 1.25, dmgScale: 1.14,
     isBossStage: false, isSideStage: false, requiresStage: 2, edges: [4, 6],
     x: 23, y: 43.93,
     waves: [
@@ -55,7 +55,7 @@ export const CAMPAIGN_STAGES = [
   },
   {
     id: 4, act: 1, name: 'JEFE: Fuerte Verde', map: 'pradera',
-    startGold: 14, hpScale: 1.30, dmgScale: 1.16,
+    startGold: 14, hpScale: 1.34, dmgScale: 1.20,
     isBossStage: true, isSideStage: false, requiresStage: 3, edges: [],
     x: 50, y: 18,
     waves: [
@@ -66,24 +66,24 @@ export const CAMPAIGN_STAGES = [
   },
   {
     id: 5, act: 1, name: 'Cala del Contrabando', map: 'pradera',
-    startGold: 13, hpScale: 1.22, dmgScale: 1.14,
+    startGold: 14, hpScale: 1.16, dmgScale: 1.10,
     isBossStage: false, isSideStage: true, requiresStage: 2, edges: [],
     x: 88.93, y: 60.7,
     waves: [
-      { title: 'Corsarios', preview: '7⚔️ Espadachines · 3🗡️ Asesinos', reward: 6, spawns: [{ type: 'espadachin', count: 7, delay: 0.2 }, { type: 'asesino', count: 3, delay: 1.6 }] },
-      { title: 'Emboscada', preview: '4🗡️ Asesinos · 6⚔️ Espadachines', reward: 7, spawns: [{ type: 'asesino', count: 4, delay: 0.3 }, { type: 'espadachin', count: 6, delay: 1.2 }] },
-      { title: 'Botín Final', preview: '3🛡️ · 5⚔️ · 4🗡️ Asesinos', reward: 8, spawns: [{ type: 'escudero', count: 3, delay: 0.2 }, { type: 'espadachin', count: 5, delay: 1.1 }, { type: 'asesino', count: 4, delay: 2.0 }] }
+      { title: 'Corsarios', preview: '5⚔️ Espadachines · 2🗡️ Asesinos', reward: 6, spawns: [{ type: 'espadachin', count: 5, delay: 0.3 }, { type: 'asesino', count: 2, delay: 1.8 }] },
+      { title: 'Emboscada', preview: '2🗡️ Asesinos · 5⚔️ Espadachines', reward: 7, spawns: [{ type: 'asesino', count: 2, delay: 0.4 }, { type: 'espadachin', count: 5, delay: 1.3 }] },
+      { title: 'Botín Final', preview: '3🛡️ · 4⚔️ · 2🗡️ Asesinos', reward: 8, spawns: [{ type: 'escudero', count: 3, delay: 0.2 }, { type: 'espadachin', count: 4, delay: 1.2 }, { type: 'asesino', count: 2, delay: 2.2 }] }
     ]
   },
   {
     id: 6, act: 1, name: 'Torre Olvidada', map: 'colina',
-    startGold: 14, hpScale: 1.28, dmgScale: 1.16,
+    startGold: 14, hpScale: 1.20, dmgScale: 1.12,
     isBossStage: false, isSideStage: true, requiresStage: 3, edges: [],
     x: 90.19, y: 29.32,
     waves: [
-      { title: 'Vigías', preview: '5🔱 Lanceros · 4⚔️ Espadachines', reward: 6, spawns: [{ type: 'lancero', count: 5, delay: 0.2 }, { type: 'espadachin', count: 4, delay: 1.4 }] },
-      { title: 'Asalto Alto', preview: '4🛡️ Escuderos · 5🔱 Lanceros', reward: 7, spawns: [{ type: 'escudero', count: 4, delay: 0.2 }, { type: 'lancero', count: 5, delay: 1.5 }] },
-      { title: 'Última Guardia', preview: '4🛡️ · 4🔱 · 5⚔️', reward: 8, spawns: [{ type: 'escudero', count: 4, delay: 0.2 }, { type: 'lancero', count: 4, delay: 1.2 }, { type: 'espadachin', count: 5, delay: 2.3 }] }
+      { title: 'Vigías', preview: '4🔱 Lanceros · 3⚔️ Espadachines', reward: 6, spawns: [{ type: 'lancero', count: 4, delay: 0.3 }, { type: 'espadachin', count: 3, delay: 1.5 }] },
+      { title: 'Asalto Alto', preview: '3🛡️ Escuderos · 4🔱 Lanceros', reward: 7, spawns: [{ type: 'escudero', count: 3, delay: 0.2 }, { type: 'lancero', count: 4, delay: 1.5 }] },
+      { title: 'Última Guardia', preview: '3🛡️ · 3🔱 · 4⚔️', reward: 8, spawns: [{ type: 'escudero', count: 3, delay: 0.2 }, { type: 'lancero', count: 3, delay: 1.3 }, { type: 'espadachin', count: 4, delay: 2.3 }] }
     ]
   },
 
@@ -101,7 +101,7 @@ export const CAMPAIGN_STAGES = [
   },
   {
     id: 8, act: 2, name: 'Puentes Gemelos', map: 'puentes',
-    startGold: 14, hpScale: 1.38, dmgScale: 1.21,
+    startGold: 14, hpScale: 1.40, dmgScale: 1.22,
     isBossStage: false, isSideStage: false, requiresStage: 7, edges: [9, 11],
     x: 66, y: 74,
     waves: [
@@ -125,7 +125,7 @@ export const CAMPAIGN_STAGES = [
   },
   {
     id: 10, act: 2, name: 'JEFE: Paso del Rey', map: 'puentes',
-    startGold: 15, hpScale: 1.50, dmgScale: 1.28,
+    startGold: 16, hpScale: 1.46, dmgScale: 1.25,
     isBossStage: true, isSideStage: false, requiresStage: 9, edges: [],
     x: 73, y: 15.5,
     waves: [
@@ -148,7 +148,7 @@ export const CAMPAIGN_STAGES = [
   },
   {
     id: 12, act: 2, name: 'Presa Rota', map: 'pradera',
-    startGold: 15, hpScale: 1.48, dmgScale: 1.26,
+    startGold: 15, hpScale: 1.52, dmgScale: 1.29,
     isBossStage: false, isSideStage: true, requiresStage: 9, edges: [],
     x: 10, y: 37,
     waves: [
@@ -161,7 +161,7 @@ export const CAMPAIGN_STAGES = [
   // ===================== ACT III: SHADOW PATHS =====================
   {
     id: 13, act: 3, name: 'Lindero Oscuro', map: 'bosque',
-    startGold: 15, hpScale: 1.54, dmgScale: 1.30,
+    startGold: 14, hpScale: 1.66, dmgScale: 1.38,
     isBossStage: false, isSideStage: false, requiresStage: 10, edges: [14],
     x: 80.14, y: 89.44,
     waves: [
@@ -173,7 +173,7 @@ export const CAMPAIGN_STAGES = [
   },
   {
     id: 14, act: 3, name: 'Espesura Maldita', map: 'bosque',
-    startGold: 15, hpScale: 1.60, dmgScale: 1.34,
+    startGold: 14, hpScale: 1.82, dmgScale: 1.48,
     isBossStage: false, isSideStage: false, requiresStage: 13, edges: [15, 17],
     x: 26, y: 70,
     waves: [
@@ -185,7 +185,7 @@ export const CAMPAIGN_STAGES = [
   },
   {
     id: 15, act: 3, name: 'Muralla del Desfiladero', map: 'colina',
-    startGold: 16, hpScale: 1.66, dmgScale: 1.38,
+    startGold: 15, hpScale: 1.86, dmgScale: 1.50,
     isBossStage: false, isSideStage: false, requiresStage: 14, edges: [16, 18],
     x: 60.52, y: 34.64,
     waves: [
@@ -197,7 +197,7 @@ export const CAMPAIGN_STAGES = [
   },
   {
     id: 16, act: 3, name: 'JEFE: Capitán Escudo', map: 'bosque',
-    startGold: 16, hpScale: 1.72, dmgScale: 1.42,
+    startGold: 16, hpScale: 1.80, dmgScale: 1.46,
     isBossStage: true, isSideStage: false, requiresStage: 15, edges: [],
     x: 29.28, y: 15.14,
     waves: [
@@ -209,7 +209,7 @@ export const CAMPAIGN_STAGES = [
   },
   {
     id: 17, act: 3, name: 'Guarida de Lobos', map: 'bosque',
-    startGold: 15, hpScale: 1.62, dmgScale: 1.36,
+    startGold: 15, hpScale: 1.72, dmgScale: 1.42,
     isBossStage: false, isSideStage: true, requiresStage: 14, edges: [],
     x: 10.6, y: 35.29,
     waves: [
@@ -220,7 +220,7 @@ export const CAMPAIGN_STAGES = [
   },
   {
     id: 18, act: 3, name: 'Altar de la Colina', map: 'colina',
-    startGold: 16, hpScale: 1.68, dmgScale: 1.40,
+    startGold: 17, hpScale: 1.70, dmgScale: 1.41,
     isBossStage: false, isSideStage: true, requiresStage: 15, edges: [],
     x: 91.6, y: 26.47,
     waves: [
@@ -233,7 +233,7 @@ export const CAMPAIGN_STAGES = [
   // ===================== ACT IV: ASH CITADEL =====================
   {
     id: 19, act: 4, name: 'Muralla Rota', map: 'ruinas',
-    startGold: 16, hpScale: 1.76, dmgScale: 1.45,
+    startGold: 15, hpScale: 2.02, dmgScale: 1.62,
     isBossStage: false, isSideStage: false, requiresStage: 16, edges: [20],
     x: 50, y: 86,
     waves: [
@@ -245,7 +245,7 @@ export const CAMPAIGN_STAGES = [
   },
   {
     id: 20, act: 4, name: 'Pantano Antiguo', map: 'ruinas',
-    startGold: 17, hpScale: 1.82, dmgScale: 1.49,
+    startGold: 15, hpScale: 2.12, dmgScale: 1.68,
     isBossStage: false, isSideStage: false, requiresStage: 19, edges: [21, 23],
     x: 36.19, y: 62.2,
     waves: [
@@ -257,7 +257,7 @@ export const CAMPAIGN_STAGES = [
   },
   {
     id: 21, act: 4, name: 'Bastión de Hierro', map: 'colina',
-    startGold: 17, hpScale: 1.88, dmgScale: 1.53,
+    startGold: 17, hpScale: 2.12, dmgScale: 1.68,
     isBossStage: false, isSideStage: false, requiresStage: 20, edges: [22, 24],
     x: 75, y: 40,
     waves: [
@@ -269,7 +269,7 @@ export const CAMPAIGN_STAGES = [
   },
   {
     id: 22, act: 4, name: 'JEFE FINAL: Bastión de Hierro', map: 'ruinas',
-    startGold: 18, hpScale: 1.96, dmgScale: 1.58,
+    startGold: 18, hpScale: 2.02, dmgScale: 1.62,
     isBossStage: true, isSideStage: false, requiresStage: 21, edges: [],
     x: 51.41, y: 16.56,
     waves: [
@@ -282,7 +282,7 @@ export const CAMPAIGN_STAGES = [
   },
   {
     id: 23, act: 4, name: 'Fosa de Asedio', map: 'ruinas',
-    startGold: 17, hpScale: 1.86, dmgScale: 1.52,
+    startGold: 15, hpScale: 2.22, dmgScale: 1.74,
     isBossStage: false, isSideStage: true, requiresStage: 20, edges: [],
     x: 91.2, y: 62.31,
     waves: [
@@ -293,13 +293,13 @@ export const CAMPAIGN_STAGES = [
   },
   {
     id: 24, act: 4, name: 'Torre de los Reyes', map: 'ruinas',
-    startGold: 18, hpScale: 2.02, dmgScale: 1.62,
+    startGold: 18, hpScale: 2.04, dmgScale: 1.64,
     isBossStage: true, isSideStage: true, requiresStage: 21, edges: [],
     x: 9.34, y: 34.75,
     waves: [
-      { title: 'Guardia Eterna', preview: '8🛡️ · 8🔱 · 6⚔️', reward: 9, spawns: [{ type: 'escudero', count: 8, delay: 0.2 }, { type: 'lancero', count: 8, delay: 1.4 }, { type: 'espadachin', count: 6, delay: 2.6 }] },
-      { title: 'Sombra Real', preview: '9🗡️ Asesinos · 8⚔️', reward: 10, spawns: [{ type: 'asesino', count: 9, delay: 0.2 }, { type: 'espadachin', count: 8, delay: 1.5 }] },
-      { title: 'Juicio de los Reyes', preview: '👑 3 Jefes · 8🛡️ · 8🔱 · 5🗡️', reward: 15, spawns: [{ type: 'escudero', count: 1, delay: 0.3, isBoss: true }, { type: 'lancero', count: 1, delay: 1.2, isBoss: true }, { type: 'asesino', count: 1, delay: 2.0, isBoss: true }, { type: 'escudero', count: 8, delay: 2.6 }, { type: 'lancero', count: 8, delay: 3.6 }, { type: 'asesino', count: 5, delay: 4.5 }] }
+      { title: 'Guardia Eterna', preview: '6🛡️ · 6🔱 · 4⚔️', reward: 9, spawns: [{ type: 'escudero', count: 6, delay: 0.2 }, { type: 'lancero', count: 6, delay: 1.5 }, { type: 'espadachin', count: 4, delay: 2.8 }] },
+      { title: 'Sombra Real', preview: '7🗡️ Asesinos · 6⚔️', reward: 10, spawns: [{ type: 'asesino', count: 7, delay: 0.2 }, { type: 'espadachin', count: 6, delay: 1.6 }] },
+      { title: 'Juicio de los Reyes', preview: '👑 3 Jefes · 6🛡️ · 6🔱 · 4🗡️', reward: 15, spawns: [{ type: 'escudero', count: 1, delay: 0.3, isBoss: true }, { type: 'lancero', count: 1, delay: 1.3, isBoss: true }, { type: 'asesino', count: 1, delay: 2.2, isBoss: true }, { type: 'escudero', count: 6, delay: 2.9 }, { type: 'lancero', count: 6, delay: 3.9 }, { type: 'asesino', count: 4, delay: 4.9 }] }
     ]
   }
 ];

@@ -36,12 +36,12 @@ export function createInputController(deps) {
 
   function selectUnit(typeId) {
     Sound.init();
-    if (state.gameMode === 'defense' && state.defense.challengeMode === 'iron' && typeId === 'mago') {
+    if (state.gameMode === 'defense' && !state.defense?.isEndless && state.defense.challengeMode === 'iron' && typeId === 'mago') {
       Sound.play('invalid');
       showToast(t('iron_no_mage_toast'));
       return;
     }
-    if (state.gameMode === 'defense' && !isCampaignUnitUnlocked(typeId)) {
+    if (state.gameMode === 'defense' && !state.defense?.isEndless && !isCampaignUnitUnlocked(typeId)) {
       Sound.play('invalid');
       showToast(t('upg_locked_toast', { n: getUnitUnlockStage(typeId) }));
       return;

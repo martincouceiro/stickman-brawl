@@ -78,18 +78,10 @@ export const MAPS = {
   ruinas: {
     name: 'Ruinas Partidas',
     icon: './assets/ui/maps/map_ruinas.png',
-    legend: 'Ruinas: Muros rotos frenan flechas · Charcos de barro reducen vel. al 50%.',
-    rocks: [
-      { x: 105, y: 250, r: 18 }, { x: 130, y: 258, r: 17 }, { x: 155, y: 266, r: 16 },
-      { x: 345, y: 450, r: 18 }, { x: 320, y: 442, r: 17 }, { x: 295, y: 434, r: 16 },
-      { x: 292, y: 292, r: 20 }, { x: 158, y: 408, r: 20 }
-    ],
+    legend: 'Ruinas: Campo de ceniza abierto. Batalla táctica directa.',
+    rocks: [],
     bushes: [],
-    muds: [
-      { x: 225, y: 350, rx: 46, ry: 30 },
-      { x: 335, y: 235, rx: 40, ry: 26 },
-      { x: 115, y: 465, rx: 40, ry: 26 }
-    ]
+    muds: []
   }
 };
 

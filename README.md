@@ -72,11 +72,19 @@ npx serve .
 - Game: `http://localhost:8080`
 - Visual Map Editor: `http://localhost:8080/preview_campaign_acts.html`
 
-## Running Tests
-Zero-dependency test suite using Node's built-in `node:test` runner (module integrity, syntax/import/DOM-ID checks, core gameplay/campaign/i18n unit tests, and headless render smoke tests across all 5 maps & 4 Acts):
+## Running Tests & Balance Simulator
+Zero-dependency test suite using Node's built-in `node:test` runner (module integrity, syntax/import/DOM-ID checks, core gameplay/campaign/network/i18n/balance unit tests, and headless render smoke tests across all 5 maps & 4 Acts):
 
 ```powershell
 node --test
+```
+
+Run the headless Monte Carlo balance simulator across all 24 stages:
+
+```powershell
+node scripts/balanceSim.mjs --runs=5 --bot=tactical --mode=normal
+node scripts/balanceSim.mjs --runs=5 --bot=upgraded --mode=normal
+node scripts/balanceSim.mjs --runs=5 --bot=upgraded --mode=heroic --act=1
 ```
 
 ## Roadmap

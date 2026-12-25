@@ -638,6 +638,28 @@ function drawCapsuleUnit(ctx, u, viewerTeam, isMultiplayer, flipped, t = 0) {
     }
     ctx.restore();
 
+    // Subtle orbiting arcane orb to distinguish Mage from Healer at a glance
+    if (u.type === 'mago') {
+      const f = facing < 0 ? -1 : 1;
+      const orbPhase = t * 3.8 + u.id * 1.3;
+      const orbX = drawX + f * (13 + Math.cos(orbPhase) * 2.5) * unitScale;
+      const orbY = drawY - (10 + Math.sin(orbPhase) * 3.5) * unitScale;
+      ctx.save();
+      ctx.fillStyle = 'rgba(192, 132, 252, 0.35)';
+      ctx.beginPath();
+      ctx.arc(orbX, orbY, 5.2 * unitScale, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#c084fc';
+      ctx.beginPath();
+      ctx.arc(orbX, orbY, 2.8 * unitScale, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(orbX - 0.8 * unitScale, orbY - 0.8 * unitScale, 1.1 * unitScale, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
     // Arcane flash at the Mage staff tip when casting
     if (u.type === 'mago' && u.attackAnim > 0.08) {
       const f = facing < 0 ? -1 : 1;

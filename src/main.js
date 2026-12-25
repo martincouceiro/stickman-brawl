@@ -19,6 +19,13 @@ import {
   resetCampaignProgress
 } from './core/defense.js';
 import {
+  loadEndlessStats,
+  buildEndlessWaveQueue,
+  getEndlessWaveDef
+} from './core/endless.js';
+import { evaluateAchievements } from './core/achievements.js';
+import {
+  getLang,
   toggleLang,
   t,
   tWaveTitle,
@@ -29,6 +36,7 @@ import { createMultiplayerController } from './ui/multiplayer.js';
 import { createUpgradesController } from './ui/upgrades.js';
 import { createCampaignController } from './ui/campaign.js';
 import { createInputController } from './ui/input.js';
+import { createAchievementsController } from './ui/achievements.js';
 
 const state = createInitialState();
 const viewport = { scale: 1, offsetX: 0, offsetY: 0 };
@@ -109,6 +117,20 @@ const input = createInputController({
   showToast: (msg) => hud.showToast(msg)
 });
 
+const achievements = createAchievementsController();
+
+function updateHomeEndlessBadge() {
+  const badge = document.getElementById('homeEndlessBestBadge');
+  if (!badge) return;
+  const stats = loadEndlessStats();
+  if (stats.bestWave > 0) {
+    badge.textContent = t('endless_best_short', { n: stats.bestWave });
+    badge.classList.remove('hidden');
+  } else {
+    badge.classList.add('hidden');
+  }
+}
+
 // =========================================================================
 // HOME OVERLAY, MENU DRAWER & SETTINGS
 // =========================================================================
@@ -129,6 +151,8 @@ function showHomeOverlay() {
   document.getElementById('unitInfoPopover').classList.add('hidden');
   document.getElementById('fightBtn').classList.add('hidden');
   campaign.updateHomeStarsBadge();
+  updateHomeEndlessBadge();
+  achievements.updateHomeAchievementsBadge();
   state.gameMode = 'skirmish';
   resetMatchState(state);
   document.getElementById('gameCabinet').classList.add('in-menu');
@@ -227,7 +251,8 @@ function toggleMusic() {
 // MATCH LIFECYCLE
 // =========================================================================
 function changeMap(mapKey) {
-  if (mp.net.role === 'guest' || state.gameMode === 'defense') return;
+  const allowEndlessMap = state.gameMode === 'defense' && state.defense?.isEndless && state.defense.wave === 1;
+  if (mp.net.role === 'guest' || (state.gameMode === 'defense' && !allowEndlessMap)) return;
   if (state.phase !== 'prep') {
     hud.syncMapSelectors(state.currentMap);
     hud.showToast(t('toast_change_map_prep'));
@@ -244,6 +269,18 @@ function startBattleOrReady() {
   Sound.init();
   input.clearUnitSelectionAndDrag();
   document.getElementById('unitInfoPopover').classList.add('hidden');
+
+  if (state.gameMode === 'defense' && state.defense?.isEndless) {
+    const { waveDef, queue } = buildEndlessWaveQueue(state.defense.wave);
+    state.defense.waveTime = 0;
+    state.defense.spawnQueue = queue;
+    state.phase = 'battle';
+    recalculateSynergies(state, hud.renderSynergyBadges);
+    hud.updateHUD();
+    const localizedDef = getEndlessWaveDef(state.defense.wave, getLang());
+    hud.showToast(t('toast_wave_start', { w: state.defense.wave, title: localizedDef.title || waveDef.title }));
+    return;
+  }
 
   if (state.gameMode === 'defense') {
     const stage = getStageDef(state.defense.stageId);
@@ -369,6 +406,7 @@ function setupEvents() {
   mp.bindEvents();
   upgrades.bindEvents();
   campaign.bindEvents();
+  achievements.bindEvents();
   input.bindCanvasEvents();
   bindLogoInteraction();
 
@@ -378,6 +416,18 @@ function setupEvents() {
       Sound.init();
       changeMap(btn.dataset.map);
     });
+  });
+
+  document.getElementById('homePlayEndlessBtn')?.addEventListener('click', () => {
+    Sound.init();
+    if (state.multiplayer) mp.leaveMultiplayerToSolo();
+    state.gameMode = 'defense';
+    state.defense.isEndless = true;
+    state.defense.challengeMode = 'endless';
+    hideHomeOverlay();
+    hud.buildUnitButtons();
+    hud.updateUnitInspector();
+    resetGame();
   });
 
   document.getElementById('homePlayAiBtn').addEventListener('click', () => {
@@ -422,13 +472,15 @@ function setupEvents() {
     confirmCampaignReset = false;
     if (label) label.textContent = t('settings_reset_campaign');
     campaign.updateHomeStarsBadge();
+  updateHomeEndlessBadge();
+  achievements.updateHomeAchievementsBadge();
     hud.syncSettingsUI();
     hud.showToast(t('settings_reset_done'));
   });
 
   // HUD & Drawer buttons
   document.getElementById('arenaBackBtn').addEventListener('click', () => {
-    if (state.gameMode === 'defense') {
+    if (state.gameMode === 'defense' && !state.defense?.isEndless) {
       campaign.openCampaignMap();
     } else {
       showHomeOverlay();
@@ -611,6 +663,9 @@ window.addEventListener('DOMContentLoaded', () => {
   hud.updateHUD();
   hud.syncSettingsUI();
   campaign.updateHomeStarsBadge();
+  evaluateAchievements();
+  updateHomeEndlessBadge();
+  achievements.updateHomeAchievementsBadge();
   mp.checkAutoJoinFromUrl();
   requestAnimationFrame(gameLoop);
 

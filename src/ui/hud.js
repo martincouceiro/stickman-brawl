@@ -29,6 +29,7 @@ import {
   tWaveTitle,
   tWavePreview
 } from '../systems/i18n.js';
+import { getEndlessWaveDef } from '../core/endless.js';
 
 export function formatStars(count) {
   return '⭐'.repeat(count) + '☆'.repeat(Math.max(0, 3 - count));
@@ -219,12 +220,15 @@ export function createHudController(deps) {
     const blueHp = Math.ceil(state.banners.blue.hp);
     const redHp = Math.ceil(state.banners.red.hp);
     const isDefense = state.gameMode === 'defense';
+    const isEndless = isDefense && Boolean(state.defense?.isEndless);
 
     document.getElementById('skirmishHudCenter').classList.toggle('hidden', isDefense);
     document.getElementById('defenseHudCenter').classList.toggle('hidden', !isDefense);
 
     if (isDefense) {
-      document.getElementById('defenseWaveNum').textContent = `${state.defense.wave}/${state.defense.maxWaves}`;
+      document.getElementById('defenseWaveNum').textContent = isEndless
+        ? `${state.defense.wave}/∞`
+        : `${state.defense.wave}/${state.defense.maxWaves}`;
       document.getElementById('towerHpText').textContent = blueHp;
       document.getElementById('towerHpBar').style.width = `${Math.max(0, (state.banners.blue.hp / state.banners.blue.maxHp) * 100)}%`;
     } else {
@@ -250,8 +254,9 @@ export function createHudController(deps) {
 
     const mapSelectGroup = document.getElementById('mapSelectGroup');
     const drawerCampaignBtn = document.getElementById('drawerCampaignBtn');
-    if (mapSelectGroup) mapSelectGroup.classList.toggle('hidden', isDefense);
-    if (drawerCampaignBtn) drawerCampaignBtn.classList.toggle('hidden', !isDefense);
+    const allowMapChange = !isDefense || (isEndless && state.defense.wave === 1 && state.phase === 'prep');
+    if (mapSelectGroup) mapSelectGroup.classList.toggle('hidden', !allowMapChange);
+    if (drawerCampaignBtn) drawerCampaignBtn.classList.toggle('hidden', !isDefense || isEndless);
 
     const inHomeOverlay = !document.getElementById('homeOverlay').classList.contains('hidden');
     const inCampOverlay = !document.getElementById('campaignOverlay').classList.contains('hidden');
@@ -259,14 +264,19 @@ export function createHudController(deps) {
     if (state.phase === 'prep') {
       fightBtn.classList.toggle('hidden', inHomeOverlay || inCampOverlay);
       phaseBadge.classList.add('hidden');
-      drawerMapBtns.forEach((b) => { b.disabled = isGuest || isDefense; });
+      drawerMapBtns.forEach((b) => { b.disabled = isGuest || !allowMapChange; });
 
-      const showSkirmishPicker = !isDefense && !isGuest;
+      const showSkirmishPicker = allowMapChange && !isGuest;
       if (skirmishMapBar) skirmishMapBar.classList.toggle('hidden', !showSkirmishPicker);
       mapLegend.classList.toggle('hidden', showSkirmishPicker);
 
       const compact = window.innerWidth < 380;
-      if (isDefense) {
+      if (isEndless) {
+        const eDef = getEndlessWaveDef(state.defense.wave, getLang());
+        fightBtn.innerHTML = `<img src="./assets/ui/icons/icon_shield.png" alt="" class="ui-icon w-4 h-4"><span>${compact ? t('wave_btn_compact', { n: state.defense.wave }) : t('wave_btn', { n: state.defense.wave })}</span>`;
+        mapLegend.innerHTML = `<img src="${MAPS[state.currentMap].icon}" alt="" class="ui-icon w-4 h-4 shrink-0"><span class="truncate">${t('map_legend_endless', { w: state.defense.wave, title: eDef.title, preview: eDef.preview })}</span>`;
+        mpStatusBanner.classList.add('hidden');
+      } else if (isDefense) {
         const stage = getStageDef(state.defense.stageId);
         const waveIdx = Math.min(state.defense.wave - 1, stage.waves.length - 1);
         fightBtn.innerHTML = `<img src="./assets/ui/icons/icon_shield.png" alt="" class="ui-icon w-4 h-4"><span>${compact ? t('wave_btn_compact', { n: state.defense.wave }) : t('wave_btn', { n: state.defense.wave })}</span>`;
@@ -337,6 +347,22 @@ export function createHudController(deps) {
     if (unlockBadge) unlockBadge.classList.add('hidden');
     title.className = 'font-game text-base sm:text-lg text-[#fdf6e3] leading-none tracking-wide drop-shadow-[0_2px_0_rgba(18,24,33,0.9)] whitespace-nowrap -mt-1';
 
+    if (state.gameMode === 'defense' && state.defense?.isEndless) {
+      const cleared = state.defense.wavesCleared || 0;
+      const best = state.defense.bestWave || cleared;
+      const kills = state.defense.runKills || 0;
+      setVictorySprite(state.defense.isNewRecord ? './assets/buildings/blue_tower.png' : './assets/buildings/red_castle.png');
+      setRibbon(state.defense.isNewRecord ? 'ts-ribbon-yellow' : 'ts-ribbon-red');
+      title.textContent = state.defense.isNewRecord ? t('endless_new_record') : t('endless_run_over');
+      sub.textContent = t('endless_run_sub', { cleared, best, kills });
+      if (state.defense.isNewRecord && unlockBadge && unlockText) {
+        unlockText.textContent = t('endless_best_badge', { n: best });
+        unlockBadge.classList.remove('hidden');
+      }
+      overlay.classList.remove('hidden');
+      return;
+    }
+
     if (state.gameMode === 'defense') {
       const stage = getStageDef(state.defense.stageId);
       const stageName = tStageName(stage);
@@ -389,15 +415,15 @@ export function createHudController(deps) {
     const container = document.getElementById('unitButtons');
     container.innerHTML = '';
     const team = getMyTeam();
-    const isDefense = state.gameMode === 'defense';
-    const prog = isDefense ? loadCampaignProgress() : null;
+    const isCampaign = state.gameMode === 'defense' && !state.defense?.isEndless;
+    const prog = isCampaign ? loadCampaignProgress() : null;
 
     UNIT_ORDER.forEach((typeId, index) => {
       const u = UNIT_TYPES[typeId];
-      const ironBanned = isDefense && state.defense.challengeMode === 'iron' && typeId === 'mago';
-      const locked = (isDefense && !isCampaignUnitUnlocked(typeId, prog)) || ironBanned;
+      const ironBanned = isCampaign && state.defense.challengeMode === 'iron' && typeId === 'mago';
+      const locked = (isCampaign && !isCampaignUnitUnlocked(typeId, prog)) || ironBanned;
       const reqStage = getUnitUnlockStage(typeId);
-      const upgLvl = isDefense ? Math.min(3, Math.max(0, Number(prog?.unitUpgrades?.[typeId] || 0))) : 0;
+      const upgLvl = isCampaign ? Math.min(3, Math.max(0, Number(prog?.unitUpgrades?.[typeId] || 0))) : 0;
 
       const btn = document.createElement('button');
       btn.id = `btn-unit-${typeId}`;

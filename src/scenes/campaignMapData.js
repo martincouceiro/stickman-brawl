@@ -808,8 +808,8 @@ export const ACT_LAYOUTS = {
         pauseDur: 1.9,
         speech: { keys: ['map_say_citadel_1', 'map_say_citadel_2'], period: 11.5, showDur: 3.6, phase: 5.2 },
         waypoints: [
-          { c: 3.65, r: 2.74 },
-          { c: 6.35, r: 2.74 }
+          { c: 3.30, r: 2.42 },
+          { c: 4.18, r: 2.42 }
         ]
       },
       {

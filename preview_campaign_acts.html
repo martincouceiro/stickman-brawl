@@ -2924,18 +2924,23 @@
             cctx.drawImage(img, res.c * tw - sw / 2, res.r * th - sh * 0.72, sw, sh);
           }
         } else if (res.kind === 'ruin') {
-          const img = getSprite(TERRAIN_SPRITES.ruinWall);
+          const list = TERRAIN_SPRITES.rocks;
+          const img = getSprite(list[(res.idx || 0) % list.length]);
           if (img) {
-            const rw = tw * 1.45;
-            const rh = rw * (112 / 160);
-            cctx.drawImage(img, res.c * tw - rw / 2, res.r * th - rh * 0.55, rw, rh);
+            const rw = tw * 0.95;
+            cctx.drawImage(img, res.c * tw - rw / 2, res.r * th - rw * 0.55, rw, rw);
           }
         } else if (res.kind === 'mud') {
-          const img = getSprite(TERRAIN_SPRITES.mudPuddle);
+          const img = getSprite(TERRAIN_SPRITES.waterBg);
           if (img) {
-            const mw = tw * 1.25;
-            const mh = mw * (128 / 192);
+            const mw = tw * 1.1;
+            const mh = tw * 0.72;
+            cctx.save();
+            cctx.beginPath();
+            cctx.ellipse(res.c * tw, res.r * th, mw / 2, mh / 2, 0, 0, Math.PI * 2);
+            cctx.clip();
             cctx.drawImage(img, res.c * tw - mw / 2, res.r * th - mh / 2, mw, mh);
+            cctx.restore();
           }
         }
       }

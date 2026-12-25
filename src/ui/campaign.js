@@ -328,6 +328,7 @@ export function createCampaignController(deps) {
     const stage = getStageDef(stageId);
     const mode = (challengeMode === 'heroic' || challengeMode === 'iron') ? challengeMode : 'normal';
     state.gameMode = 'defense';
+    state.defense.isEndless = false;
     state.defense.stageId = stage.id;
     state.defense.challengeMode = mode;
     state.currentMap = stage.map;

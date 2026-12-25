@@ -375,30 +375,42 @@ function getOrBakeStaticTerrain(state, flipped, dpr = 1) {
     }
   });
 
-  // Static base for mud pits (Tiny Swords sprite)
-  const mudImg = getSprite(TERRAIN_SPRITES.mudPuddle);
-  MAPS[currentMap].muds.forEach((m, idx) => {
+  // Static base for shallow bog/water slow pools (authentic Tiny Swords waterBg tile)
+  const waterPoolImg = getSprite(TERRAIN_SPRITES.waterBg);
+  MAPS[currentMap].muds.forEach((m) => {
     const mx = vx(m.x, flipped);
     const my = vy(m.y, flipped);
-    if (mudImg) {
-      const mw = m.rx * 2.18;
-      const mh = m.ry * 2.25;
-      cctx.save();
-      cctx.imageSmoothingEnabled = false;
-      cctx.translate(mx, my);
-      if (idx % 2 === 1) cctx.scale(-1, 1);
-      cctx.drawImage(mudImg, -mw / 2, -mh / 2, mw, mh);
-      cctx.restore();
-      return;
-    }
-    // Procedural fallback
-    cctx.fillStyle = '#5c3416';
-    cctx.strokeStyle = palette.outline;
-    cctx.lineWidth = 2.4;
+    cctx.save();
     cctx.beginPath();
     cctx.ellipse(mx, my, m.rx, m.ry, 0, 0, Math.PI * 2);
-    cctx.fill();
+    cctx.clip();
+    if (waterPoolImg) {
+      const pat = cctx.createPattern(waterPoolImg, 'repeat');
+      if (pat) {
+        cctx.fillStyle = pat;
+        cctx.fillRect(mx - m.rx - 2, my - m.ry - 2, m.rx * 2 + 4, m.ry * 2 + 4);
+      }
+      // Subtle murky tint so slow pools read distinctly from deep ocean
+      cctx.fillStyle = 'rgba(20, 48, 44, 0.32)';
+      cctx.fillRect(mx - m.rx - 2, my - m.ry - 2, m.rx * 2 + 4, m.ry * 2 + 4);
+    } else {
+      cctx.fillStyle = '#3f6e6b';
+      cctx.fill();
+    }
+    cctx.restore();
+    // Crisp shoreline ring
+    cctx.save();
+    cctx.strokeStyle = 'rgba(220, 245, 240, 0.45)';
+    cctx.lineWidth = 2.2;
+    cctx.beginPath();
+    cctx.ellipse(mx, my, m.rx - 1.5, m.ry - 1.5, 0, 0, Math.PI * 2);
     cctx.stroke();
+    cctx.strokeStyle = palette.outline;
+    cctx.lineWidth = 1.6;
+    cctx.beginPath();
+    cctx.ellipse(mx, my, m.rx, m.ry, 0, 0, Math.PI * 2);
+    cctx.stroke();
+    cctx.restore();
   });
 
   // Static bridges in Two Bridges
@@ -588,36 +600,7 @@ export function drawRock(ctx, rk, currentMap, flipped) {
   ctx.ellipse(rx + 2, ry + r * 0.45, r * 1.08, r * 0.56, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  if (currentMap === 'ruinas') {
-    // Tiny Swords pixel-art broken walls
-    const ruinImg = getSprite(TERRAIN_SPRITES.ruinWall);
-    if (ruinImg) {
-      const rw = r * 2.85;
-      const rh = r * 2.05;
-      const flipWall = Math.abs(Math.round(rk.x + rk.y)) % 2 === 1;
-      ctx.save();
-      ctx.imageSmoothingEnabled = false;
-      ctx.translate(rx, ry - r * 0.18);
-      if (flipWall) ctx.scale(-1, 1);
-      ctx.drawImage(ruinImg, -rw / 2, -rh / 2, rw, rh);
-      ctx.restore();
-      return;
-    }
-    // Procedural fallback
-    const w = r * 1.95;
-    const h = r * 1.45;
-    const x0 = rx - w / 2;
-    const y0 = ry - h * 0.65;
-    ctx.fillStyle = '#52606d';
-    ctx.strokeStyle = '#1f2933';
-    ctx.lineWidth = 2.4;
-    roundRect(ctx, x0, y0 + 5, w, h, 5);
-    ctx.fill();
-    ctx.stroke();
-    return;
-  }
-
-  // Organic rock (Tiny Swords sprite in Ambush Forest, with procedural fallback)
+  // Organic rock (authentic Tiny Swords boulder sprites, with procedural fallback)
   const rockIdx = Math.abs(Math.round(rk.x + rk.y)) % TERRAIN_SPRITES.rocks.length;
   const rockImg = getSprite(TERRAIN_SPRITES.rocks[rockIdx]);
   if (rockImg) {

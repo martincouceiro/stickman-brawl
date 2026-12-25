@@ -615,3 +615,42 @@ canvas {
   align-items: center;
   gap: 3px;
 }
+
+/* Desktop custom pixel-art cursors (Tiny Swords) — fine pointer devices only */
+@media (hover: hover) and (pointer: fine) {
+  html,
+  body {
+    cursor: url('./assets/ui/cursors/cursor_default.png') 2 2, default;
+  }
+
+  a,
+  button,
+  [role="button"],
+  select,
+  summary,
+  label[for],
+  .cursor-pointer,
+  .ts-btn-blue,
+  .ts-btn-red,
+  .ts-paper-btn,
+  .ts-wood-btn,
+  .unit-card {
+    cursor: url('./assets/ui/cursors/cursor_pointer.png') 6 1, pointer !important;
+  }
+
+  button:disabled,
+  [disabled],
+  [aria-disabled="true"],
+  .cursor-not-allowed,
+  .ts-btn-blue:disabled,
+  .ts-btn-red:disabled,
+  .unit-card.disabled {
+    cursor: url('./assets/ui/cursors/cursor_not_allowed.png') 18 18, not-allowed !important;
+  }
+
+  input[type="text"],
+  input:not([type]),
+  textarea {
+    cursor: text;
+  }
+}

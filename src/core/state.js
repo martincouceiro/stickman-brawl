@@ -16,6 +16,7 @@ import {
   getStageDef,
   getKingdomBonuses
 } from './defense.js';
+import { ENDLESS_START_GOLD, loadEndlessStats } from './endless.js';
 
 export function createGrassTufts() {
   const tufts = [];
@@ -59,26 +60,32 @@ export function createMapDecor() {
  * @returns {import('./types.js').DefenseState}
  */
 export function createInitialDefenseState(stageId = 1, challengeMode = 'normal') {
+  const isEndless = challengeMode === 'endless';
   const stage = getStageDef(stageId);
-  const kb = getKingdomBonuses();
-  const mode = challengeMode === 'heroic' || challengeMode === 'iron' ? challengeMode : 'normal';
+  const kb = isEndless ? null : getKingdomBonuses();
+  const mode = isEndless ? 'endless' : (challengeMode === 'heroic' || challengeMode === 'iron' ? challengeMode : 'normal');
   return {
     stageId: stage.id,
     challengeMode: mode,
+    isEndless,
     wave: 1,
-    maxWaves: mode === 'iron' ? 1 : stage.waves.length,
+    maxWaves: isEndless ? 0 : (mode === 'iron' ? 1 : stage.waves.length),
+    wavesCleared: 0,
+    runKills: 0,
+    isNewRecord: false,
+    bestWave: isEndless ? loadEndlessStats().bestWave : 0,
     waveTime: 0,
     spawnQueue: [],
     towerCooldown: 0,
     towerRate: TOWER_BASE_RATE,
-    towerDmg: Math.round(TOWER_BASE_DMG * kb.towerDmgMult),
+    towerDmg: isEndless ? TOWER_BASE_DMG : Math.round(TOWER_BASE_DMG * kb.towerDmgMult),
     towerRange: TOWER_BASE_RANGE,
     troopHpMult: 1,
     troopDmgMult: 1,
-    meleeHpMult: kb.meleeHpMult,
-    archerDmgMult: kb.archerDmgMult,
-    magicHealMult: kb.magicHealMult,
-    unitMults: kb.unitMults,
+    meleeHpMult: isEndless ? 1 : kb.meleeHpMult,
+    archerDmgMult: isEndless ? 1 : kb.archerDmgMult,
+    magicHealMult: isEndless ? 1 : kb.magicHealMult,
+    unitMults: isEndless ? {} : kb.unitMults,
     earnedStars: 0,
     earnedWarGold: 0,
     unlockedUnit: null,
@@ -135,22 +142,25 @@ export function resetMatchState(state) {
   state.isPaused = false;
   state.ready = { blue: false, red: false };
   const isDefense = state.gameMode === 'defense';
-  const stage = isDefense ? getStageDef(state.defense?.stageId || 1) : null;
-  const challengeMode = isDefense ? (state.defense?.challengeMode || 'normal') : 'normal';
-  const kb = isDefense ? getKingdomBonuses() : null;
+  const isEndless = isDefense && Boolean(state.defense?.isEndless || state.defense?.challengeMode === 'endless');
+  const stage = isDefense && !isEndless ? getStageDef(state.defense?.stageId || 1) : null;
+  const challengeMode = isEndless ? 'endless' : (isDefense ? (state.defense?.challengeMode || 'normal') : 'normal');
+  const kb = isDefense && !isEndless ? getKingdomBonuses() : null;
   const modeGoldBonus = challengeMode === 'iron' ? 10 : (challengeMode === 'heroic' ? 4 : 0);
-  state.blueGold = isDefense ? stage.startGold + kb.startGoldBonus + modeGoldBonus : INITIAL_GOLD;
+  state.blueGold = isEndless
+    ? ENDLESS_START_GOLD
+    : (isDefense ? stage.startGold + kb.startGoldBonus + modeGoldBonus : INITIAL_GOLD);
   state.redGold = INITIAL_GOLD;
-  state.banners.blue.maxHp = isDefense
-    ? (challengeMode === 'heroic' ? 1 : TOWER_BASE_HP + kb.towerHpBonus)
-    : BANNER_MAX_HP;
+  state.banners.blue.maxHp = isEndless
+    ? TOWER_BASE_HP
+    : (isDefense ? (challengeMode === 'heroic' ? 1 : TOWER_BASE_HP + kb.towerHpBonus) : BANNER_MAX_HP);
   state.banners.blue.hp = state.banners.blue.maxHp;
   state.banners.blue.hitFlash = 0;
   state.banners.red.maxHp = BANNER_MAX_HP;
   state.banners.red.hp = state.banners.red.maxHp;
   state.banners.red.hitFlash = 0;
   state.defense = createInitialDefenseState(stage ? stage.id : 1, challengeMode);
-  if (isDefense && stage) {
+  if (isDefense && !isEndless && stage) {
     state.currentMap = stage.map;
   }
   state.units = [];
