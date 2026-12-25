@@ -23,6 +23,9 @@ import {
   drawBush
 } from './rendererTerrain.js';
 
+let cachedWaterPattern = null;
+let cachedWaterPatternCtx = null;
+
 function drawTinyHealthBar(ctx, bx, by, bw, bh, ratio, fillColor, hiColor, isLarge = false) {
   const clamped = Math.max(0, Math.min(1, ratio));
   const pad = isLarge ? 2.5 : 1.5;

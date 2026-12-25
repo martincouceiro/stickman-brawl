@@ -16,7 +16,8 @@ import { getDeployBounds } from '../core/terrain.js';
 import {
   TERRAIN_SPRITES,
   getSprite,
-  getSpriteLoadVersion
+  getSpriteLoadVersion,
+  drawSpriteFrame
 } from './sprites.js';
 import {
   drawTile,
@@ -30,8 +31,6 @@ const terrainCache = {
   canvas: null,
   key: ''
 };
-let cachedWaterPattern = null;
-let cachedWaterPatternCtx = null;
 
 export const MAP_PALETTES = {
   pradera: {
