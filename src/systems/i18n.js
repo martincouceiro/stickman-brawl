@@ -89,11 +89,11 @@ const STRINGS = {
     map_picker_title: 'Elige Campo de Batalla',
     map_picker_deploy: '¡DESPLEGAR AQUÍ!',
     map_picker_change: 'Cambiar',
-    map_tag_pradera: 'Clásico',
+    map_tag_pradera: 'Clásico · Árboles',
     map_tag_puentes: '2 Puentes',
-    map_tag_bosque: 'Sigilo + Rocas',
+    map_tag_bosque: 'Sigilo · Cobertura',
     map_tag_colina: 'Altura +20%',
-    map_tag_ruinas: 'Muros + Barro',
+    map_tag_ruinas: '4 Lagos · Flancos',
     diff_label: 'Dificultad',
     diff_easy: 'Recluta',
     diff_normal: 'Capitán',
@@ -379,11 +379,11 @@ const STRINGS = {
     map_picker_title: 'Choose Battlefield',
     map_picker_deploy: 'DEPLOY HERE!',
     map_picker_change: 'Change',
-    map_tag_pradera: 'Classic',
+    map_tag_pradera: 'Classic · Trees',
     map_tag_puentes: '2 Bridges',
-    map_tag_bosque: 'Stealth + Rocks',
+    map_tag_bosque: 'Stealth · Cover',
     map_tag_colina: 'High Ground +20%',
-    map_tag_ruinas: 'Walls + Mud',
+    map_tag_ruinas: '4 Lakes · Flanks',
     diff_label: 'Difficulty',
     diff_easy: 'Recruit',
     diff_normal: 'Captain',
@@ -634,18 +634,18 @@ export function t(key, vars = null) {
 
 const MAPS_I18N = {
   es: {
-    pradera: { name: 'Pradera', short: 'Pradera', legend: 'Pradera: Campo abierto sin obstáculos.' },
-    puentes: { name: 'Dos Puentes', short: 'Puentes', legend: 'Dos Puentes: Tropas cruzan por puentes; flechas, magia y Asesinos cruzan el río.' },
-    bosque: { name: 'Bosque Emboscada', short: 'Bosque', legend: 'Bosque: Arbustos = sigilo (invisibles a distancia) · Rocas = paran flechas.' },
-    colina: { name: 'Colina Central', short: 'Colina', legend: 'Colina: Sube por las rampas laterales (-30% vel.). Arriba: +20% alcance.' },
-    ruinas: { name: 'Ruinas Partidas', short: 'Ruinas', legend: 'Ruinas: Campo de ceniza abierto. Batalla táctica directa.' }
+    pradera: { name: 'Pradera del Alba', short: 'Pradera', legend: 'Pradera: Campo abierto con arboledas · Árboles = cobertura (-30% flechas, +15% alcance Arquero).' },
+    puentes: { name: 'Río Quebrado', short: 'Puentes', legend: 'Río Quebrado: Tropas cruzan los 2 puentes; flechas, magia y Asesinos cruzan el río.' },
+    bosque: { name: 'Bosque Profundo', short: 'Bosque', legend: 'Bosque Profundo: Arbustos = sigilo · Árboles y rocas cubren de flechas.' },
+    colina: { name: 'Riscos Gemelos', short: 'Riscos', legend: 'Riscos Gemelos: Riscos elevados dan +20% alcance · Árboles y rocas dan cobertura.' },
+    ruinas: { name: 'Valle de los Lagos', short: 'Lagos', legend: 'Valle de los Lagos: Los lagos bloquean el paso; flechas, magia y Asesinos cruzan el agua.' }
   },
   en: {
-    pradera: { name: 'Meadow', short: 'Meadow', legend: 'Meadow: Open field with no obstacles.' },
-    puentes: { name: 'Twin Bridges', short: 'Bridges', legend: 'Twin Bridges: Troops cross bridges; arrows, magic & Assassins cross the river.' },
-    bosque: { name: 'Ambush Woods', short: 'Woods', legend: 'Woods: Bushes = stealth (hidden at range) · Rocks block arrows.' },
-    colina: { name: 'Central Hill', short: 'Hill', legend: 'Hill: Climb side ramps (-30% speed). On top: +20% range.' },
-    ruinas: { name: 'Broken Ruins', short: 'Ruins', legend: 'Ruins: Open ash battlefield. Direct tactical combat.' }
+    pradera: { name: 'Dawn Meadow', short: 'Meadow', legend: 'Meadow: Open field with groves · Trees = cover (-30% arrows, +15% Archer range).' },
+    puentes: { name: 'Split River', short: 'Bridges', legend: 'Split River: Troops cross the 2 bridges; arrows, magic & Assassins cross the river.' },
+    bosque: { name: 'Deep Woods', short: 'Woods', legend: 'Deep Woods: Bushes = stealth · Trees & rocks shield against arrows.' },
+    colina: { name: 'Twin Cliffs', short: 'Cliffs', legend: 'Twin Cliffs: Elevated cliffs grant +20% range · Trees & rocks provide cover.' },
+    ruinas: { name: 'Lake Valley', short: 'Lakes', legend: 'Lake Valley: Lakes block ground troops; arrows, magic & Assassins cross water.' }
   }
 };
 

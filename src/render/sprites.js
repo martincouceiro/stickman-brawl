@@ -150,6 +150,7 @@ export const TERRAIN_SPRITES = {
   meatResource: './assets/terrain/meat_resource.png', // 64x64
   sheepIdle: './assets/terrain/sheep_idle.png',   // 768x128 (6 frames of 128)
   sheepGrass: './assets/terrain/sheep_grass.png', // 1536x128 (12 frames of 128)
+  sheepMove: './assets/terrain/sheep_move.png',   // 512x128 (4 frames of 128)
   ribbonYellow: './assets/ui/frames/ts_ribbon_yellow.png' // 258x98 (3-slice: 97 | 64 | 97)
 };
 
@@ -245,6 +246,7 @@ export function preloadAllSprites() {
   loadImage(TERRAIN_SPRITES.meatResource);
   loadImage(TERRAIN_SPRITES.sheepIdle);
   loadImage(TERRAIN_SPRITES.sheepGrass);
+  loadImage(TERRAIN_SPRITES.sheepMove);
   loadImage(TERRAIN_SPRITES.ribbonYellow);
   Object.values(FX_SPRITES).forEach(loadImage);
 

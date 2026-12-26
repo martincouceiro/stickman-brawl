@@ -1,10 +1,12 @@
 import {
   WORLD_W,
-  MAPS,
+  SKIRMISH_SUDDEN_DEATH_TIME,
+  getMapDef,
   UNIT_TYPES,
   DEFENSE_SLOTS
 } from '../core/config.js';
-import { isValidDeploySpot } from '../core/terrain.js';
+import { SKIRMISH_MAP_DECOR } from '../core/skirmishMapsData.js';
+import { isValidDeploySpot, isUnderTree, isInsideBush, hasHighGround } from '../core/terrain.js';
 import {
   BUILDING_SPRITES,
   TERRAIN_SPRITES,
@@ -952,27 +954,50 @@ export function renderGame(ctx, canvas, viewport, state, options = {}) {
   const t = state.animTime || 0;
   const palette = MAP_PALETTES[state.currentMap] || MAP_PALETTES.pradera;
 
+  const mapData = getMapDef(state.currentMap, state.gameMode);
   const viewW = viewport.width || canvas.width;
   const viewH = viewport.height || canvas.height;
   ctx.clearRect(0, 0, viewW, viewH);
-  const waterImg = getSprite(TERRAIN_SPRITES.waterBg);
-  if (waterImg) {
-    if (!cachedWaterPattern || cachedWaterPatternCtx !== ctx) {
-      cachedWaterPattern = ctx.createPattern(waterImg, 'repeat');
-      cachedWaterPatternCtx = ctx;
+  if (mapData.framing === 'island') {
+    const waterImg = getSprite(TERRAIN_SPRITES.waterBg);
+    if (waterImg) {
+      if (!cachedWaterPattern || cachedWaterPatternCtx !== ctx) {
+        cachedWaterPattern = ctx.createPattern(waterImg, 'repeat');
+        cachedWaterPatternCtx = ctx;
+      }
+      ctx.fillStyle = cachedWaterPattern || palette.waterBg;
+    } else {
+      ctx.fillStyle = palette.waterBg;
     }
-    ctx.fillStyle = cachedWaterPattern || palette.waterBg;
+    ctx.fillRect(0, 0, viewW, viewH);
   } else {
-    ctx.fillStyle = palette.waterBg;
+    // Tile the exact same Tiny Swords grass tile seamlessly across the full viewport (no flat borders)
+    const sheet = getSprite(TERRAIN_SPRITES.tilemaps[state.currentMap] || TERRAIN_SPRITES.tilemaps.pradera);
+    if (sheet) {
+      const tileW = (WORLD_W / 9) * viewport.scale;
+      const tileH = (700 / 14) * viewport.scale;
+      const startX = ((viewport.offsetX % tileW) - tileW) % tileW;
+      const startY = ((viewport.offsetY % tileH) - tileH) % tileH;
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      for (let y = startY; y < viewH + tileH; y += tileH) {
+        for (let x = startX; x < viewW + tileW; x += tileW) {
+          ctx.drawImage(sheet, 64, 64, 64, 64, x, y, tileW + 0.8, tileH + 0.8);
+        }
+      }
+      ctx.restore();
+    } else {
+      ctx.fillStyle = palette.grassMain;
+      ctx.fillRect(0, 0, viewW, viewH);
+    }
   }
-  ctx.fillRect(0, 0, viewW, viewH);
 
   const shakeX = state.screenShake > 0 ? (Math.random() - 0.5) * state.screenShake * 2 : 0;
   const shakeY = state.screenShake > 0 ? (Math.random() - 0.5) * state.screenShake * 2 : 0;
 
   ctx.save();
   ctx.translate(viewport.offsetX + shakeX, viewport.offsetY + shakeY);
-  ctx.scale(viewport.scale, viewport.scale);
+  ctx.scale(viewport.scaleX || viewport.scale, viewport.scaleY || viewport.scale);
 
   drawArenaGround(ctx, state, viewerTeam, flipped, viewport.dpr || 1);
   drawDefenseSlots(ctx, state, t, options.dragPreview);
@@ -999,6 +1024,36 @@ export function renderGame(ctx, canvas, viewport, state, options = {}) {
     ctx.ellipse(dpx, dpy, 17, 10, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+
+    // Live terrain-modifier badge when hovering a valid spot under a tree, bush, or cliff
+    if (dp.valid && !dp.overTrash) {
+      const unitType = dp.unitType || state.selectedUnitType;
+      const inTr = isUnderTree(state.currentMap, dp.x, dp.y, state.gameMode);
+      const inBu = isInsideBush(state.currentMap, dp.x, dp.y, state.gameMode);
+      const onHi = hasHighGround(state.currentMap, dp.x, dp.y, state.gameMode);
+      const tags = [];
+      if (inTr) tags.push(unitType === 'arquero' ? '🌲 +15% · -30%🏹' : '🌲 -30%🏹');
+      if (inBu) tags.push('🌿 Sigilo');
+      if (onHi) tags.push('▲ +20%');
+      if (tags.length) {
+        const label = tags.join(' · ');
+        ctx.setLineDash([]);
+        ctx.font = '800 10px system-ui, sans-serif';
+        const tw = ctx.measureText(label).width + 12;
+        const bx = Math.max(8, Math.min(WORLD_W - tw - 8, dpx - tw / 2));
+        const by = dpy - 34;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
+        ctx.strokeStyle = '#86efac';
+        ctx.lineWidth = 1.4;
+        roundRect(ctx, bx, by, tw, 18, 6);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#dcfce7';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, bx + tw / 2, by + 9.5);
+      }
+    }
     ctx.restore();
   }
 
@@ -1007,12 +1062,12 @@ export function renderGame(ctx, canvas, viewport, state, options = {}) {
       ? state.units.filter((u) => u.team === viewerTeam)
       : state.units;
 
-  const mapData = MAPS[state.currentMap];
+  const hasCustomSkirmishDecor = state.gameMode !== 'defense' && Boolean(SKIRMISH_MAP_DECOR[state.currentMap]);
   const renderables = [
     { kind: 'banner', team: 'red', y: vy(state.banners.red.y, flipped), obj: state.banners.red },
     { kind: 'banner', team: 'blue', y: vy(state.banners.blue.y, flipped), obj: state.banners.blue },
-    ...mapData.rocks.map((rk) => ({ kind: 'rock', y: vy(rk.y, flipped) + rk.r * 0.4, obj: rk })),
-    ...mapData.bushes.map((b) => ({ kind: 'bush', y: vy(b.y, flipped) + b.r * 0.25, obj: b })),
+    ...(hasCustomSkirmishDecor ? [] : mapData.rocks.map((rk) => ({ kind: 'rock', y: vy(rk.y, flipped) + rk.r * 0.4, obj: rk }))),
+    ...(hasCustomSkirmishDecor ? [] : mapData.bushes.map((b) => ({ kind: 'bush', y: vy(b.y, flipped) + b.r * 0.25, obj: b }))),
     ...visibleUnits.map((u) => ({ kind: 'unit', y: vy(u.y, flipped), obj: u }))
   ].sort((a, b) => a.y - b.y);
 
@@ -1037,6 +1092,24 @@ export function renderGame(ctx, canvas, viewport, state, options = {}) {
   drawEffects(ctx, state.effects, flipped);
   drawParticles(ctx, state.particles, flipped);
   drawFloatingTexts(ctx, state.floatingTexts, flipped);
+
+  // Subtle Sudden Death overtime badge in Skirmish/1v1
+  if (state.gameMode !== 'defense' && state.phase === 'battle' && (state.battleTime || 0) >= SKIRMISH_SUDDEN_DEATH_TIME) {
+    const pulse = 0.85 + 0.15 * Math.sin(t * 6);
+    ctx.save();
+    ctx.globalAlpha = pulse;
+    ctx.fillStyle = 'rgba(153, 27, 27, 0.9)';
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 1.8;
+    roundRect(ctx, WORLD_W / 2 - 96, 12, 192, 24, 12);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#fef3c7';
+    ctx.font = '800 11px Cinzel, Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('⚔️ SUDDEN DEATH · +50% DMG', WORLD_W / 2, 28);
+    ctx.restore();
+  }
 
   // Subtle Tiny Swords clouds drifting gently over the battlefield
   const cloud1 = getSprite(TERRAIN_SPRITES.clouds[0]);

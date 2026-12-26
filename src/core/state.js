@@ -114,6 +114,10 @@ export function createInitialState() {
     blueGold: INITIAL_GOLD,
     redGold: INITIAL_GOLD,
     aiSpawnTimer: 2.0,
+    aiNextUnit: null,
+    battleTime: 0,
+    suddenDeathNotified: false,
+    bannerCooldowns: { blue: 0, red: 0 },
 
     banners: {
       red: { x: WORLD_W / 2, y: 66, hp: BANNER_MAX_HP, maxHp: BANNER_MAX_HP, hitFlash: 0 },
@@ -174,4 +178,8 @@ export function resetMatchState(state) {
   state.floatingTexts = [];
   state.activeSynergies = { blue: {}, red: {} };
   state.screenShake = 0;
+  state.battleTime = 0;
+  state.suddenDeathNotified = false;
+  state.bannerCooldowns = { blue: 0, red: 0 };
+  state.aiNextUnit = null;
 }

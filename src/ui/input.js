@@ -4,7 +4,7 @@
 import {
   WORLD_W,
   WORLD_H,
-  MAX_UNITS_PER_TEAM,
+  getMaxUnitsPerTeam,
   UNIT_TYPES,
   DEFENSE_SLOTS
 } from '../core/config.js';
@@ -249,9 +249,10 @@ export function createInputController(deps) {
       return;
     }
 
+    const unitCap = getMaxUnitsPerTeam(state);
     const teamCount = state.units.filter((u) => u.team === myTeam && u.hp > 0).length;
-    if (teamCount >= MAX_UNITS_PER_TEAM) {
-      showToast(t('toast_unit_cap', { n: MAX_UNITS_PER_TEAM }));
+    if (teamCount >= unitCap) {
+      showToast(t('toast_unit_cap', { n: unitCap }));
       return;
     }
 
@@ -296,18 +297,32 @@ export function createInputController(deps) {
     viewport.width = rect.width;
     viewport.height = rect.height;
     viewport.dpr = dpr;
-    viewport.scale = Math.min(scaleX, scaleY);
-    viewport.offsetX = (rect.width - WORLD_W * viewport.scale) / 2;
-    viewport.offsetY = (rect.height - WORLD_H * viewport.scale) / 2;
+    const ratio = scaleX / (scaleY || 1);
+    if (ratio >= 0.72 && ratio <= 1.25) {
+      // Fill the cabinet/phone arena edge-to-edge across iPhone, Pixel, Galaxy & desktop (zero margins)
+      viewport.scaleX = scaleX;
+      viewport.scaleY = scaleY;
+      viewport.scale = Math.min(scaleX, scaleY);
+      viewport.offsetX = 0;
+      viewport.offsetY = 0;
+    } else {
+      const s = Math.min(scaleX, scaleY);
+      viewport.scaleX = s;
+      viewport.scaleY = s;
+      viewport.scale = s;
+      viewport.offsetX = (rect.width - WORLD_W * s) / 2;
+      viewport.offsetY = (rect.height - WORLD_H * s) / 2;
+    }
     cachedCanvasRect = canvas.getBoundingClientRect();
   }
 
   function clientToWorld(clientX, clientY) {
     const canvas = getCanvas();
     const rect = cachedCanvasRect || canvas.getBoundingClientRect();
-    const scale = viewport.scale || 1;
-    const sx = (clientX - rect.left - viewport.offsetX) / scale;
-    const sy = (clientY - rect.top - viewport.offsetY) / scale;
+    const sxScale = viewport.scaleX || viewport.scale || 1;
+    const syScale = viewport.scaleY || viewport.scale || 1;
+    const sx = (clientX - rect.left - viewport.offsetX) / sxScale;
+    const sy = (clientY - rect.top - viewport.offsetY) / syScale;
     if (getMyTeam() === 'red') {
       return { x: WORLD_W - sx, y: WORLD_H - sy };
     }

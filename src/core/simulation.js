@@ -4,21 +4,39 @@ import {
   ARENA_RIGHT,
   ARENA_TOP,
   ARENA_BOTTOM,
-  MAX_UNITS_PER_TEAM,
+  SKIRMISH_MAX_GOLD,
+  SKIRMISH_SUDDEN_DEATH_TIME,
+  SKIRMISH_BANNER_RANGE,
+  SKIRMISH_BANNER_DMG,
+  SKIRMISH_BANNER_RATE,
   RIVER_TOP,
   RIVER_BOTTOM,
   RIVER_CENTER,
   HILL,
-  MAPS,
+  getMapDef,
   UNIT_TYPES,
-  UNIT_ORDER,
   DEFENSE_PATHS
 } from './config.js';
+import {
+  getSkirmishAiProfile,
+  findValidRedSpawn,
+  spawnRedPrepArmyWith,
+  updateSkirmishAi
+} from './skirmishAi.js';
+export { getSkirmishAiProfile, findValidRedSpawn };
 import { Sound } from '../systems/sound.js';
 import {
   isInsideHill,
+  hasHighGround,
   isInsideRamp,
   isInsideBush,
+  isUnderTree,
+  getActiveTrees,
+  getActiveRocks,
+  isBlockedByWater,
+  segmentHitsWater,
+  computeWaterNavPath,
+  pushOutOfWater,
   isInsideMud,
   getDeployBounds,
   isValidDeploySpot,
@@ -26,6 +44,7 @@ import {
   getNearestBridge,
   getNearestRamp
 } from './terrain.js';
+import { SKIRMISH_MAP_DECOR } from './skirmishMapsData.js';
 import {
   getStageDef,
   pickRandomPerks,
@@ -137,8 +156,7 @@ export function spawnUnit(state, typeId, team, x, y, options = {}) {
       }
     }
   } else if (!state.multiplayer && team === 'red') {
-    const diffMult = state.difficulty === 'easy' ? 0.85 : (state.difficulty === 'hard' ? 1.18 : 1);
-    hp = Math.round(hp * diffMult);
+    hp = Math.round(hp * getSkirmishAiProfile(state.difficulty).statMult);
   }
   const paths = state.gameMode === 'defense' && team === 'red' ? DEFENSE_PATHS[state.currentMap] : null;
   const unitId = state.nextUnitId++;
@@ -167,9 +185,10 @@ export function spawnUnit(state, typeId, team, x, y, options = {}) {
     attackAnim: 0,
     hitFlash: 0,
     shieldFlash: 0,
-    inBush: isInsideBush(state.currentMap, x, y),
+    inBush: isInsideBush(state.currentMap, x, y, state.gameMode),
+    inTree: isUnderTree(state.currentMap, x, y, state.gameMode),
     revealTimer: 0,
-    onHill: isInsideHill(state.currentMap, x, y),
+    onHill: isInsideHill(state.currentMap, x, y, state.gameMode),
     mudSplashTimer: 0,
     hasLeapt: false,
     isLeaping: false,
@@ -185,43 +204,8 @@ export function spawnUnit(state, typeId, team, x, y, options = {}) {
   return unit;
 }
 
-export function findValidRedSpawn(state, isRanged) {
-  const bounds = getDeployBounds(state.currentMap, 'red');
-  for (let tries = 0; tries < 25; tries++) {
-    const x = bounds.xMin + 20 + Math.random() * (bounds.xMax - bounds.xMin - 40);
-    const y = isRanged
-      ? bounds.yMin + 30 + Math.random() * 85
-      : bounds.yMax - 20 - Math.random() * 95;
-    if (isValidDeploySpot(state.currentMap, x, y, 'red')) return { x, y };
-  }
-  return { x: WORLD_W / 2, y: 140 };
-}
-
 export function spawnRedPrepArmy(state) {
-  let budget = state.difficulty === 'easy' ? 11 : (state.difficulty === 'hard' ? 18 : 14);
-  const presets = [
-    ['escudero', 'escudero', 'arquero', 'arquero', 'mago', 'espadachin', 'espadachin'],
-    ['espadachin', 'espadachin', 'espadachin', 'espadachin', 'asesino', 'lancero', 'lancero', 'curandero'],
-    ['escudero', 'escudero', 'curandero', 'lancero', 'arquero', 'arquero', 'espadachin'],
-    ['escudero', 'escudero', 'mago', 'curandero', 'asesino']
-  ];
-  const chosen = presets[Math.floor(Math.random() * presets.length)];
-
-  chosen.forEach((typeId) => {
-    const def = UNIT_TYPES[typeId];
-    if (budget >= def.cost) {
-      const isRanged = typeId === 'arquero' || typeId === 'mago' || typeId === 'curandero';
-      const pos = findValidRedSpawn(state, isRanged);
-      spawnUnit(state, typeId, 'red', pos.x, pos.y);
-      budget -= def.cost;
-    }
-  });
-  while (budget >= 1) {
-    const pos = findValidRedSpawn(state, false);
-    spawnUnit(state, 'espadachin', 'red', pos.x, pos.y);
-    budget -= 1;
-  }
-  state.redGold = 0;
+  spawnRedPrepArmyWith(state, spawnUnit);
 }
 
 export function recalculateSynergies(state, onSynergiesChange) {
@@ -312,8 +296,32 @@ function moveUnitWithTerrain(state, u, tx, ty, baseSpeed, dt) {
     }
   }
 
-  // 2. "Two Bridges" pathfinding (prevents ping-ponging or stalls across opposite bridges)
-  if (mapKey === 'puentes') {
+  // 2. Water & Bridge pathfinding (A* sub-tile navmesh for custom painted Skirmish masks; legacy Two Bridges for defense)
+  const hasCustomWaterMask = state.gameMode !== 'defense' && Boolean(SKIRMISH_MAP_DECOR[mapKey]?.mask?.length);
+  if (hasCustomWaterMask) {
+    if (!segmentHitsWater(mapKey, u.x, u.y, tx, ty, state.gameMode, 6)) {
+      u._navPath = null;
+      u._navTimer = 0;
+    } else {
+      u._navTimer = (u._navTimer || 0) - dt;
+      const targetMoved =
+        !Number.isFinite(u._navTargetX) ||
+        Math.hypot(tx - u._navTargetX, ty - u._navTargetY) > 26;
+      if (!u._navPath || u._navPath.length === 0 || u._navTimer <= 0 || targetMoved) {
+        u._navPath = computeWaterNavPath(mapKey, u.x, u.y, tx, ty, state.gameMode);
+        u._navTargetX = tx;
+        u._navTargetY = ty;
+        u._navTimer = 0.28;
+      }
+      if (u._navPath && u._navPath.length > 0) {
+        while (u._navPath.length > 1 && Math.hypot(u._navPath[0].x - u.x, u._navPath[0].y - u.y) < 16) {
+          u._navPath.shift();
+        }
+        destX = u._navPath[0].x;
+        destY = u._navPath[0].y;
+      }
+    }
+  } else if (mapKey === 'puentes') {
     const unitAbove = u.y < RIVER_TOP;
     const unitBelow = u.y > RIVER_BOTTOM;
     const onRiverSpan = !unitAbove && !unitBelow;
@@ -344,25 +352,57 @@ function moveUnitWithTerrain(state, u, tx, ty, baseSpeed, dt) {
     }
   }
 
-  // 3. "Central Hill" pathfinding (side ramps + routing around flat cliffs)
+  // 3. "Central Hill" pathfinding (clean ramp funnels + oscillation-free cliff routing)
   if (mapKey === 'colina') {
     const targetOnHill = isInsideHill(mapKey, tx, ty);
-    const onRamp = isInsideRamp(mapKey, u.x, u.y);
-    if (onRamp) speed *= 0.7;
+    const currentRamp = HILL.ramps.find(
+      (r) => u.x >= r.xMin && u.x <= r.xMax && u.y >= r.yMin && u.y <= r.yMax
+    );
+    const onRamp = Boolean(currentRamp);
+    if (onRamp) speed *= 0.72;
 
-    if (u.onHill && !targetOnHill) {
+    if (onRamp && targetOnHill !== u.onHill) {
+      // Finish traversing the ramp cleanly along its centerline before turning
+      destX = targetOnHill ? currentRamp.inX : currentRamp.outX;
+      destY = currentRamp.yCenter;
+    } else if (onRamp && targetOnHill && Math.abs(u.x - currentRamp.inX) > 10) {
+      // Clear the inner lip of the ramp before steering diagonally on the plateau
+      destX = currentRamp.inX;
+      destY = currentRamp.yCenter;
+    } else if (u.onHill && !targetOnHill) {
       const ramp = getNearestRamp(u.x, u.y);
-      destX = ramp.outX;
-      destY = ramp.yCenter;
-    } else if (!u.onHill && targetOnHill) {
-      const ramp = getNearestRamp(u.x, u.y);
-      const nearMouth = Math.hypot(u.x - ramp.outX, u.y - ramp.yCenter) < 18;
-      if (!onRamp && !nearMouth) {
-        destX = ramp.outX;
-        destY = ramp.yCenter;
-      } else {
+      const nearInnerMouth = Math.hypot(u.x - ramp.inX, u.y - ramp.yCenter) < 20;
+      if (!nearInnerMouth) {
         destX = ramp.inX;
         destY = ramp.yCenter;
+      } else {
+        destX = ramp.outX;
+        destY = ramp.yCenter;
+      }
+    } else if (!u.onHill && targetOnHill) {
+      const ramp = getNearestRamp(u.x, u.y);
+      const nearOuterMouth = Math.hypot(u.x - ramp.outX, u.y - ramp.yCenter) < 22;
+      if (nearOuterMouth) {
+        destX = ramp.inX;
+        destY = ramp.yCenter;
+      } else {
+        // Avoid clipping the opposite hill corner on the way to the ramp mouth
+        const hxMin = HILL.xMin - 12;
+        const hxMax = HILL.xMax + 12;
+        const hyMin = HILL.yMin - 12;
+        const hyMax = HILL.yMax + 12;
+        const crossesHill =
+          Math.max(u.x, ramp.outX) >= hxMin &&
+          Math.min(u.x, ramp.outX) <= hxMax &&
+          Math.max(u.y, ramp.yCenter) >= hyMin &&
+          Math.min(u.y, ramp.yCenter) <= hyMax;
+        if (crossesHill && (u.y < hyMin || u.y > hyMax)) {
+          destX = ramp.outX;
+          destY = u.y < hyMin ? hyMin - 10 : hyMax + 10;
+        } else {
+          destX = ramp.outX;
+          destY = ramp.yCenter;
+        }
       }
     } else if (!u.onHill && !targetOnHill && !onRamp) {
       // Clean, oscillation-free routing around the Central Hill
@@ -372,28 +412,26 @@ function moveUnitWithTerrain(state, u, tx, ty, baseSpeed, dt) {
       const hyMin = HILL.yMin - pad;
       const hyMax = HILL.yMax + pad;
 
-      // Check whether the straight segment (u -> target) crosses the hill bounding box
       const minX = Math.min(u.x, tx), maxX = Math.max(u.x, tx);
       const minY = Math.min(u.y, ty), maxY = Math.max(u.y, ty);
       const boxesOverlap = maxX >= hxMin && minX <= hxMax && maxY >= hyMin && minY <= hyMax;
 
       if (boxesOverlap) {
         const goLeft = u.x < HILL.xMin ? true : u.x > HILL.xMax ? false : (u.x <= WORLD_W / 2);
-        // Clear outer lane (outside side ramps 84..132 and 318..366)
-        const flankX = goLeft ? 68 : WORLD_W - 68;
+        const flankX = goLeft ? 64 : WORLD_W - 64;
 
         if (u.y < hyMin && ty > hyMax) {
-          if (u.x > 76 && u.x < WORLD_W - 76) {
+          if (u.x > 74 && u.x < WORLD_W - 74) {
             destX = flankX;
-            destY = hyMin - 6;
+            destY = hyMin - 8;
           } else {
             destX = flankX;
             destY = hyMax + 18;
           }
         } else if (u.y > hyMax && ty < hyMin) {
-          if (u.x > 76 && u.x < WORLD_W - 76) {
+          if (u.x > 74 && u.x < WORLD_W - 74) {
             destX = flankX;
-            destY = hyMax + 6;
+            destY = hyMax + 8;
           } else {
             destX = flankX;
             destY = hyMin - 18;
@@ -406,7 +444,7 @@ function moveUnitWithTerrain(state, u, tx, ty, baseSpeed, dt) {
     }
   }
 
-  // 4. Base movement + smooth sliding around circular rocks/walls
+  // 4. Base movement + smooth sliding around circular rocks & elliptical lakes
   const dx = destX - u.x;
   const dy = destY - u.y;
   const dist = Math.hypot(dx, dy);
@@ -414,7 +452,8 @@ function moveUnitWithTerrain(state, u, tx, ty, baseSpeed, dt) {
     let vx = dx / dist;
     let vy = dy / dist;
 
-    const rocks = MAPS[mapKey].rocks;
+    const mapDef = getMapDef(mapKey, state.gameMode);
+    const rocks = getActiveRocks(mapKey, state.gameMode);
     for (const rk of rocks) {
       const rx = u.x - rk.x;
       const ry = u.y - rk.y;
@@ -431,12 +470,62 @@ function moveUnitWithTerrain(state, u, tx, ty, baseSpeed, dt) {
       }
     }
 
+    const lakes = mapDef.lakes || [];
+    for (const lk of lakes) {
+      const ex = lk.rx + 24;
+      const ey = lk.ry + 24;
+      const nx = (u.x - lk.x) / ex;
+      const ny = (u.y - lk.y) / ey;
+      const eDist = Math.hypot(nx, ny);
+      if (eDist > 0.05 && eDist < 1.0) {
+        const tx1 = -ny / eDist;
+        const ty1 = nx / eDist;
+        const dot = tx1 * vx + ty1 * vy;
+        const sign = dot >= 0 ? 1 : -1;
+        const weight = 1.0 - eDist;
+        vx += tx1 * sign * weight * 1.9;
+        vy += ty1 * sign * weight * 1.9;
+      }
+    }
+
     const vLen = Math.hypot(vx, vy) || 1;
     const prevX = u.x;
     const prevY = u.y;
     const wasOnHill = u.onHill;
-    u.x += (vx / vLen) * speed * dt;
-    u.y += (vy / vLen) * speed * dt;
+    const stepDist = speed * dt;
+    let nextX = u.x + (vx / vLen) * stepDist;
+    let nextY = u.y + (vy / vLen) * stepDist;
+
+    // Prevent ground units from stepping onto custom painted water tiles (smooth axis-slide + angle fallback)
+    if (hasCustomWaterMask && isBlockedByWater(mapKey, nextX, nextY, state.gameMode)) {
+      if (!isBlockedByWater(mapKey, nextX, prevY, state.gameMode)) {
+        nextY = prevY;
+      } else if (!isBlockedByWater(mapKey, prevX, nextY, state.gameMode)) {
+        nextX = prevX;
+      } else {
+        const baseAng = Math.atan2(vy, vx);
+        const probeDist = Math.max(10, stepDist);
+        let found = false;
+        for (const deg of [30, -30, 60, -60, 90, -90]) {
+          const ang = baseAng + (deg * Math.PI) / 180;
+          const px = u.x + Math.cos(ang) * probeDist;
+          const py = u.y + Math.sin(ang) * probeDist;
+          if (!isBlockedByWater(mapKey, px, py, state.gameMode)) {
+            nextX = u.x + Math.cos(ang) * stepDist;
+            nextY = u.y + Math.sin(ang) * stepDist;
+            found = true;
+            break;
+          }
+        }
+        if (!found) {
+          nextX = prevX;
+          nextY = prevY;
+        }
+      }
+    }
+
+    u.x = nextX;
+    u.y = nextY;
 
     if (mapKey === 'colina' && !isInsideRamp(mapKey, u.x, u.y) && !isInsideRamp(mapKey, prevX, prevY)) {
       const nowOnHill = isInsideHill(mapKey, u.x, u.y);
@@ -479,6 +568,10 @@ function applyDamage(state, target, amount, isArrow, isCrit = false, callbacks =
     target.shieldFlash = 1;
     playSfx('shield', callbacks);
   }
+  if (isArrow && target.inTree) {
+    dmg = Math.max(1, Math.round(dmg * 0.7));
+    spawnParticles(state, target.x, target.y - 16, '#4ade80', 4);
+  }
   if (target.shield > 0) {
     const absorbed = Math.min(target.shield, dmg);
     target.shield -= absorbed;
@@ -517,7 +610,11 @@ function performAttack(state, u, target, def, syn, isBanner, callbacks) {
       }
     }
   } else if (!state.multiplayer && u.team === 'red') {
-    dmgMult = state.difficulty === 'easy' ? 0.85 : (state.difficulty === 'hard' ? 1.18 : 1);
+    dmgMult = getSkirmishAiProfile(state.difficulty).statMult;
+  }
+  const isSuddenDeath = state.gameMode !== 'defense' && (state.battleTime || 0) >= SKIRMISH_SUDDEN_DEATH_TIME;
+  if (isSuddenDeath) {
+    dmgMult *= 1.5;
   }
   const scaledDmg = Math.round(def.dmg * dmgMult);
 
@@ -575,9 +672,12 @@ function performAttack(state, u, target, def, syn, isBanner, callbacks) {
         target.x += (dx / d) * 15;
         target.y += (dy / d) * 15;
         if (
-          state.currentMap === 'colina' &&
-          isInsideHill('colina', target.x, target.y) !== target.onHill &&
-          !isInsideRamp('colina', target.x, target.y)
+          (state.currentMap === 'colina' &&
+            isInsideHill('colina', target.x, target.y) !== target.onHill &&
+            !isInsideRamp('colina', target.x, target.y)) ||
+          (state.gameMode !== 'defense' &&
+            SKIRMISH_MAP_DECOR[state.currentMap]?.mask?.length &&
+            isBlockedByWater(state.currentMap, target.x, target.y, state.gameMode))
         ) {
           target.x = prevTx;
           target.y = prevTy;
@@ -655,7 +755,9 @@ function updateUnit(state, u, dt, callbacks) {
     return;
   }
 
-  const rangeMult = u.onHill ? 1.2 : 1.0;
+  // High ground (+20% range on Central Hill or painted cliffs) and Archer tree perch (+15% range)
+  const onHigh = u.onHill || hasHighGround(state.currentMap, u.x, u.y, state.gameMode);
+  const rangeMult = (onHigh ? 1.2 : 1.0) * (u.inTree && u.type === 'arquero' ? 1.15 : 1.0);
   const isDefenseBlue = state.gameMode === 'defense' && u.team === 'blue';
 
   // Healer: heals the wounded ally with the lowest HP percentage
@@ -668,9 +770,14 @@ function updateUnit(state, u, dt, callbacks) {
       }
       return true;
     });
+    // In Skirmish, prefer allies that aren't deep-diving assassins behind enemy lines
+    const safeAllies = !isDefenseBlue && state.gameMode !== 'defense'
+      ? allies.filter((a) => !(a.type === 'asesino' && Math.hypot(a.x - u.x, a.y - u.y) > healRange * 1.15))
+      : allies;
+    const healPool = safeAllies.length > 0 ? safeAllies : allies;
     let target = null;
     let lowestRatio = 1.01;
-    allies.forEach((a) => {
+    healPool.forEach((a) => {
       const r = a.hp / a.maxHp;
       if (r < lowestRatio) {
         lowestRatio = r;
@@ -688,7 +795,15 @@ function updateUnit(state, u, dt, callbacks) {
         returnToDefensePost(state, u, def.speed, dt);
         return;
       }
-      u.isMoving = false;
+      // Retreat toward own banner when isolated instead of standing still
+      const ownBanner = state.banners[u.team];
+      const homeY = u.team === 'red' ? ownBanner.y + 42 : ownBanner.y - 42;
+      if (Math.hypot(ownBanner.x - u.x, homeY - u.y) > 24) {
+        setLookDirection(u, ownBanner.x, homeY);
+        moveUnitWithTerrain(state, u, ownBanner.x, homeY, def.speed, dt);
+      } else {
+        u.isMoving = false;
+      }
       return;
     }
 
@@ -712,6 +827,9 @@ function updateUnit(state, u, dt, callbacks) {
           ? Math.round(def.dmg * state.defense.troopDmgMult * (state.defense.magicHealMult || 1) * monkUpgradeMult)
           : def.dmg;
         if (syn.muro && target.type === 'escudero') healAmt = Math.round(healAmt * 1.3);
+        if (state.gameMode !== 'defense' && (state.battleTime || 0) >= SKIRMISH_SUDDEN_DEATH_TIME) {
+          healAmt = Math.max(1, Math.round(healAmt * 0.5));
+        }
         target.hp = Math.min(target.maxHp, target.hp + healAmt);
         playSfx('heal', callbacks);
         spawnFloatingText(state, target.x, target.y - 32, `+${healAmt}`, '#16a34a');
@@ -767,11 +885,18 @@ function updateUnit(state, u, dt, callbacks) {
       u.leapProgress = 0;
       u.leapStartX = u.x;
       u.leapStartY = u.y;
-      u.leapEndX = Math.max(ARENA_LEFT + 12, Math.min(ARENA_RIGHT - 12, farthest.x));
-      u.leapEndY = Math.max(
+      let endX = Math.max(ARENA_LEFT + 12, Math.min(ARENA_RIGHT - 12, farthest.x));
+      let endY = Math.max(
         ARENA_TOP + 12,
         Math.min(ARENA_BOTTOM - 12, farthest.y + (u.team === 'blue' ? -18 : 18))
       );
+      if (state.gameMode !== 'defense' && SKIRMISH_MAP_DECOR[state.currentMap]?.mask?.length && isBlockedByWater(state.currentMap, endX, endY, state.gameMode)) {
+        const dry = pushOutOfWater(state.currentMap, endX, endY, state.gameMode);
+        endX = dry.x;
+        endY = dry.y;
+      }
+      u.leapEndX = endX;
+      u.leapEndY = endY;
       setLookDirection(u, u.leapEndX, u.leapEndY);
       playSfx('whoosh', callbacks);
       return;
@@ -887,9 +1012,14 @@ function updateUnit(state, u, dt, callbacks) {
 }
 
 function updateProjectiles(state, dt, callbacks) {
-  const rocks = MAPS[state.currentMap].rocks;
+  const rocks = getActiveRocks(state.currentMap, state.gameMode);
+  const trees = getActiveTrees(state.currentMap, state.gameMode);
   for (let i = state.projectiles.length - 1; i >= 0; i--) {
     const p = state.projectiles[i];
+    if (p.startX === undefined) {
+      p.startX = p.x;
+      p.startY = p.y;
+    }
     let target = null;
     if (p.isBanner) {
       target = p.team === 'blue' ? state.banners.red : state.banners.blue;
@@ -919,6 +1049,8 @@ function updateProjectiles(state, dt, callbacks) {
         const sx = p.x + (nx - p.x) * f;
         const sy = p.y + (ny - p.y) * f;
         for (const rk of rocks) {
+          // Ignore rocks right at the shooter's feet so archers behind cover can fire out
+          if (Math.hypot(p.startX - rk.x, p.startY - rk.y) < rk.r + 18) continue;
           if (Math.hypot(sx - rk.x, sy - (rk.y - 6)) < rk.r) {
             blocked = true;
             p.x = sx;
@@ -932,6 +1064,21 @@ function updateProjectiles(state, dt, callbacks) {
         spawnParticles(state, p.x, p.y, '#fef08a', 6);
         state.projectiles.splice(i, 1);
         continue;
+      }
+    }
+
+    // Arrows flying through an intermediate tree trunk lose 35% damage & burst green leaves
+    if (p.type === 'arrow' && !p._grazedTree && trees.length > 0) {
+      for (const tr of trees) {
+        // Don't penalize an archer firing out from their own tree, or double-penalize target's own canopy
+        if (Math.hypot(p.startX - tr.x, p.startY - tr.y) < tr.r + 6) continue;
+        if (Math.hypot(p.tx - tr.x, p.ty - tr.y) < tr.r) continue;
+        if (Math.hypot(p.x - tr.x, p.y - (tr.y - 8)) < tr.trunkR) {
+          p._grazedTree = true;
+          p.dmg = Math.max(1, Math.round(p.dmg * 0.65));
+          spawnParticles(state, p.x, p.y, '#4ade80', 5);
+          break;
+        }
       }
     }
 
@@ -1007,37 +1154,62 @@ export function updateSimulation(state, dt, callbacks = {}) {
   }
 
   if (state.phase === 'battle') {
-    // Economy: +0.5 gold/sec in Skirmish/1v1 (in Defend the Tower only kills + wave clear)
+    // Economy & Sudden Death in Skirmish/1v1 (in Defend the Tower only kills + wave clear)
     if (state.gameMode !== 'defense') {
+      state.battleTime = (state.battleTime || 0) + stepDt;
+      if (state.battleTime >= SKIRMISH_SUDDEN_DEATH_TIME && !state.suddenDeathNotified) {
+        state.suddenDeathNotified = true;
+        spawnFloatingText(state, WORLD_W / 2, 340, '⚔️ +50% DMG', '#ef4444');
+        state.screenShake = Math.max(state.screenShake, 5);
+      }
+
       const prevBlueInt = Math.floor(state.blueGold);
       const redGoldRate = !state.multiplayer
-        ? (state.difficulty === 'easy' ? 0.38 : (state.difficulty === 'hard' ? 0.65 : 0.5))
-        : 0.5;
-      state.blueGold = Math.min(25, state.blueGold + 0.5 * stepDt);
-      state.redGold = Math.min(25, state.redGold + redGoldRate * stepDt);
+        ? getSkirmishAiProfile(state.difficulty).goldRate
+        : 0.35;
+      state.blueGold = Math.min(SKIRMISH_MAX_GOLD, state.blueGold + 0.35 * stepDt);
+      state.redGold = Math.min(SKIRMISH_MAX_GOLD, state.redGold + redGoldRate * stepDt);
       if (Math.floor(state.blueGold) !== prevBlueInt && callbacks.onHudChange) {
         callbacks.onHudChange();
       }
+
+      // Light defensive arrows from both Skirmish/1v1 banners (prevents solo-unit cheese)
+      if (!state.bannerCooldowns) state.bannerCooldowns = { blue: 0, red: 0 };
+      ['blue', 'red'].forEach((team) => {
+        state.bannerCooldowns[team] = Math.max(0, (state.bannerCooldowns[team] || 0) - stepDt);
+        if (state.bannerCooldowns[team] > 0) return;
+        const banner = state.banners[team];
+        const enemiesInRange = state.units.filter(
+          (e) =>
+            e.team !== team &&
+            e.hp > 0 &&
+            !(e.inBush && e.revealTimer <= 0) &&
+            Math.hypot(e.x - banner.x, e.y - banner.y) <= SKIRMISH_BANNER_RANGE
+        );
+        if (enemiesInRange.length > 0) {
+          const nearest = findNearest(banner, enemiesInRange);
+          state.bannerCooldowns[team] = 1 / SKIRMISH_BANNER_RATE;
+          playSfx('arrow', callbacks);
+          const sdMult = state.battleTime >= SKIRMISH_SUDDEN_DEATH_TIME ? 1.5 : 1;
+          state.projectiles.push({
+            type: 'arrow',
+            team,
+            x: banner.x,
+            y: banner.y - 36,
+            tx: nearest.x,
+            ty: nearest.y - 14,
+            targetId: nearest.id,
+            isBanner: false,
+            dmg: Math.round(SKIRMISH_BANNER_DMG * sdMult),
+            speed: 420
+          });
+        }
+      });
     }
 
-    // Red AI reinforcements (Skirmish vs AI only)
+    // Smart Red AI reinforcements (Skirmish vs AI only)
     if (!state.multiplayer && state.gameMode === 'skirmish') {
-      state.aiSpawnTimer -= stepDt;
-      const redCount = state.units.filter((u) => u.team === 'red' && u.hp > 0).length;
-      if (state.aiSpawnTimer <= 0 && state.redGold >= 2 && redCount < MAX_UNITS_PER_TEAM) {
-        const affordable = UNIT_ORDER.filter((id) => UNIT_TYPES[id].cost <= state.redGold);
-        if (affordable.length > 0) {
-          const pick = affordable[Math.floor(Math.random() * affordable.length)];
-          state.redGold -= UNIT_TYPES[pick].cost;
-          const isRanged = pick === 'arquero' || pick === 'mago' || pick === 'curandero';
-          const pos = findValidRedSpawn(state, isRanged);
-          spawnUnit(state, pick, 'red', pos.x, pos.y);
-          recalculateSynergies(state, callbacks.onSynergiesChange);
-          const baseDelay = state.difficulty === 'easy' ? 3.0 : (state.difficulty === 'hard' ? 1.7 : 2.3);
-          const jitter = state.difficulty === 'easy' ? 2.0 : (state.difficulty === 'hard' ? 1.3 : 1.7);
-          state.aiSpawnTimer = baseDelay + Math.random() * jitter;
-        }
-      }
+      updateSkirmishAi(state, stepDt, callbacks, spawnUnit, recalculateSynergies);
     }
 
     // Defend the Tower mode: waves from top portal + active defensive Tower
@@ -1090,7 +1262,8 @@ export function updateSimulation(state, dt, callbacks = {}) {
       updateUnit(state, state.units[i], stepDt, callbacks);
     }
 
-    // Soft separation between unit capsules (with nudge for exact overlap and cliff bounds)
+    // Soft separation between unit capsules (with nudge for exact overlap, cliff bounds, and water shores)
+    const sepHasCustomWater = state.gameMode !== 'defense' && Boolean(SKIRMISH_MAP_DECOR[state.currentMap]?.mask?.length);
     for (let i = 0; i < state.units.length; i++) {
       for (let j = i + 1; j < state.units.length; j++) {
         const a = state.units[i];
@@ -1109,11 +1282,29 @@ export function updateSimulation(state, dt, callbacks = {}) {
           a.y -= ny * push;
           b.x += nx * push;
           b.y += ny * push;
+          if (sepHasCustomWater) {
+            if (isBlockedByWater(state.currentMap, a.x, a.y, state.gameMode)) {
+              if (!isBlockedByWater(state.currentMap, a.x, prevAy, state.gameMode)) a.y = prevAy;
+              else if (!isBlockedByWater(state.currentMap, prevAx, a.y, state.gameMode)) a.x = prevAx;
+              else { a.x = prevAx; a.y = prevAy; }
+            }
+            if (isBlockedByWater(state.currentMap, b.x, b.y, state.gameMode)) {
+              if (!isBlockedByWater(state.currentMap, b.x, prevBy, state.gameMode)) b.y = prevBy;
+              else if (!isBlockedByWater(state.currentMap, prevBx, b.y, state.gameMode)) b.x = prevBx;
+              else { b.x = prevBx; b.y = prevBy; }
+            }
+          }
           if (state.currentMap === 'colina') {
-            if (isInsideHill('colina', a.x, a.y) !== a.onHill && !isInsideRamp('colina', a.x, a.y)) {
+            const rampA = HILL.ramps.find((r) => prevAx >= r.xMin && prevAx <= r.xMax && prevAy >= r.yMin && prevAy <= r.yMax);
+            if (rampA) {
+              a.y = Math.max(rampA.yMin + 6, Math.min(rampA.yMax - 6, a.y));
+            } else if (isInsideHill('colina', a.x, a.y) !== a.onHill && !isInsideRamp('colina', a.x, a.y)) {
               a.x = prevAx; a.y = prevAy;
             }
-            if (isInsideHill('colina', b.x, b.y) !== b.onHill && !isInsideRamp('colina', b.x, b.y)) {
+            const rampB = HILL.ramps.find((r) => prevBx >= r.xMin && prevBx <= r.xMax && prevBy >= r.yMin && prevBy <= r.yMax);
+            if (rampB) {
+              b.y = Math.max(rampB.yMin + 6, Math.min(rampB.yMax - 6, b.y));
+            } else if (isInsideHill('colina', b.x, b.y) !== b.onHill && !isInsideRamp('colina', b.x, b.y)) {
               b.x = prevBx; b.y = prevBy;
             }
           }
@@ -1121,8 +1312,10 @@ export function updateSimulation(state, dt, callbacks = {}) {
       }
     }
 
-    // Resolve circular collisions with rocks/walls, arena bounds, and river
-    const rocks = MAPS[state.currentMap].rocks;
+    // Resolve circular collisions with rocks/walls, elliptical lakes, arena bounds, and river
+    const activeMap = getMapDef(state.currentMap, state.gameMode);
+    const rocks = getActiveRocks(state.currentMap, state.gameMode);
+    const lakes = activeMap.lakes || [];
     state.units.forEach((u) => {
       if (!u.isLeaping) {
         for (const rk of rocks) {
@@ -1137,10 +1330,28 @@ export function updateSimulation(state, dt, callbacks = {}) {
             u.y = rk.y + ny * minD;
           }
         }
-        if (state.currentMap === 'puentes' && u.y > RIVER_TOP - 6 && u.y < RIVER_BOTTOM + 6) {
+        for (const lk of lakes) {
+          const ex = lk.rx + 10;
+          const ey = lk.ry + 10;
+          const nx = (u.x - lk.x) / ex;
+          const ny = (u.y - lk.y) / ey;
+          const d = Math.hypot(nx, ny);
+          if (d < 1.0) {
+            const ang = d > 0.01 ? Math.atan2(ny, nx) : 0;
+            u.x = lk.x + Math.cos(ang) * ex;
+            u.y = lk.y + Math.sin(ang) * ey;
+          }
+        }
+        if (state.gameMode !== 'defense' && SKIRMISH_MAP_DECOR[state.currentMap]?.mask?.length) {
+          if (isBlockedByWater(state.currentMap, u.x, u.y, state.gameMode)) {
+            const safe = pushOutOfWater(state.currentMap, u.x, u.y, state.gameMode);
+            u.x = safe.x;
+            u.y = safe.y;
+          }
+        } else if (state.currentMap === 'puentes' && u.y > RIVER_TOP - 6 && u.y < RIVER_BOTTOM + 6) {
           if (!isOnBridgeX(u.x)) {
             const bridge = getNearestBridge(u.x);
-            if (Math.abs(u.x - bridge.xCenter) < 42) {
+            if (Math.abs(u.x - bridge.xCenter) < 48) {
               u.x = Math.max(bridge.xMin + 8, Math.min(bridge.xMax - 8, u.x));
             } else {
               u.y = u.y < RIVER_CENTER ? RIVER_TOP - 7 : RIVER_BOTTOM + 7;
@@ -1150,15 +1361,16 @@ export function updateSimulation(state, dt, callbacks = {}) {
       }
       u.x = Math.max(ARENA_LEFT, Math.min(ARENA_RIGHT, u.x));
       u.y = Math.max(ARENA_TOP, Math.min(ARENA_BOTTOM, u.y));
-      u.inBush = isInsideBush(state.currentMap, u.x, u.y);
-      u.onHill = isInsideHill(state.currentMap, u.x, u.y);
+      u.inBush = isInsideBush(state.currentMap, u.x, u.y, state.gameMode);
+      u.inTree = isUnderTree(state.currentMap, u.x, u.y, state.gameMode);
+      u.onHill = isInsideHill(state.currentMap, u.x, u.y, state.gameMode);
     });
 
     // Projectiles run BEFORE death filtering so arrow/orb kills award gold and clean up immediately
     updateProjectiles(state, stepDt, callbacks);
 
-    // Process deaths and gold rewards (respects 35 cap in Defend the Tower and Boss bonuses)
-    const maxGold = state.gameMode === 'defense' ? 35 : 25;
+    // Process deaths and gold rewards (respects 35 cap in Defend the Tower, 18 in Skirmish)
+    const maxGold = state.gameMode === 'defense' ? 35 : SKIRMISH_MAX_GOLD;
     const beforeCount = state.units.length;
     let redKilledThisTick = 0;
     state.units = state.units.filter((u) => {
@@ -1170,7 +1382,7 @@ export function updateSimulation(state, dt, callbacks = {}) {
           state.blueGold = Math.min(maxGold, state.blueGold + reward);
           spawnFloatingText(state, u.x, u.y - 24, `+${reward}🪙`, u.isBoss ? '#f59e0b' : '#d97706');
         } else {
-          state.redGold = Math.min(25, state.redGold + 0.5);
+          state.redGold = Math.min(SKIRMISH_MAX_GOLD, state.redGold + 0.5);
         }
         return false;
       }
@@ -1295,8 +1507,9 @@ export function updateSimulation(state, dt, callbacks = {}) {
                 u.lookX = 0;
                 u.lookY = -1;
                 u.facing = 1;
-                u.inBush = isInsideBush(state.currentMap, rx, ry);
-                u.onHill = isInsideHill(state.currentMap, rx, ry);
+                u.inBush = isInsideBush(state.currentMap, rx, ry, state.gameMode);
+                u.inTree = isUnderTree(state.currentMap, rx, ry, state.gameMode);
+                u.onHill = isInsideHill(state.currentMap, rx, ry, state.gameMode);
                 spawnParticles(state, rx, ry - 10, '#60a5fa', 6);
               }
             });

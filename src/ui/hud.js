@@ -2,7 +2,7 @@
 // IN-GAME HUD, UNIT INSPECTOR, SYNERGIES, VICTORY BANNER & SETTINGS SYNC
 // =========================================================================
 import {
-  MAX_UNITS_PER_TEAM,
+  getMaxUnitsPerTeam,
   MAPS,
   UNIT_TYPES,
   UNIT_ORDER,
@@ -71,6 +71,23 @@ export function createHudController(deps) {
     return `<img src="${m.icon}" alt="" class="ui-icon w-4 h-4 shrink-0"><span class="truncate">${tMap(mapKey).legend}</span>`;
   }
 
+  const MAP_MINI_DESC = {
+    es: {
+      pradera: 'Campo abierto y árboles',
+      puentes: 'Río y dos puentes',
+      bosque: 'Bosque denso y sigilo',
+      colina: 'Cimas altas y rampas',
+      ruinas: 'Cuatro lagos simétricos'
+    },
+    en: {
+      pradera: 'Open field & trees',
+      puentes: 'River & two bridges',
+      bosque: 'Dense woods & stealth',
+      colina: 'High cliffs & ramps',
+      ruinas: 'Four symmetric lakes'
+    }
+  };
+
   function syncMapSelectors(mapKey) {
     document.getElementById('mapLegend').innerHTML = renderMapLegendHtml(mapKey);
 
@@ -81,30 +98,28 @@ export function createHudController(deps) {
         puentes: 'from-[#4b8ea0] to-[#2c6173]',
         bosque: 'from-[#3f7a4d] to-[#244e2f]',
         colina: 'from-[#d9a648] to-[#9b6a21]',
-        ruinas: 'from-[#8c6b54] to-[#573e2e]'
+        ruinas: 'from-[#4b8ea0] to-[#2c6173]'
       };
+      const lang = getLang() === 'en' ? 'en' : 'es';
       const keys = Object.keys(MAPS);
       listEl.innerHTML = '';
       keys.forEach((k) => {
         const m = MAPS[k];
         const meta = tMap(k);
+        const shortDesc = MAP_MINI_DESC[lang][k] || '';
         const active = k === mapKey;
-        const rawDesc = meta.legend.includes(':') ? meta.legend.split(':').slice(1).join(':').trim() : meta.legend;
         const badgeBg = MAP_BADGE_BG[k] || 'from-[#4f8f7a] to-[#2e6253]';
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.dataset.map = k;
-        btn.className = `skirmish-map-pill w-full flex items-center gap-2 text-left px-0.5 py-0 map-ts-paper ${active ? 'map-ts-paper-glow' : 'map-ts-paper-dim'}`;
+        btn.className = `skirmish-map-pill w-full flex items-center gap-2.5 text-left px-0.5 py-0.5 map-ts-paper ${active ? 'map-ts-paper-glow' : 'map-ts-paper-dim'}`;
         btn.innerHTML = `
           <div class="w-8 h-8 rounded-lg bg-gradient-to-b ${badgeBg} border-2 ${active ? 'border-[#fbbf24] ring-1 ring-[#231d19]' : 'border-[#231d19]'} shadow-[inset_0_1px_0_rgba(255,255,255,0.4)] flex items-center justify-center shrink-0">
             <img src="${m.icon}" class="ui-icon w-5 h-5" alt="">
           </div>
           <div class="min-w-0 flex-1">
-            <div class="flex items-center justify-between gap-1">
-              <span class="font-game text-xs font-extrabold text-[#2b170b] truncate">${meta.name}</span>
-              <span class="text-[8.5px] font-bold px-1.5 py-0.5 rounded ${active ? 'bg-[#2f7588] text-white' : 'bg-[#3a200f]/12 text-[#6e4526]'} shrink-0">${active ? '✓ ' : ''}${t(`map_tag_${k}`)}</span>
-            </div>
-            <div class="text-[9.5px] font-semibold text-[#6b4426] leading-tight truncate">${rawDesc}</div>
+            <div class="font-game text-xs sm:text-[13px] font-extrabold text-[#2b170b] leading-tight truncate">${meta.name}</div>
+            <div class="text-[10px] font-semibold text-[#6b4426] leading-tight mt-0.5 truncate">${shortDesc}</div>
           </div>
         `;
         btn.addEventListener('click', () => {
@@ -502,7 +517,7 @@ export function createHudController(deps) {
 
     const myCount = state.units.filter((u) => u.team === myTeam && u.hp > 0).length;
     const capEl = document.getElementById('myCapDisplay');
-    capEl.textContent = `${myCount}/${MAX_UNITS_PER_TEAM}`;
+    capEl.textContent = `${myCount}/${getMaxUnitsPerTeam(state)}`;
     capEl.className = `font-game text-xs leading-none ${myTeam === 'red' ? 'text-rose-300' : 'text-sky-300'}`;
 
     const blueHp = Math.ceil(state.banners.blue.hp);

@@ -433,7 +433,7 @@
         <button class="demo-tab skirmish-tab" data-act="sk_puentes">⚔ PUENTES</button>
         <button class="demo-tab skirmish-tab" data-act="sk_bosque">⚔ BOSQUE</button>
         <button class="demo-tab skirmish-tab" data-act="sk_colina">⚔ COLINA</button>
-        <button class="demo-tab skirmish-tab" data-act="sk_ruinas">⚔ RUINAS</button>
+        <button class="demo-tab skirmish-tab" data-act="sk_ruinas">⚔ LAGOS</button>
       </div>
       <div class="bridge-bar hidden" id="bridgeBar">
         <span class="bridge-label">PUENTE:</span>
@@ -469,6 +469,33 @@
           <button class="dp-btn active-brush" id="dpToolSelect" style="width:100%;">↖ Seleccionar / Arrastrar (Esc)</button>
         </div>
         <div id="dpAddGrid">
+          <div class="dp-sub-lbl">Pintar Terreno & Puentes</div>
+          <div class="dp-grid">
+            <button class="dp-btn" data-add="paintSea">🌊 Mar / Agua</button>
+            <button class="dp-btn" data-add="paintLand">🌿 Terreno</button>
+            <button class="dp-btn" data-add="paintCliff">⛰️ Acantilado</button>
+            <label class="dp-btn" style="display:flex;align-items:center;justify-content:center;gap:4px;cursor:pointer;">
+              <input type="checkbox" id="dpMirrorTerrain" checked style="margin:0;" />
+              <span>🔄 180°</span>
+            </label>
+            <button class="dp-btn" data-add="bridgeV">+ 🌉 Puente V</button>
+            <button class="dp-btn" data-add="bridgeH">+ 🌉 Puente H</button>
+            <button class="dp-btn" data-add="rampL">+ 📐 Rampa Izq</button>
+            <button class="dp-btn" data-add="rampR">+ 📐 Rampa Der</button>
+            <button class="dp-btn" data-add="rampF">+ 📐 Rampa Frente</button>
+            <button class="dp-btn" data-add="shadowPaint">🖌️ Pintar Sombra</button>
+            <button class="dp-btn" data-add="shadowErase">🧽 Borrar Sombra</button>
+          </div>
+          <div class="dp-row" style="margin-top:4px;font-size:10px;">
+            <span>Sombra Ø</span>
+            <input type="range" id="dpShadowSize" min="0.25" max="1.10" step="0.05" value="0.55" />
+            <span id="dpShadowSizeVal" style="width:26px;text-align:right;">0.55</span>
+          </div>
+          <div class="dp-row" style="margin-top:2px;font-size:10px;">
+            <span>Opacidad</span>
+            <input type="range" id="dpShadowAlpha" min="0.10" max="0.55" step="0.02" value="0.28" />
+            <span id="dpShadowAlphaVal" style="width:26px;text-align:right;">0.28</span>
+          </div>
           <div class="dp-sub-lbl">Naturaleza & Terreno</div>
           <div class="dp-grid">
             <button class="dp-btn" data-add="pine0">+ 🌲 Pino 1</button>
@@ -477,18 +504,25 @@
             <button class="dp-btn" data-add="oak3">+ 🍂 Roble 2</button>
             <button class="dp-btn" data-add="shadow">+ 🌑 Sombra</button>
             <button class="dp-btn" data-add="bush">+ 🌿 Arbusto</button>
-            <button class="dp-btn" data-add="rock">+ 🪨 Roca</button>
+            <button class="dp-btn" data-add="rock0">+ 🪨 Roca 1</button>
+            <button class="dp-btn" data-add="rock1">+ 🪨 Roca 2</button>
+            <button class="dp-btn" data-add="rock2">+ 🪨 Roca 3</button>
+            <button class="dp-btn" data-add="rock3">+ 🪨 Roca 4</button>
             <button class="dp-btn" data-add="stump">+ 🪵 Tocón</button>
             <button class="dp-btn" data-add="wood">+ 🪵 Leña</button>
             <button class="dp-btn" data-add="gold">+ 🪙 Mina Oro</button>
             <button class="dp-btn" data-add="meat">+ 🍖 Carne</button>
             <button class="dp-btn" data-add="sheep">+ 🐑 Oveja</button>
+            <button class="dp-btn" data-add="sheepRun">+ 🐑💨 Corre</button>
             <button class="dp-btn" data-add="mud">+ 🟤 Barro</button>
             <button class="dp-btn" data-add="slot">+ 🎯 Casilla Tropa</button>
           </div>
           <div class="dp-sub-lbl">Agua</div>
           <div class="dp-grid">
-            <button class="dp-btn" data-add="waterRock">+ 🌊 Roca Agua</button>
+            <button class="dp-btn" data-add="waterRock0">+ 🌊 Roca Ag. 1</button>
+            <button class="dp-btn" data-add="waterRock1">+ 🌊 Roca Ag. 2</button>
+            <button class="dp-btn" data-add="waterRock2">+ 🌊 Roca Ag. 3</button>
+            <button class="dp-btn" data-add="waterRock3">+ 🌊 Roca Ag. 4</button>
             <button class="dp-btn" data-add="duck">+ 🦆 Patito</button>
           </div>
           <div class="dp-sub-lbl">Edificios</div>
@@ -561,16 +595,22 @@
           <input type="checkbox" id="dpShowSkirmishGuide" checked />
         </label>
         <label class="dp-row" id="dpSlotsGuideRow" style="cursor:pointer;display:none;">
-          <span>Casillas de tropas & caminos</span>
-          <input type="checkbox" id="dpShowDefenseSlots" checked />
+          <span>Modo Oleadas (caminos & casillas)</span>
+          <input type="checkbox" id="dpShowDefenseSlots" />
         </label>
       </div>
 
       <div class="dp-sec">
         <div class="dp-sec-lbl">Exportar / Guardar</div>
+        <div class="dp-row" style="margin-top:0;margin-bottom:6px;">
+          <button class="dp-btn success" id="dpSaveRepo" style="width:100%;">💾 Guardar en Repo (en vivo)</button>
+        </div>
+        <div class="dp-row" style="margin-top:0;margin-bottom:6px;">
+          <button class="dp-btn primary" id="dpMirrorAll180" style="width:100%;">🔄 Aplicar Simetría 180° (mitad sup.)</button>
+        </div>
         <div class="dp-grid">
-          <button class="dp-btn primary" id="dpCopyJson">📋 Copiar Acto</button>
-          <button class="dp-btn success" id="dpSaveLocal">💾 Guardar</button>
+          <button class="dp-btn primary" id="dpCopyJson">📋 Copiar JSON</button>
+          <button class="dp-btn" id="dpSaveLocal">🗂️ Borrador</button>
         </div>
         <div class="dp-row">
           <button class="dp-btn danger" id="dpResetAct" style="width:100%;">↺ Restaurar Acto original</button>
@@ -597,6 +637,7 @@
       getUnitSheetSpec,
       drawSpriteFrame
     } from './src/render/sprites.js';
+    import { SKIRMISH_MAP_DECOR } from './src/core/skirmishMapsData.js';
 
     preloadAllSprites();
 
@@ -617,7 +658,7 @@
       sk_puentes: { title: 'ESCARAMUZA · DOS PUENTES', badge: 'Escaramuza · Puentes' },
       sk_bosque:  { title: 'ESCARAMUZA · BOSQUE EMBOSCADA', badge: 'Escaramuza · Bosque' },
       sk_colina:  { title: 'ESCARAMUZA · COLINA CENTRAL', badge: 'Escaramuza · Colina' },
-      sk_ruinas:  { title: 'ESCARAMUZA · RUINAS PARTIDAS', badge: 'Escaramuza · Ruinas' }
+      sk_ruinas:  { title: 'ESCARAMUZA · LAGOS GEMELOS', badge: 'Escaramuza · Lagos' }
     };
 
     // =========================================================================
@@ -1737,24 +1778,150 @@
       stages: [],
       buildings: [],
       trees: [
+        // Top half
         { c: 0.64, r: 1.00, idx: 0, scale: 0.92 },
-        { c: 8.36, r: 1.00, idx: 1, scale: 0.92 },
-        { c: 0.64, r: 12.96, idx: 1, scale: 0.92 },
-        { c: 8.36, r: 12.96, idx: 0, scale: 0.92 }
+        { c: 1.18, r: 2.89, idx: 2, scale: 0.94 },
+        { c: 0.78, r: 3.45, idx: 2, scale: 0.94 },
+        { c: 0.87, r: 4.21, idx: 2, scale: 0.94 },
+        { c: 1.55, r: 3.95, idx: 2, scale: 0.94 },
+        { c: 1.29, r: 3.61, idx: 3, scale: 0.94 },
+        { c: 1.58, r: 3.10, idx: 3, scale: 0.94 },
+        { c: 7.71, r: 5.64, idx: 3, scale: 0.94 },
+        { c: 7.11, r: 6.23, idx: 3, scale: 0.94 },
+        { c: 7.74, r: 6.87, idx: 3, scale: 0.94 },
+        { c: 7.74, r: 6.35, idx: 2, scale: 0.94 },
+        { c: 7.34, r: 5.72, idx: 2, scale: 0.94 },
+        { c: 7.11, r: 6.75, idx: 2, scale: 0.94 },
+        { c: 8.26, r: 6.10, idx: 2, scale: 0.94 },
+        { c: 8.16, r: 6.72, idx: 2, scale: 0.94 },
+        { c: 1.19, r: 1.36, idx: 0, scale: 0.94 },
+        { c: 0.66, r: 2.07, idx: 0, scale: 0.94 },
+        { c: 3.33, r: 1.13, idx: 0, scale: 0.94 },
+        { c: 2.25, r: 1.07, idx: 0, scale: 0.94 },
+        { c: 6.66, r: 0.98, idx: 0, scale: 0.94 },
+        { c: 7.55, r: 1.08, idx: 1, scale: 0.94 },
+        { c: 8.23, r: 1.97, idx: 1, scale: 0.94 },
+        // 180° rotational mirror (9 - c, 14 - r)
+        { c: 8.36, r: 13.00, idx: 0, scale: 0.92 },
+        { c: 7.82, r: 11.11, idx: 2, scale: 0.94 },
+        { c: 8.22, r: 10.55, idx: 2, scale: 0.94 },
+        { c: 8.13, r: 9.79, idx: 2, scale: 0.94 },
+        { c: 7.45, r: 10.05, idx: 2, scale: 0.94 },
+        { c: 7.71, r: 10.39, idx: 3, scale: 0.94 },
+        { c: 7.42, r: 10.90, idx: 3, scale: 0.94 },
+        { c: 1.29, r: 8.36, idx: 3, scale: 0.94 },
+        { c: 1.89, r: 7.77, idx: 3, scale: 0.94 },
+        { c: 1.26, r: 7.13, idx: 3, scale: 0.94 },
+        { c: 1.26, r: 7.65, idx: 2, scale: 0.94 },
+        { c: 1.66, r: 8.28, idx: 2, scale: 0.94 },
+        { c: 1.89, r: 7.25, idx: 2, scale: 0.94 },
+        { c: 0.74, r: 7.90, idx: 2, scale: 0.94 },
+        { c: 0.84, r: 7.28, idx: 2, scale: 0.94 },
+        { c: 7.81, r: 12.64, idx: 0, scale: 0.94 },
+        { c: 8.34, r: 11.93, idx: 0, scale: 0.94 },
+        { c: 5.67, r: 12.87, idx: 0, scale: 0.94 },
+        { c: 6.75, r: 12.93, idx: 0, scale: 0.94 },
+        { c: 2.34, r: 13.02, idx: 0, scale: 0.94 },
+        { c: 1.45, r: 12.92, idx: 1, scale: 0.94 },
+        { c: 0.77, r: 12.03, idx: 1, scale: 0.94 }
       ],
-      bushes: [],
-      rocks: [],
+      bushes: [
+        // Top half
+        { c: 3.36, r: 2.92, type: 'bush1', scale: 1 },
+        { c: 3.69, r: 5.44, type: 'bush1', scale: 1 },
+        { c: 6.17, r: 6.04, type: 'bush1', scale: 1 },
+        { c: 4.91, r: 4.60, type: 'bush1', scale: 1 },
+        { c: 6.89, r: 2.35, type: 'bush1', scale: 1 },
+        { c: 7.48, r: 4.48, type: 'bush1', scale: 1 },
+        { c: 7.89, r: 3.43, type: 'bush1', scale: 1 },
+        { c: 7.38, r: 6.68, type: 'bush1', scale: 1 },
+        { c: 7.98, r: 6.85, type: 'bush1', scale: 1 },
+        { c: 1.31, r: 4.05, type: 'bush1', scale: 1 },
+        { c: 0.78, r: 4.51, type: 'bush1', scale: 1 },
+        { c: 1.05, r: 3.14, type: 'bush1', scale: 1 },
+        { c: 6.89, r: 6.92, type: 'bush1', scale: 1 },
+        { c: 5.72, r: 0.97, type: 'bush1', scale: 1 },
+        { c: 6.00, r: 1.41, type: 'bush1', scale: 1 },
+        { c: 4.91, r: 2.90, type: 'bush1', scale: 1 },
+        { c: 6.12, r: 3.29, type: 'bush1', scale: 1 },
+        // 180° rotational mirror (9 - c, 14 - r)
+        { c: 5.64, r: 11.08, type: 'bush1', scale: 1 },
+        { c: 5.31, r: 8.56, type: 'bush1', scale: 1 },
+        { c: 2.83, r: 7.96, type: 'bush1', scale: 1 },
+        { c: 4.09, r: 9.40, type: 'bush1', scale: 1 },
+        { c: 2.11, r: 11.65, type: 'bush1', scale: 1 },
+        { c: 1.52, r: 9.52, type: 'bush1', scale: 1 },
+        { c: 1.11, r: 10.57, type: 'bush1', scale: 1 },
+        { c: 1.62, r: 7.32, type: 'bush1', scale: 1 },
+        { c: 1.02, r: 7.15, type: 'bush1', scale: 1 },
+        { c: 7.69, r: 9.95, type: 'bush1', scale: 1 },
+        { c: 8.22, r: 9.49, type: 'bush1', scale: 1 },
+        { c: 7.95, r: 10.86, type: 'bush1', scale: 1 },
+        { c: 2.11, r: 7.08, type: 'bush1', scale: 1 },
+        { c: 3.28, r: 13.03, type: 'bush1', scale: 1 },
+        { c: 3.00, r: 12.59, type: 'bush1', scale: 1 },
+        { c: 4.09, r: 11.10, type: 'bush1', scale: 1 },
+        { c: 2.88, r: 10.71, type: 'bush1', scale: 1 }
+      ],
+      rocks: [
+        // Top half
+        { c: 1.24, r: 5.33, idx: 0 },
+        { c: 1.62, r: 5.12, idx: 0 },
+        { c: 1.65, r: 5.57, idx: 0 },
+        { c: 5.77, r: 4.60, idx: 0 },
+        { c: 1.17, r: 1.82, idx: 0 },
+        { c: 5.80, r: 2.13, idx: 0 },
+        { c: 3.31, r: 4.16, idx: 0 },
+        { c: 2.92, r: 6.44, idx: 0 },
+        { c: 4.81, r: 5.98, idx: 0 },
+        { c: 1.99, r: 1.46, idx: 0 },
+        { c: 2.51, r: 2.19, idx: 0 },
+        // 180° rotational mirror (9 - c, 14 - r)
+        { c: 7.76, r: 8.67, idx: 0 },
+        { c: 7.38, r: 8.88, idx: 0 },
+        { c: 7.35, r: 8.43, idx: 0 },
+        { c: 3.23, r: 9.40, idx: 0 },
+        { c: 7.83, r: 12.18, idx: 0 },
+        { c: 3.20, r: 11.87, idx: 0 },
+        { c: 5.69, r: 9.84, idx: 0 },
+        { c: 6.08, r: 7.56, idx: 0 },
+        { c: 4.19, r: 8.02, idx: 0 },
+        { c: 7.01, r: 12.54, idx: 0 },
+        { c: 6.49, r: 11.81, idx: 0 }
+      ],
       resources: [
-        { kind: 'sheep', grass: false, c: 0.86, r: 1.50, flip: false },
-        { kind: 'sheep', grass: false, c: 8.14, r: 12.50, flip: true },
-        { kind: 'wood', c: 8.18, r: 1.26 }
+        // Top half
+        { kind: 'sheep', grass: false, c: 0.25, r: 4.24, flip: false },
+        { kind: 'sheep', grass: true, c: 0.23, r: 4.68, flip: false },
+        { kind: 'sheep', move: true, c: 0.48, r: 3.55, c2: 0.48, r2: 4.95, flip: false },
+        { kind: 'stump', idx: 0, c: 1.19, r: 4.59 },
+        { kind: 'stump', idx: 0, c: 1.41, r: 4.40 },
+        { kind: 'stump', idx: 0, c: 1.29, r: 4.24 },
+        { kind: 'stump', idx: 0, c: 1.76, r: 4.40 },
+        { kind: 'wood', c: 0.78, r: 5.03 },
+        { kind: 'stump', idx: 0, c: 7.75, r: 1.64 },
+        { kind: 'stump', idx: 0, c: 7.10, r: 1.34 },
+        // 180° rotational mirror (9 - c, 14 - r)
+        { kind: 'sheep', grass: false, c: 8.75, r: 9.76, flip: true },
+        { kind: 'sheep', grass: true, c: 8.77, r: 9.32, flip: true },
+        { kind: 'sheep', move: true, c: 8.52, r: 10.45, c2: 8.52, r2: 9.05, flip: true },
+        { kind: 'stump', idx: 0, c: 7.81, r: 9.41 },
+        { kind: 'stump', idx: 0, c: 7.59, r: 9.60 },
+        { kind: 'stump', idx: 0, c: 7.71, r: 9.76 },
+        { kind: 'stump', idx: 0, c: 7.24, r: 9.60 },
+        { kind: 'wood', c: 8.22, r: 8.97 },
+        { kind: 'stump', idx: 0, c: 1.25, r: 12.36 },
+        { kind: 'stump', idx: 0, c: 1.90, r: 12.66 }
       ],
       workers: [],
       guards: [],
       patrols: [],
-      waterProps: [
-        ...SKIRMISH_WATER_PROPS_BASE.map((p) => ({ ...p })),
-        { kind: 'duck', c: 8.92, r: 7.02, flip: true }
+      waterProps: [],
+      shadowCorridors: [
+        { c: 7.62, r: 6.16, rx: 0.72, ry: 0.38 },
+        { c: 1.15, r: 3.33, rx: 0.72, ry: 0.38 },
+        { c: 1.38, r: 7.84, rx: 0.72, ry: 0.38 },
+        { c: 7.85, r: 10.67, rx: 0.72, ry: 0.38 }
       ]
     };
 
@@ -1764,10 +1931,7 @@
       cols: 9,
       rows: 14,
       biome: 'puentes',
-      bridges: [
-        { orientation: 'v', c: 2.34, r1: 6.22, r2: 7.78, thickness: 1.40 },
-        { orientation: 'v', c: 6.66, r1: 6.22, r2: 7.78, thickness: 1.40 }
-      ],
+      bridges: [],
       defensePaths: [
         [
           { x: 225, y: 112 },
@@ -1808,7 +1972,6 @@
       guards: [],
       patrols: [],
       waterProps: [
-        ...SKIRMISH_WATER_PROPS_BASE.map((p) => ({ ...p })),
         { kind: 'duck', c: 4.50, r: 7.04, flip: false }
       ]
     };
@@ -1875,10 +2038,7 @@
       workers: [],
       guards: [],
       patrols: [],
-      waterProps: [
-        ...SKIRMISH_WATER_PROPS_BASE.map((p) => ({ ...p })),
-        { kind: 'duck', c: 8.92, r: 7.02, flip: true }
-      ]
+      waterProps: []
     };
 
     DEMO_ACTS_DATA.sk_colina = {
@@ -1929,10 +2089,7 @@
       workers: [],
       guards: [],
       patrols: [],
-      waterProps: [
-        ...SKIRMISH_WATER_PROPS_BASE.map((p) => ({ ...p })),
-        { kind: 'duck', c: 8.92, r: 7.02, flip: true }
-      ]
+      waterProps: []
     };
 
     DEMO_ACTS_DATA.sk_ruinas = {
@@ -1981,19 +2138,13 @@
         { c: 3.16, r: 8.16, idx: 3, scale: 0.80 }
       ],
       resources: [
-        { kind: 'mud', c: 4.50, r: 7.00 },
-        { kind: 'mud', c: 6.70, r: 4.70 },
-        { kind: 'mud', c: 2.30, r: 9.30 },
         { kind: 'gold', idx: 0, c: 0.80, r: 1.28 },
         { kind: 'gold', idx: 0, c: 8.20, r: 12.64 }
       ],
       workers: [],
       guards: [],
       patrols: [],
-      waterProps: [
-        ...SKIRMISH_WATER_PROPS_BASE.map((p) => ({ ...p })),
-        { kind: 'duck', c: 8.92, r: 7.02, flip: true }
-      ]
+      waterProps: []
     };
 
     // Inicializar estado de patrullas por acto
@@ -2037,6 +2188,12 @@
     function isActLand(layout, c, r) {
       const cols = getGridCols(layout);
       const rows = getGridRows(layout);
+      // Skirmish maps extend edge-to-edge on all 4 borders (no island sea rims)
+      if (layout.isSkirmish) {
+        const cc = Math.max(0, Math.min(cols - 1, c));
+        const rr = Math.max(0, Math.min(rows - 1, r));
+        return layout.mask[rr][cc] === '1';
+      }
       if (r < 0) return false;
       if (r >= rows) {
         if (!layout.bleedBottom) return false;
@@ -2106,7 +2263,7 @@
       }
     }
 
-    function drawElevatedMask(ctx, sheet, mask, tw, th, cliffScale = 1, bleedHorizontal = false) {
+    function drawElevatedMask(ctx, sheet, mask, tw, th, cliffScale = 1, bleedHorizontal = false, yOffset = 0, betweenPassesFn = null) {
       const rows = mask.length;
       const cols = mask[0].length;
       const cliffH = th * cliffScale;
@@ -2127,9 +2284,10 @@
 
           const padL = leftHasGrass ? tw * 0.16 : 0;
           const padR = rightHasGrass ? tw * 0.16 : 0;
-          drawTile(ctx, sheet, sc, 4, c * tw - padL, (r + 1) * th, tw + padL + padR, cliffH);
+          drawTile(ctx, sheet, sc, 4, c * tw - padL, (r + 1) * th + yOffset, tw + padL + padR, cliffH);
         }
       }
+      if (betweenPassesFn) betweenPassesFn();
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
           if (mask[r][c] !== '1') continue;
@@ -2148,7 +2306,7 @@
           else if (!up) sr = 0;
           else if (!down) sr = 2;
 
-          drawTile(ctx, sheet, sc, sr, c * tw, r * th, tw, th);
+          drawTile(ctx, sheet, sc, sr, c * tw, r * th + yOffset, tw, th);
         }
       }
     }
@@ -2702,20 +2860,154 @@
       const sx = w / 450;
       const sy = h / 700;
       const sk = layout.skirmishKey;
+      const cols = getGridCols(layout);
+      const rows = getGridRows(layout);
+      const tw = w / cols;
+      const th = h / rows;
+
       if (sheet) {
-        if (sk === 'puentes') {
-          const northH = (322 - 16) * sy;
-          const southY = (378 + 2) * sy;
-          const southH = (700 - 380 - 26) * sy;
-          drawSkirmishPlateauRect(cctx, sheet, 12 * sx, 12 * sy, (450 - 24) * sx, northH, 8, 6, 5, 24 * sy);
-          drawSkirmishPlateauRect(cctx, sheet, 12 * sx, southY, (450 - 24) * sx, southH, 8, 6, 5, 24 * sy);
+        if (layout.mask && layout.mask.length === rows) {
+          // Custom painted terrain grid (Sea '.' / Land '1' / Elevated Cliffs 'elevatedMasks')
+          const isL = (cc, rr) => isActLand(layout, cc, rr);
+          for (let r = 0; r < rows; r++) {
+            for (let col = 0; col < cols; col++) {
+              if (layout.mask[r][col] !== '1') continue;
+              const u = isL(col, r - 1), d = isL(col, r + 1), l = isL(col - 1, r), rg = isL(col + 1, r);
+              const sc = (!l && !rg) ? 3 : (!l ? 0 : (!rg ? 2 : 1));
+              const sr = (!u && !d) ? 3 : (!u ? 0 : (!d ? 2 : 1));
+              drawTile(cctx, sheet, sc, sr, col * tw, r * th, tw, th);
+            }
+          }
+          const skCliffScale = layout.cliffHeightScale || 0.55;
+          const skCliffYOff = -th * skCliffScale * 0.5;
+          const drawSkirmishRamp = (rm, cliffSc, yOff = 0) => {
+            if (rm.side === 'front') {
+              const rx = Math.round(rm.c * tw + tw * 0.08);
+              const ry = Math.round(rm.r * th + th * 0.28 + yOff);
+              const rw = Math.round(tw * 0.84);
+              const rh = Math.round(th * (0.72 + cliffSc * 0.88));
+              const steps = 4;
+              const stepH = rh / steps;
+              // Soft bottom shadow
+              cctx.fillStyle = 'rgba(18, 28, 24, 0.28)';
+              cctx.fillRect(rx - 2, ry + rh - 2, rw + 4, 6);
+              // Side stone cheek walls
+              cctx.fillStyle = '#27201c';
+              cctx.fillRect(rx - 3, ry - 2, rw + 6, rh + 4);
+              cctx.fillStyle = '#6f8786';
+              cctx.fillRect(rx - 1, ry, 5, rh);
+              cctx.fillRect(rx + rw - 4, ry, 5, rh);
+              cctx.fillStyle = '#9db5b0';
+              cctx.fillRect(rx - 1, ry, 4, 4);
+              cctx.fillRect(rx + rw - 3, ry, 4, 4);
+              // Stepped treads (stone/sandstone Tiny Swords style)
+              const tones = ['#d7c49e', '#cbb58c', '#bfa67a', '#b3986c'];
+              for (let i = 0; i < steps; i++) {
+                const sy = Math.round(ry + i * stepH);
+                const sh = Math.max(4, Math.ceil(stepH));
+                cctx.fillStyle = '#27201c';
+                cctx.fillRect(rx + 4, sy - 1, rw - 8, sh + 1);
+                cctx.fillStyle = tones[i % tones.length];
+                cctx.fillRect(rx + 5, sy, rw - 10, sh - 2);
+                // Top tread highlight
+                cctx.fillStyle = '#efe0be';
+                cctx.fillRect(rx + 5, sy, rw - 10, 2);
+                // Riser shadow
+                cctx.fillStyle = '#7c6546';
+                cctx.fillRect(rx + 5, sy + sh - 3, rw - 10, 2);
+              }
+              return;
+            }
+            const sc = rm.side === 'left' ? 0 : 3;
+            const tuckX = rm.side === 'left' ? tw * 0.14 : -tw * 0.14;
+            drawTile(cctx, sheet, sc, 4, rm.c * tw + tuckX, rm.r * th + yOff, tw, th);
+            drawTile(cctx, sheet, sc, 5, rm.c * tw + tuckX, (rm.r + 1) * th + yOff, tw, th * cliffSc);
+          };
+          const drawSideRamps = () => {
+            for (const rm of (layout.ramps || [])) {
+              if (rm.side !== 'front') drawSkirmishRamp(rm, skCliffScale, skCliffYOff);
+            }
+          };
+          const eMasks = layout.elevatedMasks || [];
+          if (eMasks.length) {
+            eMasks.forEach((em, idx) => {
+              drawElevatedMask(cctx, sheet, em, tw, th, skCliffScale, false, skCliffYOff, idx === eMasks.length - 1 ? drawSideRamps : null);
+            });
+          } else {
+            drawSideRamps();
+          }
+          for (const rm of (layout.ramps || [])) {
+            if (rm.side === 'front') drawSkirmishRamp(rm, skCliffScale, skCliffYOff);
+          }
         } else {
-          drawSkirmishPlateauRect(cctx, sheet, 12 * sx, 12 * sy, (450 - 24) * sx, (700 - 36) * sy, 8, 12, 5, 24 * sy);
+          // Full-bleed biome grass extending to all borders (paint custom rivers/sea with terrain tools!)
+          for (let r = 0; r < rows; r++) {
+            for (let col = 0; col < cols; col++) {
+              drawTile(cctx, sheet, 1, 1, col * tw, r * th, tw + 0.6, th + 0.6);
+            }
+          }
+          const skCliffScale = layout.cliffHeightScale || 0.55;
+          for (const rm of (layout.ramps || [])) {
+            if (rm.side === 'front') {
+              const rx = Math.round(rm.c * tw + tw * 0.08);
+              const ry = Math.round(rm.r * th + th * 0.28);
+              const rw = Math.round(tw * 0.84);
+              const rh = Math.round(th * (0.72 + skCliffScale * 0.88));
+              const steps = 4;
+              const stepH = rh / steps;
+              cctx.fillStyle = '#27201c';
+              cctx.fillRect(rx - 3, ry - 2, rw + 6, rh + 4);
+              cctx.fillStyle = '#6f8786';
+              cctx.fillRect(rx - 1, ry, 5, rh);
+              cctx.fillRect(rx + rw - 4, ry, 5, rh);
+              const tones = ['#d7c49e', '#cbb58c', '#bfa67a', '#b3986c'];
+              for (let i = 0; i < steps; i++) {
+                const sy = Math.round(ry + i * stepH);
+                const sh = Math.max(4, Math.ceil(stepH));
+                cctx.fillStyle = '#27201c';
+                cctx.fillRect(rx + 4, sy - 1, rw - 8, sh + 1);
+                cctx.fillStyle = tones[i % tones.length];
+                cctx.fillRect(rx + 5, sy, rw - 10, sh - 2);
+                cctx.fillStyle = '#efe0be';
+                cctx.fillRect(rx + 5, sy, rw - 10, 2);
+                cctx.fillStyle = '#7c6546';
+                cctx.fillRect(rx + 5, sy + sh - 3, rw - 10, 2);
+              }
+            } else {
+              const sc = rm.side === 'left' ? 0 : 3;
+              const tuckX = rm.side === 'left' ? tw * 0.14 : -tw * 0.14;
+              drawTile(cctx, sheet, sc, 4, rm.c * tw + tuckX, rm.r * th, tw, th);
+              drawTile(cctx, sheet, sc, 5, rm.c * tw + tuckX, (rm.r + 1) * th, tw, th * skCliffScale);
+            }
+          }
+          if (sk === 'ruinas') {
+            // Twin Lakes (180° symmetric impassable lakes)
+            const lakes = [
+              { x: 108, y: 268, rx: 56, ry: 42 },
+              { x: 342, y: 432, rx: 56, ry: 42 }
+            ];
+            for (const lk of lakes) {
+              cctx.save();
+              cctx.fillStyle = '#78716c';
+              cctx.strokeStyle = '#22201e';
+              cctx.lineWidth = 2.4 * sx;
+              cctx.beginPath();
+              cctx.ellipse(lk.x * sx, lk.y * sy, (lk.rx + 4) * sx, (lk.ry + 4) * sy, 0, 0, Math.PI * 2);
+              cctx.fill();
+              cctx.stroke();
+              cctx.fillStyle = '#47aba9';
+              cctx.beginPath();
+              cctx.ellipse(lk.x * sx, lk.y * sy, lk.rx * sx, lk.ry * sy, 0, 0, Math.PI * 2);
+              cctx.fill();
+              cctx.stroke();
+              cctx.restore();
+            }
+          }
         }
       }
 
-      // Caminos reales que siguen los enemigos (editables vía defensePaths!)
-      if (layout.defensePaths && layout.defensePaths.length) {
+      // Caminos reales de "Oleadas" (solo visibles cuando Modo Oleadas está activo!)
+      if (dpShowDefenseSlots?.checked && layout.defensePaths && layout.defensePaths.length) {
         const baseW = sk === 'pradera' ? 38 : sk === 'puentes' ? 32 : 30;
         const pathEdge = sk === 'bosque' ? '#947c4c' : (sk === 'ruinas' ? '#9c936d' : '#b59054');
         const pathMain = sk === 'bosque' ? '#b89f6b' : (sk === 'ruinas' ? '#c2b992' : '#d9b97e');
@@ -2743,12 +3035,12 @@
         cctx.restore();
       }
 
-      // Colina Central + 2 rampas simétricas
-      if (sk === 'colina' && sheet) {
+      // Colina Central + 2 rampas simétricas (56x66)
+      if (sk === 'colina' && sheet && !(layout.mask && layout.mask.length)) {
         drawSkirmishPlateauRect(cctx, sheet, 122 * sx, 255 * sy, (328 - 122) * sx, (445 - 255) * sy, 5, 3, 4, 24 * sy);
         const ramps = [
-          { xMin: 84, xMax: 132, yMin: 368, yMax: 424, isLeft: true },
-          { xMin: 318, xMax: 366, yMin: 276, yMax: 332, isLeft: false }
+          { xMin: 82, xMax: 138, yMin: 363, yMax: 429, isLeft: true },
+          { xMin: 312, xMax: 368, yMin: 271, yMax: 337, isLeft: false }
         ];
         for (const r of ramps) {
           const sc = r.isLeft ? 0 : 3;
@@ -2837,21 +3129,22 @@
         drawBridge(cctx, br, tw, th, currentBridgeStyle);
       }
 
-      // Sombras de bosque profundo (p. ej. pasillo de pinos en Acto III "Sendas de Sombra")
+      // Sombras de bosque profundo (p. ej. pasillo de pinos o pincel libre de sombra)
       if (layout.shadowCorridors && layout.shadowCorridors.length) {
         cctx.save();
         for (const sc of layout.shadowCorridors) {
           const cx = sc.c * tw;
           const cy = sc.r * th;
-          const rx = sc.rx * tw;
-          const ry = sc.ry * th;
-          const grad = cctx.createRadialGradient(cx, cy, Math.min(rx, ry) * 0.15, cx, cy, Math.max(rx, ry));
-          grad.addColorStop(0, 'rgba(11, 26, 28, 0.44)');
-          grad.addColorStop(0.65, 'rgba(14, 34, 34, 0.26)');
+          const rx = (sc.rx || 0.55) * tw;
+          const ry = (sc.ry || 0.40) * th;
+          const a = typeof sc.alpha === 'number' ? sc.alpha : 0.34;
+          const grad = cctx.createRadialGradient(cx, cy, Math.min(rx, ry) * 0.12, cx, cy, Math.max(rx, ry));
+          grad.addColorStop(0, `rgba(11, 26, 28, ${a.toFixed(2)})`);
+          grad.addColorStop(0.62, `rgba(14, 34, 34, ${(a * 0.55).toFixed(2)})`);
           grad.addColorStop(1, 'rgba(14, 34, 34, 0)');
           cctx.fillStyle = grad;
           cctx.beginPath();
-          cctx.ellipse(cx, cy, rx, ry, -0.45, 0, Math.PI * 2);
+          cctx.ellipse(cx, cy, rx, ry, typeof sc.alpha === 'number' ? 0 : -0.45, 0, Math.PI * 2);
           cctx.fill();
         }
         cctx.restore();
@@ -3096,34 +3389,14 @@
       }
       ctx.fillRect(0, 0, w, h);
 
-      // 2. Espuma animada
+      // 2. Espuma animada (solo en islas / mapas con máscara de agua)
       const foamImg = getSprite(TERRAIN_SPRITES.waterFoam);
-      if (foamImg) {
+      if (foamImg && (!layout.isSkirmish || layout.mask)) {
         const f = Math.floor(timeSec * 9) % 16;
-        if (layout.isSkirmish) {
-          const sx = w / 450, sy = h / 700;
-          const drawFoamBox = (bx, by, bw, bh, fcols, frows) => {
-            const ftw = bw / fcols, fth = bh / frows;
-            const fw = ftw * 2.15, fh = fth * 2.15;
-            for (let r = 0; r < frows; r++) {
-              for (let c = 0; c < fcols; c++) {
-                if (r !== 0 && r !== frows - 1 && c !== 0 && c !== fcols - 1) continue;
-                ctx.drawImage(foamImg, f * 192, 0, 192, 192, bx + (c + 0.5) * ftw - fw / 2, by + (r + 0.5) * fth - fh / 2, fw, fh);
-              }
-            }
-          };
-          if (layout.skirmishKey === 'puentes') {
-            drawFoamBox(12 * sx, 12 * sy, (450 - 24) * sx, (322 - 16 + 14) * sy, 8, 6);
-            drawFoamBox(12 * sx, 380 * sy, (450 - 24) * sx, (700 - 380 - 26 + 14) * sy, 8, 6);
-          } else {
-            drawFoamBox(12 * sx, 12 * sy, (450 - 24) * sx, (700 - 26) * sy, 8, 12);
-          }
-        } else {
-          if (!coastCache[currentAct]) coastCache[currentAct] = computeCoast(layout);
-          const fw = tw * 3.05, fh = th * 3.05;
-          for (const tile of coastCache[currentAct]) {
-            ctx.drawImage(foamImg, f * 192, 0, 192, 192, (tile.c + 0.5) * tw - fw / 2, (tile.r + 0.5) * th - fh / 2, fw, fh);
-          }
+        if (!coastCache[currentAct]) coastCache[currentAct] = computeCoast(layout);
+        const fw = tw * 3.05, fh = th * 3.05;
+        for (const tile of coastCache[currentAct]) {
+          ctx.drawImage(foamImg, f * 192, 0, 192, 192, (tile.c + 0.5) * tw - fw / 2, (tile.r + 0.5) * th - fh / 2, fw, fh);
         }
       }
 
@@ -3254,18 +3527,30 @@
       for (const res of (layout.resources || [])) {
         if (res.kind !== 'sheep') continue;
         if (res._respawnAt && timeSec < res._respawnAt) continue;
-        const img = getSprite(res.grass ? TERRAIN_SPRITES.sheepGrass : TERRAIN_SPRITES.sheepIdle);
+        const isMove = Boolean(res.move);
+        const img = getSprite(isMove ? TERRAIN_SPRITES.sheepMove : (res.grass ? TERRAIN_SPRITES.sheepGrass : TERRAIN_SPRITES.sheepIdle));
         if (!img) continue;
-        const frames = res.grass ? 12 : 6;
+        const frames = isMove ? 4 : (res.grass ? 12 : 6);
         const sz = tw * (layout.isHome ? 0.90 : 0.85);
         const hop = (res._hopUntil && timeSec < res._hopUntil) ? -Math.sin(((res._hopUntil - timeSec) / 0.25) * Math.PI) * 7 : 0;
+        let sc = res.c;
+        let sr = res.r;
+        let flipDraw = Boolean(res.flip);
+        if (isMove) {
+          const cycle = ((timeSec * 0.35 + res.c) % 2);
+          const forward = cycle < 1;
+          const p = forward ? cycle : 2 - cycle;
+          sc = res.c + ((res.c2 ?? res.c) - res.c) * p;
+          sr = res.r + ((res.r2 ?? res.r) - res.r) * p;
+          flipDraw = res.flip ? forward : !forward;
+        }
         drawables.push({
-          y: res.r * th,
+          y: sr * th,
           draw: () => {
-            const f = Math.floor(timeSec * 6 + res.c * 2) % frames;
+            const f = Math.floor(timeSec * (isMove ? 8 : 6) + res.c * 2) % frames;
             ctx.save();
-            ctx.translate(res.c * tw, res.r * th + hop);
-            if (res.flip) ctx.scale(-1, 1);
+            ctx.translate(sc * tw, sr * th + hop);
+            if (flipDraw) ctx.scale(-1, 1);
             ctx.drawImage(img, f * 128, 0, 128, 128, -sz / 2, -sz / 2, sz, sz);
             ctx.restore();
           }
@@ -3490,6 +3775,24 @@
     const dpShowSkirmishGuide = document.getElementById('dpShowSkirmishGuide');
     const dpSlotsGuideRow = document.getElementById('dpSlotsGuideRow');
     const dpShowDefenseSlots = document.getElementById('dpShowDefenseSlots');
+    const dpMirrorTerrain = document.getElementById('dpMirrorTerrain');
+    if (dpShowDefenseSlots) {
+      dpShowDefenseSlots.addEventListener('change', () => {
+        staticCache.key = '';
+      });
+    }
+
+    // Sync saved Skirmish maps from src/core/skirmishMapsData.js into editor tabs
+    for (const [skKey, decor] of Object.entries(SKIRMISH_MAP_DECOR || {})) {
+      const tabKey = `sk_${skKey}`;
+      if (!decor || !DEMO_ACTS_DATA[tabKey]) continue;
+      const target = DEMO_ACTS_DATA[tabKey];
+      for (const field of ['trees', 'bushes', 'rocks', 'resources', 'waterProps', 'shadowCorridors', 'mask', 'elevatedMasks', 'bridges', 'buildings', 'ramps']) {
+        if (Array.isArray(decor[field])) {
+          target[field] = JSON.parse(JSON.stringify(decor[field]));
+        }
+      }
+    }
 
     const ORIGINAL_ACTS_SNAPSHOT = JSON.parse(JSON.stringify(DEMO_ACTS_DATA));
     const STORAGE_KEY_DESIGNER = 'ib_campaign_designer_v1';
@@ -3619,7 +3922,19 @@
         kind: 'worker', label: `Peón (${wk.action})`, idx, item: wk, arr: layout.workers,
         x: wk.c * tw, y: wk.r * th, r: 16
       }));
-      // 4. Edificios
+      // 4. Edificios, Puentes y Rampas
+      (layout.ramps || []).forEach((rm, idx) => list.push({
+        kind: 'ramp', label: `Rampa #${idx + 1} (${rm.side === 'left' ? 'Izq' : rm.side === 'front' ? 'Frente' : 'Der'})`, idx, item: rm, arr: layout.ramps,
+        x: (rm.c + 0.5) * tw, y: (rm.r + 0.6) * th, r: 22
+      }));
+      (layout.bridges || []).forEach((br, idx) => {
+        const bx = br.orientation === 'h' ? ((br.c1 + br.c2) / 2) * tw : br.c * tw;
+        const by = br.orientation === 'h' ? br.r * th : ((br.r1 + br.r2) / 2) * th;
+        list.push({
+          kind: 'bridge', label: `Puente #${idx + 1} (${br.orientation === 'h' ? 'H' : 'V'})`, idx, item: br, arr: layout.bridges,
+          x: bx, y: by, r: 22
+        });
+      });
       (layout.buildings || []).forEach((b, idx) => list.push({
         kind: 'building', label: `Edificio #${idx + 1}`, idx, item: b, arr: layout.buildings,
         x: b.c * tw, y: b.r * th, r: 22
@@ -3638,10 +3953,20 @@
         kind: 'rock', label: `Roca #${idx + 1}`, idx, item: rk, arr: layout.rocks,
         x: rk.c * tw, y: rk.r * th, r: 14
       }));
-      (layout.resources || []).forEach((rs, idx) => list.push({
-        kind: 'resource', label: `Recurso (${rs.kind})`, idx, item: rs, arr: layout.resources,
-        x: rs.c * tw, y: rs.r * th, r: 15
-      }));
+      (layout.resources || []).forEach((rs, idx) => {
+        list.push({
+          kind: 'resource', label: rs.move ? 'Oveja Corre (Inicio A)' : `Recurso (${rs.kind})`, idx, item: rs, arr: layout.resources,
+          x: rs.c * tw, y: rs.r * th, r: 15
+        });
+        if (rs.kind === 'sheep' && rs.move) {
+          const c2 = typeof rs.c2 === 'number' ? rs.c2 : rs.c;
+          const r2 = typeof rs.r2 === 'number' ? rs.r2 : rs.r + 1.2;
+          list.push({
+            kind: 'sheepEnd', label: 'Oveja Corre (Fin B)', idx, item: rs, arr: layout.resources,
+            x: c2 * tw, y: r2 * th, r: 14
+          });
+        }
+      });
       (layout.waterProps || []).forEach((wp, idx) => list.push({
         kind: 'waterProp', label: `Agua (${wp.kind})`, idx, item: wp, arr: layout.waterProps,
         x: wp.c * tw, y: wp.r * th, r: 15
@@ -3668,6 +3993,46 @@
         dpSelInfo.textContent = `${s.label} · x:${round2(it[0])}%  y:${round2(it[1])}%`;
       } else if (s.kind === 'roadPt' || s.kind === 'defenseSlot') {
         dpSelInfo.textContent = `${s.label} · x:${Math.round(it.x)}  y:${Math.round(it.y)} (450×700)`;
+      } else if (s.kind === 'sheepEnd') {
+        dpSelInfo.textContent = `${s.label} · c2:${round2(it.c2 ?? it.c)}  r2:${round2(it.r2 ?? it.r)}`;
+      } else if (s.kind === 'ramp') {
+        const sideOrder = ['left', 'right', 'front'];
+        const sideLabels = { left: 'Izquierda', right: 'Derecha', front: 'Frente' };
+        const sideBtn = document.createElement('button');
+        sideBtn.className = 'dp-btn';
+        sideBtn.style.width = '100%';
+        sideBtn.style.marginTop = '6px';
+        sideBtn.textContent = `↔ Lado: ${sideLabels[it.side] || 'Derecha'} (clic para cambiar)`;
+        sideBtn.onclick = () => {
+          it.side = sideOrder[(sideOrder.indexOf(it.side) + 1) % sideOrder.length];
+          s.label = `Rampa #${(s.idx || 0) + 1} (${it.side === 'left' ? 'Izq' : it.side === 'front' ? 'Frente' : 'Der'})`;
+          staticCache.key = '';
+          renderSelectedProps();
+        };
+        dpProps.appendChild(sideBtn);
+        if (DEMO_ACTS_DATA[currentAct]?.isSkirmish) {
+          const symRmBtn = document.createElement('button');
+          symRmBtn.className = 'dp-btn primary';
+          symRmBtn.style.width = '100%';
+          symRmBtn.style.marginTop = '6px';
+          symRmBtn.textContent = '⚖️ Duplicar rampa 180°';
+          symRmBtn.onclick = () => {
+            const layout = DEMO_ACTS_DATA[currentAct];
+            const cols = getGridCols(layout), rows = getGridRows(layout);
+            layout.ramps.push({
+              c: round2(cols - 1 - it.c),
+              r: round2(rows - 1 - it.r),
+              side: it.side === 'front' ? 'front' : (it.side === 'left' ? 'right' : 'left')
+            });
+            staticCache.key = '';
+            flashStatus('Rampa duplicada 180°');
+          };
+          dpProps.appendChild(symRmBtn);
+        }
+      } else if (s.kind === 'bridge') {
+        const cx = it.orientation === 'h' ? (it.c1 + it.c2) / 2 : it.c;
+        const cy = it.orientation === 'h' ? it.r : (it.r1 + it.r2) / 2;
+        dpSelInfo.textContent = `${s.label} · c:${round2(cx)}  r:${round2(cy)}`;
       } else {
         dpSelInfo.textContent = `${s.label} · c:${round2(it.c)}  r:${round2(it.r)}`;
       }
@@ -3766,6 +4131,103 @@
         btn.textContent = `Roca agua: ${(it.idx || 0) + 1}/4`;
         btn.onclick = () => { it.idx = ((it.idx || 0) + 1) % 4; renderSelectedProps(); };
         dpProps.appendChild(btn);
+      } else if (s.kind === 'ramp') {
+        const sideOrder = ['left', 'right', 'front'];
+        const sideLabels = { left: 'Izquierda', right: 'Derecha', front: 'Frente' };
+        const sideBtn = document.createElement('button');
+        sideBtn.className = 'dp-btn';
+        sideBtn.style.width = '100%';
+        sideBtn.style.marginTop = '6px';
+        sideBtn.textContent = `↔ Lado: ${sideLabels[it.side] || 'Derecha'} (clic para cambiar)`;
+        sideBtn.onclick = () => {
+          it.side = sideOrder[(sideOrder.indexOf(it.side) + 1) % sideOrder.length];
+          s.label = `Rampa #${(s.idx || 0) + 1} (${it.side === 'left' ? 'Izq' : it.side === 'front' ? 'Frente' : 'Der'})`;
+          staticCache.key = '';
+          renderSelectedProps();
+        };
+        dpProps.appendChild(sideBtn);
+        if (DEMO_ACTS_DATA[currentAct]?.isSkirmish) {
+          const symRmBtn = document.createElement('button');
+          symRmBtn.className = 'dp-btn primary';
+          symRmBtn.style.width = '100%';
+          symRmBtn.style.marginTop = '6px';
+          symRmBtn.textContent = '⚖️ Duplicar rampa 180°';
+          symRmBtn.onclick = () => {
+            const layout = DEMO_ACTS_DATA[currentAct];
+            const cols = getGridCols(layout), rows = getGridRows(layout);
+            layout.ramps.push({
+              c: round2(cols - 1 - it.c),
+              r: round2(rows - 1 - it.r),
+              side: it.side === 'front' ? 'front' : (it.side === 'left' ? 'right' : 'left')
+            });
+            staticCache.key = '';
+            flashStatus('Rampa duplicada 180°');
+          };
+          dpProps.appendChild(symRmBtn);
+        }
+      } else if (s.kind === 'bridge') {
+        const curLen = it.orientation === 'h' ? Math.abs(it.c2 - it.c1) : Math.abs(it.r2 - it.r1);
+        addSlider('Largo', curLen || 1.7, 0.8, 4.5, 0.05, (v) => {
+          if (it.orientation === 'h') {
+            const mid = (it.c1 + it.c2) / 2;
+            it.c1 = round2(mid - v / 2);
+            it.c2 = round2(mid + v / 2);
+          } else {
+            const mid = (it.r1 + it.r2) / 2;
+            it.r1 = round2(mid - v / 2);
+            it.r2 = round2(mid + v / 2);
+          }
+        });
+        addSlider('Ancho', it.thickness || 1.4, 0.7, 2.6, 0.05, (v) => { it.thickness = v; });
+        const rotBtn = document.createElement('button');
+        rotBtn.className = 'dp-btn';
+        rotBtn.style.width = '100%';
+        rotBtn.style.marginTop = '6px';
+        rotBtn.textContent = it.orientation === 'h' ? '🔄 Girar a Vertical (V)' : '🔄 Girar a Horizontal (H)';
+        rotBtn.onclick = () => {
+          if (it.orientation === 'h') {
+            const cx = round2((it.c1 + it.c2) / 2);
+            const len = Math.abs(it.c2 - it.c1) || 1.7;
+            const cy = it.r;
+            delete it.c1; delete it.c2; delete it.r;
+            it.orientation = 'v';
+            it.c = cx;
+            it.r1 = round2(cy - len / 2);
+            it.r2 = round2(cy + len / 2);
+          } else {
+            const cy = round2((it.r1 + it.r2) / 2);
+            const len = Math.abs(it.r2 - it.r1) || 1.7;
+            const cx = it.c;
+            delete it.r1; delete it.r2; delete it.c;
+            it.orientation = 'h';
+            it.r = cy;
+            it.c1 = round2(cx - len / 2);
+            it.c2 = round2(cx + len / 2);
+          }
+          s.label = `Puente #${(s.idx || 0) + 1} (${it.orientation === 'h' ? 'H' : 'V'})`;
+          staticCache.key = '';
+          renderSelectedProps();
+        };
+        dpProps.appendChild(rotBtn);
+        if (DEMO_ACTS_DATA[currentAct]?.isSkirmish) {
+          const symBrBtn = document.createElement('button');
+          symBrBtn.className = 'dp-btn primary';
+          symBrBtn.style.width = '100%';
+          symBrBtn.style.marginTop = '6px';
+          symBrBtn.textContent = '⚖️ Duplicar puente 180°';
+          symBrBtn.onclick = () => {
+            const layout = DEMO_ACTS_DATA[currentAct];
+            const cols = getGridCols(layout), rows = getGridRows(layout);
+            const clone = it.orientation === 'h'
+              ? { orientation: 'h', r: round2(rows - it.r), c1: round2(cols - it.c2), c2: round2(cols - it.c1), thickness: it.thickness || 1.4 }
+              : { orientation: 'v', c: round2(cols - it.c), r1: round2(rows - it.r2), r2: round2(rows - it.r1), thickness: it.thickness || 1.4 };
+            layout.bridges.push(clone);
+            staticCache.key = '';
+            syncBridgeBar();
+            flashStatus('Puente duplicado 180°');
+          };
+          dpProps.appendChild(symBrBtn);
+        }
       } else if (s.kind === 'guard' || s.kind === 'worker') {
         const flipBtn = document.createElement('button');
         flipBtn.className = 'dp-btn';
@@ -3945,15 +4407,62 @@
         edCtx.setLineDash([]);
         edCtx.restore();
       }
-      // Resaltar sombras sutilmente en modo editor para poder agarrarlas fácil
-      for (const sc of (layout.shadowCorridors || [])) {
-        edCtx.strokeStyle = 'rgba(167, 139, 250, 0.55)';
+      // Rutas editables de ovejas corriendo (Inicio A -> Fin B)
+      for (const rs of (layout.resources || [])) {
+        if (rs.kind !== 'sheep' || !rs.move) continue;
+        const x1 = rs.c * tw, y1 = rs.r * th;
+        const x2 = (typeof rs.c2 === 'number' ? rs.c2 : rs.c) * tw;
+        const y2 = (typeof rs.r2 === 'number' ? rs.r2 : rs.r + 1.2) * th;
+        edCtx.save();
+        edCtx.strokeStyle = 'rgba(253, 224, 71, 0.9)';
+        edCtx.lineWidth = 2;
         edCtx.setLineDash([4, 4]);
-        edCtx.lineWidth = 1.5;
         edCtx.beginPath();
-        edCtx.ellipse(sc.c * tw, sc.r * th, sc.rx * tw, sc.ry * th, -0.45, 0, Math.PI * 2);
+        edCtx.moveTo(x1, y1);
+        edCtx.lineTo(x2, y2);
         edCtx.stroke();
         edCtx.setLineDash([]);
+        for (const [px, py, col, lbl] of [[x1, y1, '#22c55e', 'A'], [x2, y2, '#f59e0b', 'B']]) {
+          edCtx.fillStyle = col;
+          edCtx.strokeStyle = '#1c1917';
+          edCtx.lineWidth = 1.8;
+          edCtx.beginPath();
+          edCtx.arc(px, py, 7, 0, Math.PI * 2);
+          edCtx.fill();
+          edCtx.stroke();
+          edCtx.fillStyle = '#fff';
+          edCtx.font = 'bold 9px system-ui';
+          edCtx.textAlign = 'center';
+          edCtx.textBaseline = 'middle';
+          edCtx.fillText(lbl, px, py + 0.5);
+        }
+        edCtx.restore();
+      }
+      // Resaltar sombras solo al borrar o cuando una sombra está seleccionada (mantiene el lienzo limpio al pintar!)
+      if (activeBrush === 'shadowErase' || selectedItem?.kind === 'shadow') {
+        for (const sc of (layout.shadowCorridors || [])) {
+          if (selectedItem?.kind === 'shadow' && selectedItem.item !== sc && activeBrush !== 'shadowErase') continue;
+          edCtx.strokeStyle = activeBrush === 'shadowErase' ? 'rgba(248, 113, 113, 0.55)' : 'rgba(167, 139, 250, 0.7)';
+          edCtx.setLineDash([4, 4]);
+          edCtx.lineWidth = 1.5;
+          edCtx.beginPath();
+          edCtx.ellipse(sc.c * tw, sc.r * th, (sc.rx || 0.55) * tw, (sc.ry || 0.4) * th, typeof sc.alpha === 'number' ? 0 : -0.45, 0, Math.PI * 2);
+          edCtx.stroke();
+          edCtx.setLineDash([]);
+        }
+      }
+      // Previsualización del radio del pincel de sombra bajo el cursor
+      if ((activeBrush === 'shadowPaint' || activeBrush === 'shadowErase') && shadowHoverPos) {
+        const rad = Number(dpShadowSize?.value || 0.55);
+        edCtx.save();
+        edCtx.strokeStyle = activeBrush === 'shadowErase' ? 'rgba(248, 113, 113, 0.9)' : 'rgba(253, 224, 71, 0.85)';
+        edCtx.fillStyle = activeBrush === 'shadowErase' ? 'rgba(248, 113, 113, 0.14)' : 'rgba(11, 26, 28, 0.22)';
+        edCtx.lineWidth = 1.6;
+        edCtx.beginPath();
+        edCtx.ellipse(shadowHoverPos.x, shadowHoverPos.y, rad * tw, rad * 0.72 * th, 0, 0, Math.PI * 2);
+        edCtx.fill();
+        edCtx.stroke();
+        edCtx.restore();
       }
 
       if (layout.isSkirmish && dpShowDefenseSlots?.checked) {
@@ -4027,6 +4536,11 @@
           sx = (it[0] / 100) * w; sy = (it[1] / 100) * h;
         } else if (selectedItem.kind === 'roadPt' || selectedItem.kind === 'defenseSlot') {
           sx = (it.x / 450) * w; sy = (it.y / 700) * h;
+        } else if (selectedItem.kind === 'ramp') {
+          sx = (it.c + 0.5) * tw; sy = (it.r + 0.6) * th;
+        } else if (selectedItem.kind === 'bridge') {
+          sx = (it.orientation === 'h' ? (it.c1 + it.c2) / 2 : it.c) * tw;
+          sy = (it.orientation === 'h' ? it.r : (it.r1 + it.r2) / 2) * th;
         } else {
           sx = it.c * tw; sy = it.r * th;
         }
@@ -4099,10 +4613,11 @@
         const item = { c: cc, r: rr, type: 'bush1', scale: 1.0 };
         (layout.bushes = layout.bushes || []).push(item);
         selectedItem = { kind: 'bush', label: `Arbusto #${layout.bushes.length}`, item, arr: layout.bushes };
-      } else if (type === 'rock') {
-        const item = { c: cc, r: rr, idx: 0 };
+      } else if (type === 'rock' || type === 'rock0' || type === 'rock1' || type === 'rock2' || type === 'rock3') {
+        const idx = type === 'rock' ? 0 : Number(type.slice(4));
+        const item = { c: cc, r: rr, idx };
         (layout.rocks = layout.rocks || []).push(item);
-        selectedItem = { kind: 'rock', label: `Roca #${layout.rocks.length}`, item, arr: layout.rocks };
+        selectedItem = { kind: 'rock', label: `Roca ${idx + 1} #${layout.rocks.length}`, item, arr: layout.rocks };
         staticCache.key = '';
       } else if (type === 'stump' || type === 'wood' || type === 'gold' || type === 'meat' || type === 'mud') {
         const item = (type === 'stump' || type === 'gold')
@@ -4125,12 +4640,39 @@
         const item = { kind: 'sheep', grass: true, c: cc, r: rr, flip: false };
         (layout.resources = layout.resources || []).push(item);
         selectedItem = { kind: 'resource', label: 'Recurso (sheep)', item, arr: layout.resources };
-      } else if (type === 'waterRock' || type === 'duck') {
+      } else if (type === 'sheepRun') {
+        const item = {
+          kind: 'sheep',
+          move: true,
+          c: cc,
+          r: rr,
+          c2: cc,
+          r2: round2(Math.min(getGridRows(layout) - 0.4, rr + 1.4)),
+          flip: false
+        };
+        (layout.resources = layout.resources || []).push(item);
+        selectedItem = { kind: 'resource', label: 'Oveja Corre (Inicio A)', item, arr: layout.resources };
+      } else if (type === 'rampL' || type === 'rampR' || type === 'rampF') {
+        const side = type === 'rampL' ? 'left' : (type === 'rampF' ? 'front' : 'right');
+        const item = { c: round2(cc - 0.5), r: round2(rr - 0.5), side };
+        (layout.ramps = layout.ramps || []).push(item);
+        selectedItem = { kind: 'ramp', label: `Rampa #${layout.ramps.length} (${side === 'left' ? 'Izq' : side === 'front' ? 'Frente' : 'Der'})`, idx: layout.ramps.length - 1, item, arr: layout.ramps };
+        staticCache.key = '';
+      } else if (type === 'bridgeV' || type === 'bridgeH') {
+        const item = type === 'bridgeH'
+          ? { orientation: 'h', r: rr, c1: round2(cc - 0.85), c2: round2(cc + 0.85), thickness: 1.4 }
+          : { orientation: 'v', c: cc, r1: round2(rr - 0.85), r2: round2(rr + 0.85), thickness: 1.4 };
+        (layout.bridges = layout.bridges || []).push(item);
+        selectedItem = { kind: 'bridge', label: `Puente #${layout.bridges.length} (${type === 'bridgeH' ? 'H' : 'V'})`, idx: layout.bridges.length - 1, item, arr: layout.bridges };
+        staticCache.key = '';
+        syncBridgeBar();
+      } else if (type === 'waterRock' || type === 'waterRock0' || type === 'waterRock1' || type === 'waterRock2' || type === 'waterRock3' || type === 'duck') {
+        const wIdx = (type === 'waterRock' || type === 'duck') ? 0 : Number(type.slice(9));
         const item = type === 'duck'
           ? { kind: 'duck', c: cc, r: rr, flip: false }
-          : { kind: 'rock', idx: 0, c: cc, r: rr, scale: 0.85 };
+          : { kind: 'rock', idx: wIdx, c: cc, r: rr, scale: 0.85 };
         (layout.waterProps = layout.waterProps || []).push(item);
-        selectedItem = { kind: 'waterProp', label: `Agua (${item.kind})`, item, arr: layout.waterProps };
+        selectedItem = { kind: 'waterProp', label: type === 'duck' ? 'Agua (duck)' : `Roca Agua ${wIdx + 1}`, item, arr: layout.waterProps };
       } else if (type in bldMap) {
         const item = { ...bldMap[type], c: cc, r: rr };
         (layout.buildings = layout.buildings || []).push(item);
@@ -4144,7 +4686,131 @@
         (layout.guards = layout.guards || []).push(item);
         selectedItem = { kind: 'guard', label: `Guardia (${item.type})`, item, arr: layout.guards };
       }
+      // Auto-mirror 180° on placement when the 🔄 180° checkbox is active on Skirmish maps
+      if (layout.isSkirmish && dpMirrorTerrain?.checked && selectedItem?.arr && selectedItem.item && type !== 'slot') {
+        const cols = getGridCols(layout), rows = getGridRows(layout);
+        const orig = selectedItem.item;
+        let mir = null;
+        if (selectedItem.kind === 'ramp') {
+          mir = { c: round2(cols - 1 - orig.c), r: round2(rows - 1 - orig.r), side: orig.side === 'front' ? 'front' : (orig.side === 'left' ? 'right' : 'left') };
+        } else if (selectedItem.kind === 'bridge') {
+          mir = orig.orientation === 'h'
+            ? { orientation: 'h', r: round2(rows - orig.r), c1: round2(cols - orig.c2), c2: round2(cols - orig.c1), thickness: orig.thickness || 1.4 }
+            : { orientation: 'v', c: round2(cols - orig.c), r1: round2(rows - orig.r2), r2: round2(rows - orig.r1), thickness: orig.thickness || 1.4 };
+        } else if (typeof orig.c === 'number' && typeof orig.r === 'number') {
+          mir = JSON.parse(JSON.stringify(orig));
+          mir.c = round2(cols - orig.c);
+          mir.r = round2(rows - orig.r);
+          if (typeof orig.c2 === 'number') mir.c2 = round2(cols - orig.c2);
+          if (typeof orig.r2 === 'number') mir.r2 = round2(rows - orig.r2);
+          if ('flip' in mir) mir.flip = !mir.flip;
+        }
+        if (mir) selectedItem.arr.push(mir);
+      }
       renderSelectedProps();
+    }
+
+    const TERRAIN_BRUSHES = new Set(['paintSea', 'paintLand', 'paintCliff']);
+    const SHADOW_BRUSHES = new Set(['shadowPaint', 'shadowErase']);
+    const dpShadowSize = document.getElementById('dpShadowSize');
+    const dpShadowSizeVal = document.getElementById('dpShadowSizeVal');
+    const dpShadowAlpha = document.getElementById('dpShadowAlpha');
+    const dpShadowAlphaVal = document.getElementById('dpShadowAlphaVal');
+    if (dpShadowSize && dpShadowSizeVal) {
+      dpShadowSize.addEventListener('input', () => { dpShadowSizeVal.textContent = Number(dpShadowSize.value).toFixed(2); });
+    }
+    if (dpShadowAlpha && dpShadowAlphaVal) {
+      dpShadowAlpha.addEventListener('input', () => { dpShadowAlphaVal.textContent = Number(dpShadowAlpha.value).toFixed(2); });
+    }
+    let terrainPainting = false;
+    let shadowPainting = false;
+    let lastShadowPos = null;
+    let shadowHoverPos = null;
+
+    function applyShadowBrushAt(brush, col, row, force = false) {
+      const layout = DEMO_ACTS_DATA[currentAct];
+      const cols = getGridCols(layout);
+      const rows = getGridRows(layout);
+      const rad = Number(dpShadowSize?.value || 0.55);
+      const alpha = Number(dpShadowAlpha?.value || 0.28);
+      const cc = round2(Math.max(0, Math.min(cols, col)));
+      const rr = round2(Math.max(0, Math.min(rows, row)));
+
+      if (brush === 'shadowPaint') {
+        if (!force && lastShadowPos && Math.hypot(cc - lastShadowPos.c, rr - lastShadowPos.r) < Math.max(0.18, rad * 0.45)) {
+          return;
+        }
+        lastShadowPos = { c: cc, r: rr };
+        const arr = (layout.shadowCorridors = layout.shadowCorridors || []);
+        const ry = round2(rad * 0.72);
+        arr.push({ c: cc, r: rr, rx: round2(rad), ry, alpha: round2(alpha) });
+        if (layout.isSkirmish && dpMirrorTerrain?.checked) {
+          arr.push({ c: round2(cols - cc), r: round2(rows - rr), rx: round2(rad), ry, alpha: round2(alpha) });
+        }
+        staticCache.key = '';
+      } else if (brush === 'shadowErase') {
+        const arr = layout.shadowCorridors;
+        if (!Array.isArray(arr) || !arr.length) return;
+        const eraseR = Math.max(0.35, rad * 1.15);
+        const mirror = Boolean(layout.isSkirmish && dpMirrorTerrain?.checked);
+        const mc = cols - cc, mr = rows - rr;
+        const before = arr.length;
+        layout.shadowCorridors = arr.filter((sc) => {
+          if (Math.hypot(sc.c - cc, sc.r - rr) <= eraseR) return false;
+          if (mirror && Math.hypot(sc.c - mc, sc.r - mr) <= eraseR) return false;
+          return true;
+        });
+        if (layout.shadowCorridors.length !== before) {
+          staticCache.key = '';
+        }
+      }
+    }
+
+    function ensureTerrainMasks(layout) {
+      const cols = getGridCols(layout);
+      const rows = getGridRows(layout);
+      if (!layout.mask || layout.mask.length !== rows) {
+        layout.mask = Array.from({ length: rows }, () => '1'.repeat(cols));
+      }
+      if (!layout.elevatedMasks || !layout.elevatedMasks.length) {
+        layout.elevatedMasks = [Array.from({ length: rows }, () => '.'.repeat(cols))];
+      }
+    }
+
+    function setMaskChar(arr, r, c, ch) {
+      if (r < 0 || r >= arr.length) return;
+      const row = arr[r];
+      if (c < 0 || c >= row.length) return;
+      arr[r] = row.slice(0, c) + ch + row.slice(c + 1);
+    }
+
+    function paintTerrainAt(brush, col, row) {
+      const layout = DEMO_ACTS_DATA[currentAct];
+      const cols = getGridCols(layout);
+      const rows = getGridRows(layout);
+      const c = Math.max(0, Math.min(cols - 1, Math.floor(col)));
+      const r = Math.max(0, Math.min(rows - 1, Math.floor(row)));
+      ensureTerrainMasks(layout);
+
+      const applyCell = (cc, rr) => {
+        if (brush === 'paintSea') {
+          setMaskChar(layout.mask, rr, cc, '.');
+          for (const em of layout.elevatedMasks) setMaskChar(em, rr, cc, '.');
+        } else if (brush === 'paintLand') {
+          setMaskChar(layout.mask, rr, cc, '1');
+          for (const em of layout.elevatedMasks) setMaskChar(em, rr, cc, '.');
+        } else if (brush === 'paintCliff') {
+          setMaskChar(layout.mask, rr, cc, '1');
+          setMaskChar(layout.elevatedMasks[0], rr, cc, '1');
+        }
+      };
+
+      applyCell(c, r);
+      if (layout.isSkirmish && dpMirrorTerrain?.checked) {
+        applyCell(cols - 1 - c, rows - 1 - r);
+      }
+      delete coastCache[currentAct];
+      staticCache.key = '';
     }
 
     editorOverlay.addEventListener('pointerdown', (e) => {
@@ -4154,6 +4820,24 @@
       const my = e.clientY - rect.top;
       const layout = DEMO_ACTS_DATA[currentAct];
       const tw = rect.width / getGridCols(layout), th = rect.height / getGridRows(layout);
+
+      // Si hay pincel de sombra activo (Pintar / Borrar), soporta arrastrar suavemente!
+      if (activeBrush && SHADOW_BRUSHES.has(activeBrush)) {
+        shadowPainting = true;
+        lastShadowPos = null;
+        shadowHoverPos = { x: mx, y: my };
+        editorOverlay.setPointerCapture(e.pointerId);
+        applyShadowBrushAt(activeBrush, mx / tw, my / th, true);
+        return;
+      }
+
+      // Si hay pincel de terreno activo (Mar / Terreno / Acantilado), pinta y soporta arrastrar!
+      if (activeBrush && TERRAIN_BRUSHES.has(activeBrush)) {
+        terrainPainting = true;
+        editorOverlay.setPointerCapture(e.pointerId);
+        paintTerrainAt(activeBrush, mx / tw, my / th);
+        return;
+      }
 
       // Si hay pincel activo, coloca el objeto EXACTAMENTE donde hiciste clic!
       if (activeBrush) {
@@ -4208,6 +4892,25 @@
     });
 
     editorOverlay.addEventListener('pointermove', (e) => {
+      if (activeBrush && SHADOW_BRUSHES.has(activeBrush)) {
+        const rect = editorOverlay.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+        shadowHoverPos = { x: mx, y: my };
+        if (shadowPainting) {
+          const layout = DEMO_ACTS_DATA[currentAct];
+          const tw = rect.width / getGridCols(layout), th = rect.height / getGridRows(layout);
+          applyShadowBrushAt(activeBrush, mx / tw, my / th, false);
+        }
+        return;
+      }
+      if (terrainPainting && activeBrush && TERRAIN_BRUSHES.has(activeBrush)) {
+        const rect = editorOverlay.getBoundingClientRect();
+        const layout = DEMO_ACTS_DATA[currentAct];
+        const tw = rect.width / getGridCols(layout), th = rect.height / getGridRows(layout);
+        paintTerrainAt(activeBrush, (e.clientX - rect.left) / tw, (e.clientY - rect.top) / th);
+        return;
+      }
       if (!dragState) return;
       const { pick, rect } = dragState;
       const mx = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
@@ -4231,6 +4934,28 @@
       } else if (pick.kind === 'defenseSlot') {
         it.x = Math.round((mx / rect.width) * 450);
         it.y = Math.round((my / rect.height) * 700);
+      } else if (pick.kind === 'sheepEnd') {
+        it.c2 = round2(mx / tw);
+        it.r2 = round2(my / th);
+      } else if (pick.kind === 'ramp') {
+        it.c = round2(mx / tw - 0.5);
+        it.r = round2(my / th - 0.6);
+        staticCache.key = '';
+      } else if (pick.kind === 'bridge') {
+        const nc = round2(mx / tw);
+        const nr = round2(my / th);
+        if (it.orientation === 'h') {
+          const half = Math.abs(it.c2 - it.c1) / 2;
+          it.r = nr;
+          it.c1 = round2(nc - half);
+          it.c2 = round2(nc + half);
+        } else {
+          const half = Math.abs(it.r2 - it.r1) / 2;
+          it.c = nc;
+          it.r1 = round2(nr - half);
+          it.r2 = round2(nr + half);
+        }
+        staticCache.key = '';
       } else if (pick.kind === 'tree') {
         it.c = round2(mx / tw);
         it.r = round2((my + th * 0.25) / th);
@@ -4245,9 +4970,13 @@
     });
 
     function endDrag() {
+      terrainPainting = false;
+      shadowPainting = false;
+      lastShadowPos = null;
       dragState = null;
       editorOverlay.classList.remove('dragging');
     }
+    editorOverlay.addEventListener('pointerleave', () => { shadowHoverPos = null; });
     editorOverlay.addEventListener('pointerup', endDrag);
     editorOverlay.addEventListener('pointercancel', endDrag);
 
@@ -4270,6 +4999,114 @@
       if (!btn) return;
       const type = btn.dataset.add;
       setActiveBrush(activeBrush === type ? null : type);
+    });
+
+    document.getElementById('dpSaveRepo').addEventListener('click', async () => {
+      const layout = DEMO_ACTS_DATA[currentAct];
+      if (!layout?.isSkirmish) {
+        flashStatus('Guardar en Repo es para los 5 mapas de Escaramuza');
+        return;
+      }
+      const clean = JSON.parse(JSON.stringify(layout));
+      delete clean._patrolStates;
+      try {
+        const res = await fetch('/api/save-skirmish-map', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(clean)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) {
+          throw new Error(data.error || `HTTP ${res.status}`);
+        }
+        // Also clear stale localStorage draft for this tab so repo stays source of truth
+        try {
+          const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_DESIGNER) || 'null');
+          if (saved && saved[currentAct]) {
+            delete saved[currentAct];
+            localStorage.setItem(STORAGE_KEY_DESIGNER, JSON.stringify(saved));
+          }
+        } catch (_) {}
+        flashStatus(`¡Guardado "${layout.skirmishKey}" en repo!`);
+      } catch (err) {
+        flashStatus('Ejecuta: node scripts/devServer.mjs');
+        console.warn('[Editor] Save to repo failed (start with `node scripts/devServer.mjs`):', err);
+      }
+    });
+
+    document.getElementById('dpMirrorAll180').addEventListener('click', () => {
+      const layout = DEMO_ACTS_DATA[currentAct];
+      if (!layout?.isSkirmish) {
+        flashStatus('Simetría 180° es para mapas de Escaramuza');
+        return;
+      }
+      const cols = getGridCols(layout);
+      const rows = getGridRows(layout);
+      const halfR = rows / 2;
+      const mirrorList = (arr) => {
+        if (!Array.isArray(arr)) return [];
+        const top = arr.filter((it) => typeof it.r === 'number' && it.r <= halfR);
+        const out = [];
+        for (const it of top) {
+          out.push(it);
+          const mir = { ...it, c: round2(cols - it.c), r: round2(rows - it.r) };
+          if (typeof it.c2 === 'number') mir.c2 = round2(cols - it.c2);
+          if (typeof it.r2 === 'number') mir.r2 = round2(rows - it.r2);
+          if (typeof it.flip === 'boolean') mir.flip = !it.flip;
+          out.push(mir);
+        }
+        return out;
+      };
+      layout.trees = mirrorList(layout.trees);
+      layout.bushes = mirrorList(layout.bushes);
+      layout.rocks = mirrorList(layout.rocks);
+      layout.resources = mirrorList(layout.resources);
+      layout.waterProps = mirrorList(layout.waterProps);
+      layout.shadowCorridors = mirrorList(layout.shadowCorridors);
+      layout.buildings = mirrorList(layout.buildings);
+      layout.workers = mirrorList(layout.workers);
+      layout.guards = mirrorList(layout.guards);
+      const mirrorGrid180 = (grid) => {
+        if (!Array.isArray(grid) || grid.length !== rows) return grid;
+        const out = grid.slice();
+        for (let r = 0; r < Math.floor(rows / 2); r++) {
+          out[rows - 1 - r] = out[r].split('').reverse().join('');
+        }
+        return out;
+      };
+      if (Array.isArray(layout.mask) && layout.mask.length === rows) {
+        layout.mask = mirrorGrid180(layout.mask);
+      }
+      if (Array.isArray(layout.elevatedMasks) && layout.elevatedMasks.length) {
+        layout.elevatedMasks = layout.elevatedMasks.map(mirrorGrid180);
+      }
+      delete coastCache[currentAct];
+      if (Array.isArray(layout.ramps) && layout.ramps.length) {
+        const topRm = layout.ramps.filter((rm) => (rm.r + 0.5) <= halfR);
+        const outRm = [];
+        for (const rm of topRm) {
+          outRm.push(rm);
+          outRm.push({ c: round2(cols - 1 - rm.c), r: round2(rows - 1 - rm.r), side: rm.side === 'front' ? 'front' : (rm.side === 'left' ? 'right' : 'left') });
+        }
+        layout.ramps = outRm;
+      }
+      if (Array.isArray(layout.bridges) && layout.bridges.length) {
+        const topBr = layout.bridges.filter((br) => (br.orientation === 'h' ? br.r : (br.r1 + br.r2) / 2) <= halfR);
+        const outBr = [];
+        for (const br of topBr) {
+          outBr.push(br);
+          const mir = br.orientation === 'h'
+            ? { orientation: 'h', r: round2(rows - br.r), c1: round2(cols - br.c2), c2: round2(cols - br.c1), thickness: br.thickness || 1.4 }
+            : { orientation: 'v', c: round2(cols - br.c), r1: round2(rows - br.r2), r2: round2(rows - br.r1), thickness: br.thickness || 1.4 };
+          outBr.push(mir);
+        }
+        layout.bridges = outBr;
+      }
+      selectedItem = null;
+      syncBridgeBar();
+      renderSelectedProps();
+      staticCache.key = '';
+      flashStatus('¡Simetría 180° aplicada!');
     });
 
     document.getElementById('dpCopyJson').addEventListener('click', async () => {

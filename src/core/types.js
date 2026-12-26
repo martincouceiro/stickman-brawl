@@ -33,6 +33,7 @@
  * @property {string} legend
  * @property {Array<{x: number, y: number, r: number}>} rocks
  * @property {Array<{x: number, y: number, r: number}>} bushes
+ * @property {Array<{x: number, y: number, rx: number, ry: number}>} [lakes]
  * @property {Array<{x: number, y: number, rx: number, ry: number}>} muds
  */
 
@@ -107,6 +108,7 @@
  * @property {number} blueGold
  * @property {number} redGold
  * @property {number} aiSpawnTimer
+ * @property {UnitTypeId | null} [aiNextUnit]
  * @property {{ red: Banner, blue: Banner }} banners
  * @property {Unit[]} units
  * @property {Array<Object>} projectiles

@@ -9,81 +9,147 @@ export const ARENA_RIGHT = 428;
 export const ARENA_TOP = 32;
 export const ARENA_BOTTOM = 668;
 export const MAX_UNITS_PER_TEAM = 25;
+export const SKIRMISH_MAX_UNITS_PER_TEAM = 12;
+export const SKIRMISH_MAX_GOLD = 18;
+export const SKIRMISH_SUDDEN_DEATH_TIME = 90;
+export const SKIRMISH_BANNER_RANGE = 135;
+export const SKIRMISH_BANNER_DMG = 10;
+export const SKIRMISH_BANNER_RATE = 0.75;
 export const INITIAL_GOLD = 14;
 export const BANNER_MAX_HP = 420;
 
-// Geometry for "Two Bridges"
+/**
+ * Active unit cap per team for the current mode.
+ * Skirmish/1v1 uses a tighter tactical cap (12) for readability; Defense keeps 25.
+ * @param {import('./types.js').GameState | null | undefined} state
+ */
+export function getMaxUnitsPerTeam(state) {
+  return state?.gameMode === 'defense' ? MAX_UNITS_PER_TEAM : SKIRMISH_MAX_UNITS_PER_TEAM;
+}
+
+// Geometry for "Two Bridges" (widened to 84px for 3-abreast melee clashes)
 export const RIVER_TOP = 322;
 export const RIVER_BOTTOM = 378;
 export const RIVER_CENTER = 350;
 export const BRIDGES = [
-  { xMin: 82, xMax: 152, xCenter: 117 },
-  { xMin: 298, xMax: 368, xCenter: 333 }
+  { xMin: 75, xMax: 159, xCenter: 117 },
+  { xMin: 291, xMax: 375, xCenter: 333 }
 ];
 
-// Geometry for "Central Hill" (exact 180° rotational symmetry)
+// Geometry for "Central Hill" (exact 180° rotational symmetry, widened 56x66 ramps)
 export const HILL = {
   xMin: 122, xMax: 328, yMin: 255, yMax: 445,
   ramps: [
     // Lower-left ramp
-    { xMin: 84, xMax: 132, yMin: 368, yMax: 424, outX: 78, inX: 140, yCenter: 396 },
+    { xMin: 82, xMax: 138, yMin: 363, yMax: 429, outX: 70, inX: 148, yCenter: 396 },
     // Upper-right ramp (180° symmetric)
-    { xMin: 318, xMax: 366, yMin: 276, yMax: 332, outX: 372, inX: 310, yCenter: 304 }
+    { xMin: 312, xMax: 368, yMin: 271, yMax: 337, outX: 380, inX: 302, yCenter: 304 }
   ]
 };
 
-// Definitions for the 5 maps (all 180° rotationally symmetric around 225, 350)
+// Definitions for the 5 Skirmish / 1v1 maps (all 180° rotationally symmetric around 225, 350; NO troop roads)
 /** @type {Record<import('./types.js').MapKey, import('./types.js').MapDef>} */
 export const MAPS = {
   pradera: {
-    name: 'Pradera',
+    name: 'Pradera del Alba',
     icon: './assets/ui/maps/map_pradera.png',
-    legend: 'Pradera: Campo abierto sin obstáculos.',
+    legend: 'Pradera: Campo abierto con arboledas · Árboles = cobertura (-30% flechas, +15% alcance Arquero).',
+    framing: 'biome',
+    hasPaths: false,
     rocks: [],
     bushes: [],
+    lakes: [],
     muds: []
   },
   puentes: {
-    name: 'Dos Puentes',
+    name: 'Río Quebrado',
     icon: './assets/ui/maps/map_puentes.png',
-    legend: 'Dos Puentes: Tropas cruzan por puentes; flechas, magia y Asesinos cruzan el río.',
+    legend: 'Río Quebrado: Tropas cruzan los 2 puentes; flechas, magia y Asesinos cruzan el río.',
+    framing: 'biome',
+    hasPaths: false,
     rocks: [],
     bushes: [],
+    lakes: [],
     muds: []
   },
   bosque: {
-    name: 'Bosque Emboscada',
+    name: 'Bosque Profundo',
     icon: './assets/ui/maps/map_bosque.png',
-    legend: 'Bosque: Arbustos = sigilo (invisibles a distancia) · Rocas = paran flechas.',
+    legend: 'Bosque Profundo: Arbustos = sigilo · Árboles y rocas cubren de flechas.',
+    framing: 'biome',
+    hasPaths: false,
     rocks: [
-      { x: 125, y: 245, r: 26 }, { x: 148, y: 258, r: 17 },
-      { x: 225, y: 350, r: 28 }, { x: 204, y: 342, r: 16 }, { x: 246, y: 358, r: 16 },
-      { x: 325, y: 455, r: 26 }, { x: 302, y: 442, r: 17 }
+      { x: 146, y: 248, r: 22 },
+      { x: 304, y: 452, r: 22 },
+      { x: 298, y: 316, r: 18 },
+      { x: 152, y: 384, r: 18 }
     ],
     bushes: [
-      { x: 310, y: 245, r: 34 }, { x: 342, y: 265, r: 26 },
-      { x: 140, y: 455, r: 34 }, { x: 108, y: 435, r: 26 },
-      { x: 92, y: 340, r: 30 }, { x: 358, y: 360, r: 30 }
+      { x: 96, y: 318, r: 32 },
+      { x: 354, y: 382, r: 32 },
+      { x: 328, y: 240, r: 32 },
+      { x: 122, y: 460, r: 32 },
+      { x: 96, y: 422, r: 26 },
+      { x: 354, y: 278, r: 26 }
     ],
+    lakes: [],
     muds: []
   },
   colina: {
-    name: 'Colina Central',
+    name: 'Riscos Gemelos',
     icon: './assets/ui/maps/map_colina.png',
-    legend: 'Colina: Sube por las rampas laterales (-30% vel.). Arriba: +20% alcance.',
+    legend: 'Riscos Gemelos: Riscos elevados dan +20% alcance · Árboles y rocas dan cobertura.',
+    framing: 'biome',
+    hasPaths: false,
     rocks: [],
     bushes: [],
+    lakes: [],
     muds: []
   },
   ruinas: {
-    name: 'Ruinas Partidas',
+    name: 'Valle de los Lagos',
     icon: './assets/ui/maps/map_ruinas.png',
-    legend: 'Ruinas: Campo de ceniza abierto. Batalla táctica directa.',
-    rocks: [],
-    bushes: [],
+    legend: 'Valle de los Lagos: Los lagos bloquean el paso; flechas, magia y Asesinos cruzan el agua.',
+    framing: 'biome',
+    hasPaths: false,
+    rocks: [
+      { x: 325, y: 274, r: 20 },
+      { x: 125, y: 426, r: 20 }
+    ],
+    bushes: [
+      { x: 158, y: 382, r: 26 },
+      { x: 292, y: 318, r: 26 }
+    ],
+    lakes: [
+      { x: 108, y: 268, rx: 56, ry: 42 },
+      { x: 342, y: 432, rx: 56, ry: 42 }
+    ],
     muds: []
   }
 };
+
+// Explicit alias for Skirmish / 1v1 arenas
+export const SKIRMISH_MAPS = MAPS;
+
+// Wave Defense maps (Campaign & Survival / "Oleadas" style with winding roads & tactical slots)
+/** @type {Record<import('./types.js').MapKey, import('./types.js').MapDef>} */
+export const WAVE_MAPS = {
+  pradera: { ...MAPS.pradera, hasPaths: true },
+  puentes: { ...MAPS.puentes, hasPaths: true },
+  bosque: { ...MAPS.bosque, hasPaths: true },
+  colina: { ...MAPS.colina, hasPaths: true },
+  ruinas: { ...MAPS.ruinas, hasPaths: true }
+};
+
+/**
+ * Returns the active map definition for the current game mode.
+ * @param {import('./types.js').MapKey} mapKey
+ * @param {import('./types.js').GameMode} [gameMode]
+ */
+export function getMapDef(mapKey, gameMode = 'skirmish') {
+  const table = gameMode === 'defense' ? WAVE_MAPS : SKIRMISH_MAPS;
+  return table[mapKey] || table.pradera;
+}
 
 /** @type {Record<import('./types.js').UnitTypeId, import('./types.js').UnitDef>} */
 export const UNIT_TYPES = {

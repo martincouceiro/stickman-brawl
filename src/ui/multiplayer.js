@@ -2,7 +2,7 @@
 // 1v1 MULTIPLAYER (PEERJS) CONTROLLER & MODAL UI
 // =========================================================================
 import {
-  MAX_UNITS_PER_TEAM,
+  getMaxUnitsPerTeam,
   UNIT_TYPES,
   UNIT_ORDER
 } from '../core/config.js';
@@ -128,9 +128,10 @@ export function createMultiplayerController(deps) {
         net.send({ type: 'toast', key: 'toast_invalid_deploy' });
         return;
       }
+      const unitCap = getMaxUnitsPerTeam(state);
       const redCount = state.units.filter((u) => u.team === 'red' && u.hp > 0).length;
-      if (redCount >= MAX_UNITS_PER_TEAM) {
-        net.send({ type: 'toast', key: 'toast_unit_cap', vars: { n: MAX_UNITS_PER_TEAM } });
+      if (redCount >= unitCap) {
+        net.send({ type: 'toast', key: 'toast_unit_cap', vars: { n: unitCap } });
         return;
       }
       if (state.redGold < def.cost) {

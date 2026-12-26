@@ -41,7 +41,7 @@ test('Skirmish difficulty scales enemy HP, army budget, and gold income while ke
     state.aiSpawnTimer = 999; // prevent spending during 1s tick
     updateSimulation(state, 1.0, {});
     redGoldGainByDiff[diff] = state.redGold;
-    assert.ok(Math.abs(state.blueGold - 0.5) < 0.05, `Blue gold income stays 0.5/s on ${diff}`);
+    assert.ok(Math.abs(state.blueGold - 0.35) < 0.05, `Blue gold income stays 0.35/s on ${diff}`);
   }
 
   assert.ok(hpByDiff.easy < hpByDiff.normal && hpByDiff.normal < hpByDiff.hard,
